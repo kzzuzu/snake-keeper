@@ -3,6 +3,7 @@
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
     <springProperty scope="context" name="applicationName" source="spring.application.name"/>
+    <springProperty scope="context" name="logPath" source="logging.file.path" defaultValue="logs"/>
 
     <!-- Console Appender -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
@@ -14,13 +15,13 @@
 
     <!-- File Appender for all logs -->
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>logs/${applicationName}.log</file>
+        <file>${logPath}/${applicationName}.log</file>
         <encoder>
             <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
             <charset>UTF-8</charset>
         </encoder>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <fileNamePattern>logs/${applicationName}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <fileNamePattern>${logPath}/${applicationName}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
             <maxFileSize>50MB</maxFileSize>
             <maxHistory>30</maxHistory>
             <totalSizeCap>5GB</totalSizeCap>
@@ -29,7 +30,7 @@
 
     <!-- Error File Appender -->
     <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>logs/${applicationName}-error.log</file>
+        <file>${logPath}/${applicationName}-error.log</file>
         <filter class="ch.qos.logback.classic.filter.LevelFilter">
             <level>ERROR</level>
             <onMatch>ACCEPT</onMatch>
@@ -40,7 +41,7 @@
             <charset>UTF-8</charset>
         </encoder>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <fileNamePattern>logs/${applicationName}-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <fileNamePattern>${logPath}/${applicationName}-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
             <maxFileSize>50MB</maxFileSize>
             <maxHistory>90</maxHistory>
             <totalSizeCap>10GB</totalSizeCap>
@@ -49,10 +50,24 @@
 
     <!-- Development Profile -->
     <springProfile name="dev">
+        <!-- Dev環境的檔案日誌設定：較短的保留期限 -->
+        <appender name="DEV_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${logPath}/${applicationName}.log</file>
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>${logPath}/${applicationName}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+                <maxFileSize>10MB</maxFileSize>
+                <maxHistory>7</maxHistory><!-- 開發環境只保留7天 -->
+                <totalSizeCap>100MB</totalSizeCap><!-- 總容量限制100MB -->
+            </rollingPolicy>
+        </appender>
+
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
-            <appender-ref ref="FILE"/>
-            <appender-ref ref="ERROR_FILE"/>
+            <appender-ref ref="DEV_FILE"/><!-- 開發環境不需要錯誤日誌分離 -->
         </root>
         <logger name="com.snakekeeper" level="DEBUG"/>
         <logger name="org.springframework.web" level="DEBUG"/>
@@ -74,6 +89,8 @@
         <root level="WARN">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
+            <!-- 生產環境：如果有 ELK/Sentry 等日誌聚合工具，可以註解掉 ERROR_FILE -->
+            <!-- 如果沒有日誌聚合工具，建議保留分離的錯誤日誌以便快速排查 -->
             <appender-ref ref="ERROR_FILE"/>
         </root>
         <logger name="com.snakekeeper" level="INFO"/>

@@ -3,17 +3,18 @@ spring:
     name: snake-keeper
 
   datasource:
-    # 生產環境建議使用MySQL或PostgreSQL
-    # url: jdbc:mysql://localhost:3306/snakekeeper?useSSL=true&serverTimezone=UTC
-    # driver-class-name: com.mysql.cj.jdbc.Driver
-    # username: ${DB_USERNAME}
-    # password: ${DB_PASSWORD}
-
-    # 暫時使用H2 (請在部署時替換為實際資料庫)
+    # H2 Database (檔案模式) - 適合單機使用
+    # 資料會儲存在 ./data/snakekeeper_prod.mv.db
     url: jdbc:h2:file:./data/snakekeeper_prod
     driver-class-name: org.h2.Driver
     username: ${DB_USERNAME:sa}
     password: ${DB_PASSWORD:}
+
+    # 如果需要升級到伺服器資料庫（多人使用），可以換成 MySQL 或 PostgreSQL
+    # url: jdbc:mysql://localhost:3306/snakekeeper?useSSL=true&serverTimezone=UTC
+    # driver-class-name: com.mysql.cj.jdbc.Driver
+    # username: ${DB_USERNAME}
+    # password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 20
       minimum-idle: 10
@@ -57,18 +58,14 @@ server:
   shutdown: graceful
 
 logging:
+  file:
+    path: ${LOG_PATH:/var/log/snake-keeper}  # 生產環境：系統日誌目錄（可透過環境變數覆寫）
   level:
     root: WARN
     com.snakekeeper: INFO
     org.springframework.web: WARN
     org.springframework.security: WARN
     org.hibernate: WARN
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
-  file:
-    name: /var/log/snake-keeper/application.log
-    max-size: 100MB
-    max-history: 30
 
 management:
   endpoints:

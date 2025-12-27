@@ -44,6 +44,8 @@ server:
       force: true
 
 logging:
+  file:
+    path: ${LOG_PATH:./logs}  # 預設：專案目錄下的 logs 資料夾
   level:
     com.snakekeeper: DEBUG
     org.springframework: INFO

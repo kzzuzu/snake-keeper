@@ -44,6 +44,8 @@ server:
     include-exception: true
 
 logging:
+  file:
+    path: ./logs  # 開發環境：專案目錄下的 logs 資料夾
   level:
     root: INFO
     com.snakekeeper: DEBUG
@@ -51,12 +53,6 @@ logging:
     org.springframework.security: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
-  file:
-    name: logs/snake-keeper-dev.log
-    max-size: 10MB
-    max-history: 7
 
 management:
   endpoints:
