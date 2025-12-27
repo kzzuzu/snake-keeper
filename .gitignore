@@ -1,16 +1,30 @@
-# Compiled class file
+# ==========================
+# Compiled class files
+# ==========================
 *.class
 
-# Log file
+# ==========================
+# Log files
+# ==========================
 *.log
+logs/
 
-# BlueJ files
-*.ctxt
+# ==========================
+# IntelliJ IDEA
+# ==========================
+/.idea/
+/*.iml
+/out/
 
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
+# ==========================
+# Maven / Gradle build output
+# ==========================
+/target/
+/build/
 
-# Package Files #
+# ==========================
+# Package Files
+# ==========================
 *.jar
 *.war
 *.nar
@@ -19,6 +33,50 @@
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# ==========================
+# OS generated files
+# ==========================
+.DS_Store
+Thumbs.db
+
+# ==========================
+# Virtual machine crash logs
+# ==========================
 hs_err_pid*
 replay_pid*
+
+# ==========================
+# 環境變數檔案（敏感資訊）
+# ==========================
+.env
+!.env.example
+
+# ==========================
+# 資料庫檔案
+# ==========================
+data/
+*.db
+*.mv.db
+*.trace.db
+
+# ==========================
+# Spring Boot
+# ==========================
+application-local.yml
+application-local.properties
+
+# ==========================
+# 測試覆蓋率報告
+# ==========================
+/target/site/
+/target/jacoco.exec
+
+# ==========================
+# 私人配置檔
+# ==========================
+config/local/
+
+# ==========================
+# Claude Code
+# ==========================
+.claude/
