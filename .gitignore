@@ -8,6 +8,7 @@
 # ==========================
 *.log
 logs/
+backend/logs/
 
 # ==========================
 # IntelliJ IDEA
@@ -21,6 +22,8 @@ logs/
 # ==========================
 /target/
 /build/
+backend/target/
+backend/build/
 
 # ==========================
 # jpackage 建置產物
@@ -86,3 +89,23 @@ config/local/
 # Claude Code
 # ==========================
 .claude/
+
+# ==========================
+# Frontend (Vue/Node.js)
+# ==========================
+frontend/node_modules/
+frontend/dist/
+frontend/.DS_Store
+frontend/.vscode/*
+!frontend/.vscode/extensions.json
+frontend/*.local
+frontend/coverage/
+
+# ==========================
+# Node.js
+# ==========================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
