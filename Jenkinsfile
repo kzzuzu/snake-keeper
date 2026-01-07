@@ -114,6 +114,8 @@ pipeline {
                             <p><a href="${env.BUILD_URL}console">查看建置日誌</a></p>
                         """,
                         to: 'c27661488@gmail.com',
+                        from: 'Jenkins <c27661488@gmail.com>',
+                        replyTo: 'c27661488@gmail.com',
                         mimeType: 'text/html',
                         recipientProviders: [[$class: 'DevelopersRecipientProvider']]
                     )
@@ -143,6 +145,8 @@ pipeline {
                             <p><a href="${env.BUILD_URL}console">查看完整日誌</a></p>
                         """,
                         to: 'c27661488@gmail.com',
+                        from: 'Jenkins <c27661488@gmail.com>',
+                        replyTo: 'c27661488@gmail.com',
                         mimeType: 'text/html',
                         recipientProviders: [[$class: 'DevelopersRecipientProvider']]
                     )
