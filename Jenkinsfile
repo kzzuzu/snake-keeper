@@ -95,6 +95,7 @@ pipeline {
                 try {
                     echo 'Sending success email...'
                     emailext(
+                        to: 'c27661488@gmail.com',
                         subject: "✅ Jenkins 建置成功 - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
                         body: """
                             <h2>建置成功！</h2>
@@ -113,11 +114,7 @@ pipeline {
                             <p><a href="${env.BUILD_URL}">查看建置詳情</a></p>
                             <p><a href="${env.BUILD_URL}console">查看建置日誌</a></p>
                         """,
-                        to: 'c27661488@gmail.com',
-                        from: 'Jenkins <c27661488@gmail.com>',
-                        replyTo: 'c27661488@gmail.com',
-                        mimeType: 'text/html',
-                        recipientProviders: [[$class: 'DevelopersRecipientProvider']]
+                        mimeType: 'text/html'
                     )
                     echo 'Email sent successfully!'
                 } catch (Exception e) {
@@ -131,6 +128,7 @@ pipeline {
                 try {
                     echo 'Sending failure email...'
                     emailext(
+                        to: 'c27661488@gmail.com',
                         subject: "❌ Jenkins 建置失敗 - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
                         body: """
                             <h2>建置失敗</h2>
@@ -144,11 +142,7 @@ pipeline {
                             <p><a href="${env.BUILD_URL}">查看建置詳情</a></p>
                             <p><a href="${env.BUILD_URL}console">查看完整日誌</a></p>
                         """,
-                        to: 'c27661488@gmail.com',
-                        from: 'Jenkins <c27661488@gmail.com>',
-                        replyTo: 'c27661488@gmail.com',
-                        mimeType: 'text/html',
-                        recipientProviders: [[$class: 'DevelopersRecipientProvider']]
+                        mimeType: 'text/html'
                     )
                     echo 'Email sent successfully!'
                 } catch (Exception e) {
