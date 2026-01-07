@@ -136,8 +136,23 @@
 import { ref, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
+// 定義蛇隻資料介面
+interface Snake {
+  code: string
+  species: string
+  lineage: string
+  gender: string
+  birthYear: string
+  stage: string
+  status: string
+  source: string
+  arrivalDate: string
+  cost: number
+  notes: string
+}
+
 // 表格資料
-const tableData = ref([])
+const tableData = ref<Snake[]>([])
 const loading = ref(false)
 const searchKeyword = ref('')
 
@@ -163,9 +178,9 @@ const formData = ref({
 
 // 篩選後的表格資料
 const filteredTableData = computed(() => {
-  let data = tableData.value
+  let data: Snake[] = tableData.value
   if (searchKeyword.value) {
-    data = data.filter(item =>
+    data = data.filter((item: Snake) =>
       item.code.includes(searchKeyword.value) ||
       item.species.includes(searchKeyword.value)
     )
