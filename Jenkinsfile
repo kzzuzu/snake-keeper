@@ -93,7 +93,10 @@ pipeline {
             echo 'Pipeline succeeded!'
             script {
                 try {
-                    echo 'Sending success email...'
+                    echo '=== 開始發送成功郵件 ==='
+                    echo "收件者: c27661488@gmail.com"
+                    echo "主旨: ✅ Jenkins 建置成功 - ${env.JOB_NAME} #${env.BUILD_NUMBER}"
+
                     emailext(
                         to: 'c27661488@gmail.com',
                         subject: "✅ Jenkins 建置成功 - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
@@ -116,9 +119,13 @@ pipeline {
                         """,
                         mimeType: 'text/html'
                     )
-                    echo 'Email sent successfully!'
+
+                    echo '✅ emailext 函數已執行完畢'
                 } catch (Exception e) {
-                    echo "Failed to send email: ${e.message}"
+                    echo "❌ 發送郵件時發生錯誤"
+                    echo "錯誤類型: ${e.class.name}"
+                    echo "錯誤訊息: ${e.message}"
+                    e.printStackTrace()
                 }
             }
         }
@@ -126,7 +133,10 @@ pipeline {
             echo 'Pipeline failed!'
             script {
                 try {
-                    echo 'Sending failure email...'
+                    echo '=== 開始發送失敗郵件 ==='
+                    echo "收件者: c27661488@gmail.com"
+                    echo "主旨: ❌ Jenkins 建置失敗 - ${env.JOB_NAME} #${env.BUILD_NUMBER}"
+
                     emailext(
                         to: 'c27661488@gmail.com',
                         subject: "❌ Jenkins 建置失敗 - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
@@ -144,9 +154,13 @@ pipeline {
                         """,
                         mimeType: 'text/html'
                     )
-                    echo 'Email sent successfully!'
+
+                    echo '✅ emailext 函數已執行完畢'
                 } catch (Exception e) {
-                    echo "Failed to send email: ${e.message}"
+                    echo "❌ 發送郵件時發生錯誤"
+                    echo "錯誤類型: ${e.class.name}"
+                    echo "錯誤訊息: ${e.message}"
+                    e.printStackTrace()
                 }
             }
         }
