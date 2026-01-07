@@ -91,78 +91,44 @@ pipeline {
     post {
         success {
             echo 'Pipeline succeeded!'
-            script {
-                try {
-                    echo '=== 開始發送成功郵件 ==='
-                    echo "收件者: c27661488@gmail.com"
-                    echo "主旨: ✅ Jenkins 建置成功 - ${env.JOB_NAME} #${env.BUILD_NUMBER}"
+            mail to: 'c27661488@gmail.com',
+                 subject: "✅ 建置成功: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: """建置成功！
 
-                    emailext(
-                        to: 'c27661488@gmail.com',
-                        subject: "✅ Jenkins 建置成功 - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                        body: """
-                            <h2>建置成功！</h2>
-                            <p><strong>專案：</strong> ${env.JOB_NAME}</p>
-                            <p><strong>建置編號：</strong> #${env.BUILD_NUMBER}</p>
-                            <p><strong>分支：</strong> ${env.GIT_BRANCH}</p>
-                            <p><strong>狀態：</strong> <span style="color: green;">成功</span></p>
-                            <p><strong>執行時間：</strong> ${currentBuild.durationString.replace(' and counting', '')}</p>
-                            <hr>
-                            <h3>建置資訊</h3>
-                            <ul>
-                                <li>後端測試：通過</li>
-                                <li>前端類型檢查：通過</li>
-                                <li>建置產物：已封存</li>
-                            </ul>
-                            <p><a href="${env.BUILD_URL}">查看建置詳情</a></p>
-                            <p><a href="${env.BUILD_URL}console">查看建置日誌</a></p>
-                        """,
-                        mimeType: 'text/html'
-                    )
+專案: ${env.JOB_NAME}
+建置編號: #${env.BUILD_NUMBER}
+分支: ${env.GIT_BRANCH}
+執行時間: ${currentBuild.durationString}
 
-                    echo '✅ emailext 函數已執行完畢'
-                } catch (Exception e) {
-                    echo "❌ 發送郵件時發生錯誤"
-                    echo "錯誤類型: ${e.class.name}"
-                    echo "錯誤訊息: ${e.message}"
-                    e.printStackTrace()
-                }
-            }
+建置資訊:
+- 後端測試: 通過
+- 前端類型檢查: 通過
+- 建置產物: 已封存
+
+查看詳情: ${env.BUILD_URL}
+查看日誌: ${env.BUILD_URL}console
+
+建置時間: ${new Date()}
+"""
         }
         failure {
             echo 'Pipeline failed!'
-            script {
-                try {
-                    echo '=== 開始發送失敗郵件 ==='
-                    echo "收件者: c27661488@gmail.com"
-                    echo "主旨: ❌ Jenkins 建置失敗 - ${env.JOB_NAME} #${env.BUILD_NUMBER}"
+            mail to: 'c27661488@gmail.com',
+                 subject: "❌ 建置失敗: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: """建置失敗！
 
-                    emailext(
-                        to: 'c27661488@gmail.com',
-                        subject: "❌ Jenkins 建置失敗 - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                        body: """
-                            <h2>建置失敗</h2>
-                            <p><strong>專案：</strong> ${env.JOB_NAME}</p>
-                            <p><strong>建置編號：</strong> #${env.BUILD_NUMBER}</p>
-                            <p><strong>分支：</strong> ${env.GIT_BRANCH}</p>
-                            <p><strong>狀態：</strong> <span style="color: red;">失敗</span></p>
-                            <p><strong>執行時間：</strong> ${currentBuild.durationString.replace(' and counting', '')}</p>
-                            <hr>
-                            <h3>請檢查建置日誌</h3>
-                            <p><a href="${env.BUILD_URL}">查看建置詳情</a></p>
-                            <p><a href="${env.BUILD_URL}console">查看完整日誌</a></p>
-                        """,
-                        mimeType: 'text/html'
-                    )
+專案: ${env.JOB_NAME}
+建置編號: #${env.BUILD_NUMBER}
+分支: ${env.GIT_BRANCH}
+執行時間: ${currentBuild.durationString}
 
-                    echo '✅ emailext 函數已執行完畢'
-                } catch (Exception e) {
-                    echo "❌ 發送郵件時發生錯誤"
-                    echo "錯誤類型: ${e.class.name}"
-                    echo "錯誤訊息: ${e.message}"
-                    e.printStackTrace()
-                }
-            }
+請檢查建置日誌找出錯誤原因。
+
+查看詳情: ${env.BUILD_URL}
+查看完整日誌: ${env.BUILD_URL}console
+
+建置時間: ${new Date()}
+"""
         }
         always {
             echo 'Cleaning up workspace...'
