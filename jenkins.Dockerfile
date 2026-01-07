@@ -56,7 +56,6 @@ RUN jenkins-plugin-cli --plugins \
     docker-workflow \
     junit \
     jacoco \
-    workspace-cleanup \
     credentials-binding \
     ssh-agent
 
