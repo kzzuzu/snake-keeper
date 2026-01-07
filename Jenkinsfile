@@ -91,9 +91,48 @@ pipeline {
     post {
         success {
             echo 'Pipeline succeeded!'
+            emailext(
+                subject: "✅ Jenkins 建置成功 - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """
+                    <h2>建置成功！</h2>
+                    <p><strong>專案：</strong> ${env.JOB_NAME}</p>
+                    <p><strong>建置編號：</strong> #${env.BUILD_NUMBER}</p>
+                    <p><strong>分支：</strong> ${env.GIT_BRANCH}</p>
+                    <p><strong>狀態：</strong> <span style="color: green;">成功</span></p>
+                    <p><strong>執行時間：</strong> ${currentBuild.durationString.replace(' and counting', '')}</p>
+                    <hr>
+                    <h3>建置資訊</h3>
+                    <ul>
+                        <li>後端測試：通過</li>
+                        <li>前端類型檢查：通過</li>
+                        <li>建置產物：已封存</li>
+                    </ul>
+                    <p><a href="${env.BUILD_URL}">查看建置詳情</a></p>
+                    <p><a href="${env.BUILD_URL}console">查看建置日誌</a></p>
+                """,
+                to: 'c27661488@gmail.com',
+                mimeType: 'text/html'
+            )
         }
         failure {
             echo 'Pipeline failed!'
+            emailext(
+                subject: "❌ Jenkins 建置失敗 - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """
+                    <h2>建置失敗</h2>
+                    <p><strong>專案：</strong> ${env.JOB_NAME}</p>
+                    <p><strong>建置編號：</strong> #${env.BUILD_NUMBER}</p>
+                    <p><strong>分支：</strong> ${env.GIT_BRANCH}</p>
+                    <p><strong>狀態：</strong> <span style="color: red;">失敗</span></p>
+                    <p><strong>執行時間：</strong> ${currentBuild.durationString.replace(' and counting', '')}</p>
+                    <hr>
+                    <h3>請檢查建置日誌</h3>
+                    <p><a href="${env.BUILD_URL}">查看建置詳情</a></p>
+                    <p><a href="${env.BUILD_URL}console">查看完整日誌</a></p>
+                """,
+                to: 'c27661488@gmail.com',
+                mimeType: 'text/html'
+            )
         }
         always {
             echo 'Cleaning up workspace...'
