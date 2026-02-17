@@ -7,7 +7,6 @@ services:
     restart: unless-stopped
     ports:
       - "8090:8080"      # Jenkins Web UI
-      - "50000:50000"    # Jenkins agent port
     volumes:
       # Persist Jenkins data
       - snake-keeper-jenkins-home:/var/jenkins_home
@@ -15,7 +14,6 @@ services:
       # Uncomment if you need to run Docker commands from Jenkins
       # - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      - JENKINS_OPTS=--prefix=/jenkins
       # Set timezone (optional)
       - TZ=Asia/Taipei
     networks:
