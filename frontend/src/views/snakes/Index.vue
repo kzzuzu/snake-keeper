@@ -10,7 +10,7 @@
         <el-input
           v-model="searchKeyword"
           placeholder="搜尋蛇代號、品種..."
-          style="width: 300px; margin-left: 10px;"
+          class="search-input"
           clearable
         >
           <template #prefix>
@@ -20,14 +20,15 @@
       </div>
 
       <!-- 表格 -->
-      <el-table
-        :data="filteredTableData"
-        stripe
-        style="width: 100%; margin-top: 20px;"
-        v-loading="loading"
-      >
+      <div class="table-container">
+        <el-table
+          :data="filteredTableData"
+          stripe
+          class="snake-table"
+          v-loading="loading"
+        >
         <el-table-column prop="code" label="蛇代號" width="120" />
-        <el-table-column prop="species" label="品種" width="120" />
+        <el-table-column prop="species" label="品種" width="100" />
         <el-table-column prop="lineage" label="品系" width="150" />
         <el-table-column prop="gender" label="性別" width="80">
           <template #default="{ row }">
@@ -38,7 +39,7 @@
         </el-table-column>
         <el-table-column prop="birthYear" label="出生年" width="100" />
         <el-table-column prop="stage" label="階段" width="100" />
-        <el-table-column prop="status" label="目前狀態" width="100">
+        <el-table-column prop="status" label="目前狀態" width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">
               {{ row.status }}
@@ -47,13 +48,14 @@
         </el-table-column>
         <el-table-column prop="source" label="來源" width="100" />
         <el-table-column prop="arrivalDate" label="到場日期" width="120" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button size="small" @click="handleEdit(row)">編輯</el-button>
             <el-button size="small" type="danger" @click="handleDelete(row)">刪除</el-button>
           </template>
         </el-table-column>
       </el-table>
+      </div>
 
       <!-- 分頁 -->
       <el-pagination
@@ -62,7 +64,7 @@
         :total="tableData.length"
         :page-sizes="[10, 20, 50, 100]"
         layout="total, sizes, prev, pager, next, jumper"
-        style="margin-top: 20px; justify-content: flex-end;"
+        class="pagination"
       />
     </el-card>
 
@@ -255,5 +257,50 @@ const handleSave = () => {
 .toolbar {
   display: flex;
   align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  width: 300px;
+  margin-left: 10px;
+}
+
+.table-container {
+  margin-top: 20px;
+  width: 100%;
+}
+
+.snake-table {
+  width: 100%;
+}
+
+.pagination {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 響應式設計 */
+@media screen and (max-width: 768px) {
+  .snakes-page {
+    padding: 10px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-input {
+    width: 100%;
+    margin-left: 0;
+    margin-top: 10px;
+  }
+
+  .pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
 }
 </style>
