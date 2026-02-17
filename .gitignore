@@ -47,6 +47,7 @@ backend/build/
 # ==========================
 .DS_Store
 Thumbs.db
+nul
 
 # ==========================
 # Virtual machine crash logs
@@ -109,3 +110,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+
+# ==========================
+# Jenkins CI/CD
+# ==========================
+jenkins-backup/
+.jenkins/
