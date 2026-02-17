@@ -3,21 +3,14 @@ spring:
     name: snake-keeper-dev
 
   datasource:
-    url: jdbc:h2:mem:snakekeeper_dev
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    url: jdbc:mysql://localhost:3306/snakekeeper_dev?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USERNAME:snakekeeper}
+    password: ${DB_PASSWORD:snakekeeper}
     hikari:
       maximum-pool-size: 10
       minimum-idle: 5
       connection-timeout: 30000
-
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-      settings:
-        web-allow-others: false
 
   jpa:
     hibernate:
@@ -26,8 +19,13 @@ spring:
     properties:
       hibernate:
         format_sql: true
-        dialect: org.hibernate.dialect.H2Dialect
+        dialect: org.hibernate.dialect.MySQLDialect
         use_sql_comments: true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
 
   devtools:
     restart:
@@ -45,7 +43,7 @@ server:
 
 logging:
   file:
-    path: ./logs  # 開發環境：專案目錄下的 logs 資料夾
+    path: ./logs
   level:
     root: INFO
     com.snakekeeper: DEBUG
