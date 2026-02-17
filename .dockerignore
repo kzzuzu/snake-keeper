@@ -1,0 +1,52 @@
+# 後端編譯產物
+backend/target/
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+
+# 前端編譯產物和依賴
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE 設定檔
+.idea/
+*.iml
+.vscode/
+.eclipse/
+
+# Git
+.git/
+.gitignore
+
+# 日誌
+logs/
+*.log
+
+# 環境變數
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jenkins 相關
+jenkins.Dockerfile
+docker-compose.jenkins.yml
+jenkins-docker.bat
+jenkins-docker.sh
+Jenkinsfile
+
+# 文件
+docs/
+README.md
+LICENSE
+
+# Docker 檔案本身
+Dockerfile*
+docker-compose*.yml
+
+# 測試和覆蓋率
+coverage/
+.nyc_output/
