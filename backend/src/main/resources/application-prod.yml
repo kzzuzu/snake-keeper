@@ -3,28 +3,16 @@ spring:
     name: snake-keeper
 
   datasource:
-    # H2 Database (檔案模式) - 適合單機使用
-    # 資料會儲存在 ./data/snakekeeper_prod.mv.db
-    url: jdbc:h2:file:./data/snakekeeper_prod
-    driver-class-name: org.h2.Driver
-    username: ${DB_USERNAME:sa}
-    password: ${DB_PASSWORD:}
-
-    # 如果需要升級到伺服器資料庫（多人使用），可以換成 MySQL 或 PostgreSQL
-    # url: jdbc:mysql://localhost:3306/snakekeeper?useSSL=true&serverTimezone=UTC
-    # driver-class-name: com.mysql.cj.jdbc.Driver
-    # username: ${DB_USERNAME}
-    # password: ${DB_PASSWORD}
+    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${DB_NAME:snakekeeper}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USERNAME:snakekeeper}
+    password: ${DB_PASSWORD:snakekeeper}
     hikari:
       maximum-pool-size: 20
       minimum-idle: 10
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
-
-  h2:
-    console:
-      enabled: false
 
   jpa:
     hibernate:
@@ -33,11 +21,18 @@ spring:
     properties:
       hibernate:
         format_sql: false
-        dialect: org.hibernate.dialect.H2Dialect
+        dialect: org.hibernate.dialect.MySQLDialect
         jdbc:
           batch_size: 20
         order_inserts: true
         order_updates: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 5000
 
   jackson:
     serialization:
@@ -59,7 +54,7 @@ server:
 
 logging:
   file:
-    path: ${LOG_PATH:/var/log/snake-keeper}  # 生產環境：系統日誌目錄（可透過環境變數覆寫）
+    path: ${LOG_PATH:/var/log/snake-keeper}
   level:
     root: WARN
     com.snakekeeper: INFO
@@ -80,6 +75,5 @@ management:
       prometheus:
         enabled: true
 
-# 安全性相關設定
 security:
   require-ssl: false
