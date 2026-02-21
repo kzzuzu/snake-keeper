@@ -3,7 +3,7 @@ spring:
     name: snake-keeper
 
   datasource:
-    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${DB_NAME:snakekeeper}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+    url: jdbc:mysql://${DB_HOST:mysql-primary}:${DB_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: ${DB_USERNAME:snakekeeper}
     password: ${DB_PASSWORD:snakekeeper}
