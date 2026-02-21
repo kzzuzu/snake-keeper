@@ -1,0 +1,31 @@
+import http from './http'
+
+export interface LoginRequest {
+  username: string
+  password: string
+}
+
+export interface LoginData {
+  token: string
+  username: string
+  role: string
+  expiresIn: number
+}
+
+export interface ApiResponse<T> {
+  code: number
+  message: string
+  data: T
+}
+
+export const authApi = {
+  login(data: LoginRequest): Promise<ApiResponse<LoginData>> {
+    return http.post('/auth/login', data)
+  },
+
+  logout(): Promise<ApiResponse<void>> {
+    return http.post('/auth/logout')
+  }
+}
+
+export default authApi
