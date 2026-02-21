@@ -1,17 +1,25 @@
 services:
-  mysql:
+
+  # ----------------------------------------------------------------
+  # MySQL Primary（主庫，處理寫入）
+  # ----------------------------------------------------------------
+  mysql-primary:
     image: mysql:8.0
-    container_name: snake-keeper-mysql
-    ports:
-      - "3306:3306"
+    container_name: snake-keeper-mysql-primary
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
-      MYSQL_DATABASE: ${DB_NAME:-snakekeeper}
-      MYSQL_USER: ${DB_USERNAME:-snakekeeper}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-snakekeeper}
+      MYSQL_ROOT_PASSWORD:  ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE:       ${DB_NAME:-snakekeeper_dev}
+      MYSQL_USER:           ${DB_USERNAME:-snakekeeper}
+      MYSQL_PASSWORD:       ${DB_PASSWORD:-snakekeeper}
+      REPLICATION_USER:     ${REPLICATION_USER:-replicator}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicatorpassword}
     volumes:
-      - mysql-data:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - mysql-primary-data:/var/lib/mysql
+      - ./docker/mysql/primary.cnf:/etc/mysql/conf.d/primary.cnf:ro
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./docker/mysql/create-replication-user.sh:/docker-entrypoint-initdb.d/02-create-replication-user.sh:ro
+    ports:
+      - "3307:3306"
     networks:
       - snake-keeper-network
     restart: unless-stopped
@@ -22,11 +30,59 @@ services:
       retries: 5
       start_period: 30s
 
+  # ----------------------------------------------------------------
+  # MySQL Replica（從庫，處理讀取，資料由主從複製自動同步）
+  # ----------------------------------------------------------------
+  mysql-replica:
+    image: mysql:8.0
+    container_name: snake-keeper-mysql-replica
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+    volumes:
+      - mysql-replica-data:/var/lib/mysql
+      - ./docker/mysql/replica.cnf:/etc/mysql/conf.d/replica.cnf:ro
+    ports:
+      - "3308:3306"
+    depends_on:
+      mysql-primary:
+        condition: service_healthy
+    networks:
+      - snake-keeper-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ----------------------------------------------------------------
+  # 一次性設定容器：完成後自動退出
+  # ----------------------------------------------------------------
+  mysql-replica-setup:
+    image: mysql:8.0
+    container_name: snake-keeper-mysql-replica-setup
+    environment:
+      MYSQL_PRIMARY_HOST:   mysql-primary
+      MYSQL_REPLICA_HOST:   mysql-replica
+      MYSQL_ROOT_PASSWORD:  ${DB_ROOT_PASSWORD:-rootpassword}
+      REPLICATION_USER:     ${REPLICATION_USER:-replicator}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicatorpassword}
+    volumes:
+      - ./docker/mysql/replica-setup.sh:/replica-setup.sh:ro
+    command: bash /replica-setup.sh
+    depends_on:
+      mysql-primary:
+        condition: service_healthy
+      mysql-replica:
+        condition: service_healthy
+    networks:
+      - snake-keeper-network
+    restart: "no"
+
   redis:
     image: redis:7-alpine
     container_name: snake-keeper-redis
-    ports:
-      - "6379:6379"
     volumes:
       - redis-data:/data
     networks:
@@ -41,17 +97,19 @@ services:
     env_file:
       - backend/.env
     depends_on:
-      mysql:
+      mysql-primary:
         condition: service_healthy
       redis:
         condition: service_started
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - DB_HOST=mysql
+      - DB_HOST=mysql-primary
       - DB_PORT=3306
-      - DB_NAME=${DB_NAME:-snakekeeper}
+      - DB_NAME=${DB_NAME:-snakekeeper_dev}
       - DB_USERNAME=${DB_USERNAME:-snakekeeper}
       - DB_PASSWORD=${DB_PASSWORD:-snakekeeper}
+      - DB_REPLICA_HOST=mysql-replica
+      - DB_REPLICA_PORT=3306
       - REDIS_HOST=redis
       - LOG_PATH=/app/logs
     volumes:
@@ -86,7 +144,8 @@ services:
     restart: unless-stopped
 
 volumes:
-  mysql-data:
+  mysql-primary-data:
+  mysql-replica-data:
   redis-data:
 
 networks:
