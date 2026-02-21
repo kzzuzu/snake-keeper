@@ -90,6 +90,24 @@ spring:
 | **Actuator** | 僅開放 health、info、metrics |
 | **Graceful Shutdown** | 啟用 |
 
+---
+
+### 設定檔載入順序
+
+```
+1. 載入 application.yml（共用設定）
+2. 載入 application-dev.yml 或 application-prod.yml（蓋掉相同的設定）
+3. 讀取 .env 的環境變數（蓋掉 ${} 裡的預設值）
+```
+
+優先權由低到高：
+```
+application.yml < application-dev/prod.yml < .env
+```
+
+---
+
+
 ### 切換環境
 
 ```bash
