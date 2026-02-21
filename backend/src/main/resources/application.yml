@@ -38,6 +38,13 @@ server:
       enabled: true
       force: true
 
+jwt:
+  secret: ${JWT_SECRET:your-256-bit-secret-key-for-development-only-change-me}
+  expiration: ${JWT_EXPIRATION:2592000000}  # 30 days
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
 logging:
   file:
     path: ${LOG_PATH:./logs}
