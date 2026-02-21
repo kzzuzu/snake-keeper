@@ -4,17 +4,33 @@
       <!-- 操作列 -->
       <div class="toolbar">
         <el-button type="primary" @click="handleAdd">
-          <el-icon><Plus /></el-icon>
+          <el-icon>
+            <Plus/>
+          </el-icon>
           新增蛇隻
         </el-button>
         <el-input
-          v-model="searchKeyword"
-          placeholder="搜尋蛇代號、品種..."
-          class="search-input"
-          clearable
+            v-model="searchKeyword"
+            placeholder="搜尋蛇代號"
+            class="search-input"
+            clearable
         >
           <template #prefix>
-            <el-icon><Search /></el-icon>
+            <el-icon>
+              <Search/>
+            </el-icon>
+          </template>
+        </el-input>
+        <el-input
+            v-model="searchMorph"
+            placeholder="搜尋品系"
+            class="search-input"
+            clearable
+        >
+          <template #prefix>
+            <el-icon>
+              <Search/>
+            </el-icon>
           </template>
         </el-input>
       </div>
@@ -22,108 +38,162 @@
       <!-- 表格 -->
       <div class="table-container">
         <el-table
-          :data="filteredTableData"
-          stripe
-          class="snake-table"
-          v-loading="loading"
+            :data="filteredTableData"
+            stripe
+            class="snake-table"
+            v-loading="loading"
         >
-        <el-table-column prop="code" label="蛇代號" width="120" />
-        <el-table-column prop="species" label="品種" width="100" />
-        <el-table-column prop="lineage" label="品系" width="150" />
-        <el-table-column prop="gender" label="性別" width="80">
-          <template #default="{ row }">
-            <el-tag :type="row.gender === '公' ? 'primary' : 'danger'">
-              {{ row.gender }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="birthYear" label="出生年" width="100" />
-        <el-table-column prop="stage" label="階段" width="100" />
-        <el-table-column prop="status" label="目前狀態" width="120">
-          <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)">
-              {{ row.status }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="source" label="來源" width="100" />
-        <el-table-column prop="arrivalDate" label="到場日期" width="120" />
-        <el-table-column label="操作" width="180" fixed="right">
-          <template #default="{ row }">
-            <el-button size="small" @click="handleEdit(row)">編輯</el-button>
-            <el-button size="small" type="danger" @click="handleDelete(row)">刪除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+          <el-table-column type="index" label="序號" width="70" :index="indexMethod"/>
+          <el-table-column prop="code" label="蛇代號" width="120" align="left" >
+            <template #default="{ row }">
+              <el-link type="primary" @click="handleViewDetail(row)" :underline="false">
+                {{ row.code }}
+              </el-link>
+            </template>
+          </el-table-column>
+          <el-table-column prop="speciesName" label="品種" width="90"/>
+          <el-table-column label="品系" width="150">
+            <template #default="{ row }">
+              {{ row.morphEn || row.morphZh || '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="gender" label="性別" width="70">
+            <template #default="{ row }">
+              <el-tag :type="row.gender === 'M' ? 'primary' : 'danger'">
+                {{ row.gender === 'M' ? '公' : '母' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="birthYear" label="出生年" width="80"/>
+          <el-table-column prop="growthStage" label="階段" width="90">
+            <template #default="{ row }">
+              {{ growthStageLabel[row.growthStage] || row.growthStage }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="status" label="狀態" width="90">
+            <template #default="{ row }">
+              <el-tag :type="getStatusType(row.status)">
+                {{ statusLabel[row.status] || row.status }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="source" label="來源" width="80">
+            <template #default="{ row }">
+              {{ sourceLabel[row.source] || row.source }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="arrivalDate" label="到場日期" width="115"/>
+          <el-table-column label="操作" width="160" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="handleEdit(row)">編輯</el-button>
+              <el-button size="small" type="danger" @click="handleDelete(row)">刪除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
 
       <!-- 分頁 -->
       <el-pagination
-        v-model:current-page="currentPage"
-        v-model:page-size="pageSize"
-        :total="tableData.length"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        class="pagination"
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :total="filteredTotal"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          class="pagination"
       />
     </el-card>
 
     <!-- 新增/編輯對話框 -->
-    <el-dialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="600px"
-    >
-      <el-form :model="formData" label-width="120px">
-        <el-form-item label="蛇代號">
-          <el-input v-model="formData.code" />
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
+        <el-form-item label="蛇代號" prop="code">
+          <el-input v-model="formData.code" :disabled="true" placeholder="系統自動生成"/>
         </el-form-item>
-        <el-form-item label="品種">
-          <el-select v-model="formData.species" placeholder="請選擇品種">
-            <el-option label="球蟒" value="球蟒" />
-            <el-option label="豬鼻" value="豬鼻" />
+        <el-form-item label="品種" prop="speciesId" required>
+          <el-select v-model="formData.speciesId" placeholder="請選擇品種" @change="generateSnakeCode">
+            <el-option v-for="s in speciesOptions" :key="s.id" :label="s.name" :value="s.id"/>
           </el-select>
         </el-form-item>
-        <el-form-item label="品系">
-          <el-input v-model="formData.lineage" />
+        <el-form-item label="品系(中文)">
+          <el-input v-model="formData.morphZh" placeholder="選填"/>
         </el-form-item>
-        <el-form-item label="性別">
-          <el-radio-group v-model="formData.gender">
-            <el-radio label="公" />
-            <el-radio label="母" />
+        <el-form-item label="品系(英文)">
+          <el-input v-model="formData.morphEn" placeholder="選填"/>
+        </el-form-item>
+        <el-form-item label="性別" prop="gender" required>
+          <el-radio-group v-model="formData.gender" @change="generateSnakeCode">
+            <el-radio value="M">公</el-radio>
+            <el-radio value="F">母</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="出生年">
-          <el-input v-model="formData.birthYear" placeholder="兩位數字" />
-        </el-form-item>
-        <el-form-item label="階段">
-          <el-select v-model="formData.stage" placeholder="請選擇階段">
-            <el-option label="幼體" value="幼體" />
-            <el-option label="亞成" value="亞成" />
-            <el-option label="成體" value="成體" />
-            <el-option label="繁殖" value="繁殖" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="來源">
-          <el-select v-model="formData.source" placeholder="請選擇來源">
-            <el-option label="自繁" value="自繁" />
-            <el-option label="廠商" value="廠商" />
-            <el-option label="交換" value="交換" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="到場日期">
+        <el-form-item label="出生日期">
           <el-date-picker
-            v-model="formData.arrivalDate"
-            type="date"
-            placeholder="選擇日期"
-            format="YYYY-MM-DD"
+              v-model="formData.birthDate"
+              type="date"
+              placeholder="選填"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
           />
         </el-form-item>
+        <el-form-item label="出生年" prop="birthYear" required>
+          <el-input v-model="formData.birthYear" placeholder="兩位數字，如 26" maxlength="2" style="width: 125px" @input="generateSnakeCode"/>
+        </el-form-item>
+        <el-form-item label="階段" prop="growthStage" required>
+          <el-select v-model="formData.growthStage" placeholder="請選擇">
+            <el-option label="幼體" value="JUVENILE"/>
+            <el-option label="亞成" value="SUB_ADULT"/>
+            <el-option label="成體" value="ADULT"/>
+            <el-option label="繁殖" value="BREEDER"/>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="來源" prop="source" required>
+          <el-select v-model="formData.source" placeholder="請選擇">
+            <el-option label="自繁" value="SELF_BRED"/>
+            <el-option label="廠商" value="VENDOR"/>
+            <el-option label="交換" value="EXCHANGE"/>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="到場日期" prop="arrivalDate" required>
+          <el-date-picker
+              v-model="formData.arrivalDate"
+              type="date"
+              placeholder="選擇日期"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+              @change="handleArrivalDateChange"
+          />
+        </el-form-item>
+        <el-form-item label="離場日期" prop="departureDate">
+          <el-date-picker
+              v-model="formData.departureDate"
+              type="date"
+              placeholder="選填"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="目前狀態" prop="status" required>
+          <el-select v-model="formData.status" placeholder="請選擇">
+            <el-option label="在庫" value="IN_STOCK"/>
+            <el-option label="死亡" value="DEAD"/>
+            <el-option label="生病" value="SICK"/>
+            <el-option label="售出" value="SOLD"/>
+          </el-select>
+        </el-form-item>
         <el-form-item label="入手成本">
-          <el-input v-model="formData.cost" type="number" />
+          <el-input v-model="formData.acquisitionCost" type="number"/>
+        </el-form-item>
+        <el-form-item label="售出價格">
+          <el-input v-model="formData.salePrice" type="number"/>
+        </el-form-item>
+        <el-form-item label="預計用途">
+          <el-input v-model="formData.intendedUse" placeholder="如：繁殖、寵物、展示等"/>
         </el-form-item>
         <el-form-item label="備註">
-          <el-input v-model="formData.notes" type="textarea" :rows="3" />
+          <el-input v-model="formData.notes" type="textarea" :rows="3"/>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -135,117 +205,431 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import {ref, computed, onMounted} from 'vue'
+import {useRouter} from 'vue-router'
+import {ElMessage, ElMessageBox} from 'element-plus'
+import type {FormInstance, FormRules} from 'element-plus'
+import {snakeApi, type SnakeData} from '@/api/snakeApi'
 
-// 定義蛇隻資料介面
-interface Snake {
-  code: string
-  species: string
-  lineage: string
-  gender: string
-  birthYear: string
-  stage: string
-  status: string
-  source: string
-  arrivalDate: string
-  cost: number
-  notes: string
+const router = useRouter()
+
+// 表單 ref
+const formRef = ref<FormInstance>()
+
+// 表單驗證規則
+const formRules: FormRules = {
+  speciesId: [
+    {required: true, message: '請選擇品種', trigger: 'change'}
+  ],
+  gender: [
+    {required: true, message: '請選擇性別', trigger: 'change'}
+  ],
+  birthYear: [
+    {required: true, message: '請輸入出生年', trigger: 'blur'},
+    {pattern: /^\d{2}$/, message: '請輸入兩位數字', trigger: 'blur'}
+  ],
+  growthStage: [
+    {required: true, message: '請選擇階段', trigger: 'change'}
+  ],
+  source: [
+    {required: true, message: '請選擇來源', trigger: 'change'}
+  ],
+  arrivalDate: [
+    {required: true, message: '請選擇到場日期', trigger: 'change'}
+  ],
+  status: [
+    {required: true, message: '請選擇目前狀態', trigger: 'change'}
+  ],
+  departureDate: [
+    {
+      validator: (rule, value, callback) => {
+        if (value && formData.value.arrivalDate) {
+          const arrival = new Date(formData.value.arrivalDate)
+          const departure = new Date(value)
+          if (departure < arrival) {
+            callback(new Error('離場日期不能早於到場日期'))
+          } else {
+            callback()
+          }
+        } else {
+          callback()
+        }
+      },
+      trigger: 'change'
+    }
+  ]
+}
+
+// 列舉對照表
+const growthStageLabel: Record<string, string> = {
+  JUVENILE: '幼體',
+  SUB_ADULT: '亞成',
+  ADULT: '成體',
+  BREEDER: '繁殖'
+}
+const statusLabel: Record<string, string> = {
+  IN_STOCK: '在庫',
+  DEAD: '死亡',
+  SICK: '生病',
+  SOLD: '售出'
+}
+const sourceLabel: Record<string, string> = {
+  SELF_BRED: '自繁',
+  VENDOR: '廠商',
+  EXCHANGE: '交換'
+}
+
+const speciesOptions = [
+  {id: 1, name: '豬鼻蛇'},
+  {id: 2, name: '球蟒'}
+]
+
+const getStatusType = (status: string) => {
+  const map: Record<string, string> = {
+    IN_STOCK: 'success',
+    DEAD: 'danger',
+    SICK: 'warning',
+    SOLD: 'info'
+  }
+  return map[status] || ''
 }
 
 // 表格資料
-const tableData = ref<Snake[]>([])
+const tableData = ref<SnakeData[]>([])
 const loading = ref(false)
 const searchKeyword = ref('')
-
-// 分頁
+const searchMorph = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
+
+// 載入資料
+const loadSnakes = async (silent = false) => {
+  loading.value = true
+  try {
+    const response = await snakeApi.getAllSnakes()
+    if (response.code === 200) {
+      tableData.value = response.data
+      if (!silent) {
+        ElMessage.success(`成功載入 ${response.data.length} 筆資料`)
+      }
+    } else {
+      ElMessage.error(response.message || '載入失敗')
+    }
+  } catch (error: any) {
+    console.error('載入蛇隻資料失敗:', error)
+    if (!silent) {
+      ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadSnakes()
+})
+
+// 篩選後的資料
+const filteredData = computed(() => {
+  let data = tableData.value
+
+  // 蛇代號篩選
+  if (searchKeyword.value) {
+    const kw = searchKeyword.value.toLowerCase()
+    data = data.filter(item => item.code.toLowerCase().includes(kw))
+  }
+
+  // 品系篩選
+  if (searchMorph.value) {
+    const morph = searchMorph.value.toLowerCase()
+    data = data.filter(item =>
+        (item.morphZh && item.morphZh.includes(searchMorph.value)) ||
+        (item.morphEn && item.morphEn.toLowerCase().includes(morph))
+    )
+  }
+
+  return data
+})
+
+const filteredTotal = computed(() => filteredData.value.length)
+
+const filteredTableData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filteredData.value.slice(start, start + pageSize.value)
+})
+
+// 索引方法（考慮分頁）
+const indexMethod = (index: number) => {
+  return (currentPage.value - 1) * pageSize.value + index + 1
+}
 
 // 對話框
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增蛇隻')
-const formData = ref({
+const defaultForm = (): SnakeData => ({
   code: '',
-  species: '',
-  lineage: '',
-  gender: '公',
+  speciesId: undefined,
+  morphZh: '',
+  morphEn: '',
+  gender: '',
+  birthDate: '',
   birthYear: '',
-  stage: '幼體',
-  source: '自繁',
+  growthStage: '',
+  source: '',
   arrivalDate: '',
-  cost: 0,
+  departureDate: '',
+  status: '',
+  acquisitionCost: undefined,
+  salePrice: undefined,
+  intendedUse: '',
   notes: ''
 })
+const formData = ref<SnakeData>(defaultForm())
 
-// 篩選後的表格資料
-const filteredTableData = computed(() => {
-  let data: Snake[] = tableData.value
-  if (searchKeyword.value) {
-    data = data.filter((item: Snake) =>
-      item.code.includes(searchKeyword.value) ||
-      item.species.includes(searchKeyword.value)
-    )
-  }
-  const start = (currentPage.value - 1) * pageSize.value
-  const end = start + pageSize.value
-  return data.slice(start, end)
-})
-
-// 取得狀態類型
-const getStatusType = (status: string) => {
-  const statusMap: Record<string, string> = {
-    '在庫': 'success',
-    '死亡': 'danger',
-    '生病': 'warning',
-    '售出': 'info'
-  }
-  return statusMap[status] || ''
+const handleViewDetail = (row: SnakeData) => {
+  router.push(`/snakes/detail/${row.code}`)
 }
 
-// 新增
-const handleAdd = () => {
-  dialogTitle.value = '新增蛇隻'
-  formData.value = {
-    code: '',
-    species: '',
-    lineage: '',
-    gender: '公',
-    birthYear: '',
-    stage: '幼體',
-    source: '自繁',
-    arrivalDate: '',
-    cost: 0,
-    notes: ''
+// 自動生成蛇代號（查詢所有代號包含軟刪除的）
+const generateSnakeCode = async () => {
+  // 必須有性別、品種、出生年才能生成
+  if (!formData.value.gender || !formData.value.speciesId || !formData.value.birthYear) {
+    formData.value.code = ''
+    return
   }
-  dialogVisible.value = true
-}
 
-// 編輯
-const handleEdit = (row: any) => {
-  dialogTitle.value = '編輯蛇隻'
-  formData.value = { ...row }
-  dialogVisible.value = true
-}
+  const gender = formData.value.gender === 'M' ? 'M' : 'F'
+  const year = formData.value.birthYear
 
-// 刪除
-const handleDelete = async (row: any) => {
+  let speciesCode = ''
+  if (formData.value.speciesId === 1) {
+    speciesCode = 'HS'
+  } else if (formData.value.speciesId === 2) {
+    speciesCode = 'BP'
+  } else {
+    formData.value.code = ''
+    return
+  }
+
+  const prefix = `${gender}${speciesCode}${year}`
+  const searchPrefix = `${speciesCode}${year}`
+
+  // 記錄原始蛇代號（編輯模式下需要排除）
+  const originalCode = formData.value.id
+    ? tableData.value.find(item => item.id === formData.value.id)?.code
+    : null
+
+  console.log('生成蛇代號 - 編輯ID:', formData.value.id, '原始代號:', originalCode)
+
+  // 從後端查詢所有代號（包含軟刪除的），確保流水號不重複
   try {
-    await ElMessageBox.confirm('確定要刪除這筆資料嗎？', '警告', {
-      type: 'warning'
-    })
-    // TODO: 呼叫後端 API 刪除
-    ElMessage.success('刪除成功')
-  } catch {
-    // 取消刪除
+    // 查詢所有代號（包含已刪除的）
+    const allCodesResponse = await snakeApi.getAllCodes()
+    let allCodes: string[] = []
+
+    if (allCodesResponse.code === 200) {
+      allCodes = allCodesResponse.data
+    }
+
+    console.log('所有蛇代號（含軟刪除）:', allCodes.length, '筆')
+
+    // 過濾出符合條件的代號（排除自己）
+    const existingCodes = allCodes
+        .filter(code => {
+          const matchesPrefix = code.slice(1).startsWith(searchPrefix)
+          const isNotSelf = originalCode ? code !== originalCode : true
+          return matchesPrefix && isNotSelf
+        })
+        .map(code => {
+          const numPart = code.slice(prefix.length)
+          return parseInt(numPart) || 0
+        })
+
+    console.log('現有代號（不含自己）:', existingCodes)
+    console.log('所有匹配的完整代號:', allCodes
+        .filter(code => code.slice(1).startsWith(searchPrefix) && code !== originalCode)
+    )
+
+    const maxNum = existingCodes.length > 0 ? Math.max(...existingCodes) : 0
+    const nextNum = (maxNum + 1).toString().padStart(4, '0')
+
+    const newCode = `${prefix}${nextNum}`
+    console.log('生成新代號:', newCode, '（最大流水號:', maxNum, '）')
+
+    formData.value.code = newCode
+  } catch (error) {
+    console.error('查詢代號失敗，使用本地資料:', error)
+
+    // 降級方案：使用本地 tableData（但這樣無法包含軟刪除的）
+    const existingCodes = tableData.value
+        .filter(item => {
+          const matchesPrefix = item.code.slice(1).startsWith(searchPrefix)
+          const isNotSelf = originalCode ? item.code !== originalCode : item.id !== formData.value.id
+          return matchesPrefix && isNotSelf
+        })
+        .map(item => {
+          const numPart = item.code.slice(prefix.length)
+          return parseInt(numPart) || 0
+        })
+
+    const maxNum = existingCodes.length > 0 ? Math.max(...existingCodes) : 0
+    const nextNum = (maxNum + 1).toString().padStart(4, '0')
+    formData.value.code = `${prefix}${nextNum}`
   }
 }
 
-// 儲存
-const handleSave = () => {
-  // TODO: 呼叫後端 API 儲存
-  ElMessage.success('儲存成功')
-  dialogVisible.value = false
+// 處理到場日期變更
+const handleArrivalDateChange = () => {
+  // 如果已經填寫了離場日期，重新驗證離場日期欄位
+  if (formData.value.departureDate) {
+    formRef.value?.validateField('departureDate')
+  }
+}
+
+const handleAdd = async () => {
+  dialogTitle.value = '新增蛇隻'
+
+  // 先重新載入最新資料，確保流水號計算正確（靜默載入）
+  await loadSnakes(true)
+
+  // 重置為空白表單
+  formData.value = defaultForm()
+  dialogVisible.value = true
+
+  // 清除表單驗證狀態（不使用 resetFields，避免重置為舊值）
+  setTimeout(() => {
+    formRef.value?.clearValidate()
+  }, 0)
+}
+
+const handleEdit = async (row: SnakeData) => {
+  dialogTitle.value = '編輯蛇隻'
+
+  // 先重新載入最新資料，確保 tableData 是最新的（靜默載入）
+  await loadSnakes(true)
+
+  // 從最新的 tableData 中找到對應的資料
+  const latestRow = tableData.value.find(item => item.id === row.id) || row
+  formData.value = {...latestRow}
+
+  dialogVisible.value = true
+  // 清除表單驗證狀態
+  formRef.value?.clearValidate()
+}
+
+const handleDelete = async (row: SnakeData) => {
+  try {
+    await ElMessageBox.confirm('確定要刪除這筆資料嗎？', '警告', {type: 'warning'})
+    loading.value = true
+    const response = await snakeApi.deleteSnake(row.id!)
+    if (response.code === 200) {
+      ElMessage.success('刪除成功')
+      await loadSnakes()
+    } else {
+      ElMessage.error(response.message || '刪除失敗')
+    }
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('刪除失敗:', error)
+      ElMessage.error('刪除失敗')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleSave = async () => {
+  // 表單驗證
+  if (!formRef.value) return
+
+  try {
+    await formRef.value.validate()
+  } catch (error: any) {
+    // 區分不同的驗證錯誤
+    console.log('驗證錯誤:', error)
+
+    // ...existing error handling code...
+
+    // 檢查是否有離場日期的錯誤
+    if (error.departureDate) {
+      ElMessage.warning('離場日期不能早於到場日期')
+      return
+    }
+
+    // 檢查是否有出生年格式錯誤
+    if (error.birthYear) {
+      const birthYearError = error.birthYear[0]?.message
+      if (birthYearError?.includes('兩位數字')) {
+        ElMessage.warning('出生年必須是兩位數字（如 26）')
+        return
+      }
+    }
+
+    // 其他必填欄位錯誤
+    const missingFields = []
+    if (error.speciesId) missingFields.push('品種')
+    if (error.gender) missingFields.push('性別')
+    if (error.birthYear) missingFields.push('出生年')
+    if (error.growthStage) missingFields.push('階段')
+    if (error.source) missingFields.push('來源')
+    if (error.arrivalDate) missingFields.push('到場日期')
+    if (error.status) missingFields.push('目前狀態')
+
+    if (missingFields.length > 0) {
+      ElMessage.warning(`請填寫：${missingFields.join('、')}`)
+      return
+    }
+
+    // 預設訊息
+    ElMessage.warning('請檢查表單內容是否正確')
+    return
+  }
+
+  // 檢查蛇代號是否生成
+  if (!formData.value.code) {
+    ElMessage.warning('請先選擇品種、性別和出生年以生成蛇代號')
+    return
+  }
+
+  // 如果是編輯模式，檢查蛇代號是否有變動
+  if (formData.value.id) {
+    const originalData = tableData.value.find(item => item.id === formData.value.id)
+    if (originalData && originalData.code !== formData.value.code) {
+      try {
+        await ElMessageBox.confirm(
+          `蛇代號將從 ${originalData.code} 更新為 ${formData.value.code}，確定要繼續嗎？`,
+          '蛇代號變更確認',
+          {
+            type: 'warning',
+            confirmButtonText: '確定更新',
+            cancelButtonText: '取消'
+          }
+        )
+      } catch {
+        return // 使用者取消
+      }
+    }
+  }
+
+  loading.value = true
+  try {
+    const response = formData.value.id
+        ? await snakeApi.updateSnake(formData.value.id, formData.value)
+        : await snakeApi.createSnake(formData.value)
+
+    if (response.code === 200) {
+      ElMessage.success(response.message || '儲存成功')
+      dialogVisible.value = false
+      await loadSnakes()
+    } else {
+      ElMessage.error(response.message || '儲存失敗')
+    }
+  } catch (error: any) {
+    console.error('儲存失敗:', error)
+    ElMessage.error('儲存失敗')
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -281,7 +665,6 @@ const handleSave = () => {
   justify-content: flex-end;
 }
 
-/* 響應式設計 */
 @media screen and (max-width: 768px) {
   .snakes-page {
     padding: 10px;
