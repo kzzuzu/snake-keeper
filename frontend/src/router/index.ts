@@ -5,6 +5,12 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
+      path: '/login',
+      name: 'Login',
+      component: () => import('../views/auth/Login.vue'),
+      meta: { public: true }
+    },
+    {
       path: '/',
       component: Layout,
       redirect: '/dashboard',
@@ -19,7 +25,13 @@ const router = createRouter({
           path: 'snakes',
           name: 'Snakes',
           component: () => import('../views/snakes/Index.vue'),
-          meta: { title: '蛇基本資料' }
+          meta: { title: '蛇隻基本資料' }
+        },
+        {
+          path: 'snakes/detail/:code',
+          name: 'SnakeDetail',
+          component: () => import('../views/snakes/Detail.vue'),
+          meta: { title: '蛇隻詳細資料' }
         },
         {
           path: 'feeding',
@@ -60,6 +72,14 @@ const router = createRouter({
       ]
     }
   ]
+})
+
+// Navigation guard：未登入一律導向 /login
+router.beforeEach((to) => {
+  const token = localStorage.getItem('token')
+  if (!to.meta.public && !token) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
 })
 
 export default router
