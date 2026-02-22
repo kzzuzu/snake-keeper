@@ -1,5 +1,6 @@
 package com.snakekeeper.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,33 +14,88 @@ import java.time.LocalDate;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Schema(description = "蛇隻資料")
 public class SnakeDTO {
 
+    @Schema(description = "蛇隻 ID", example = "1")
     private Long id;
+
+    @Schema(description = "蛇隻代號", example = "BP001")
     private String code;
+
+    @Schema(description = "品種 ID", example = "2")
     private Integer speciesId;
+
+    @Schema(description = "品種名稱", example = "Ball Python")
     private String speciesName;
+
+    @Schema(description = "品相（中文）", example = "香蕉")
     private String morphZh;
+
+    @Schema(description = "品相（英文）", example = "Banana")
     private String morphEn;
-    private String gender;        // M / F
+
+    @Schema(description = "性別（M=公 / F=母）", example = "M", allowableValues = {"M", "F"})
+    private String gender;
+
+    @Schema(description = "出生日期", example = "2023-05-01")
     private LocalDate birthDate;
+
+    @Schema(description = "出生年份（不確定確切日期時使用）", example = "2023")
     private String birthYear;
-    private String growthStage;   // JUVENILE / SUB_ADULT / ADULT / BREEDER
-    private String source;        // SELF_BRED / VENDOR / EXCHANGE
+
+    @Schema(description = "生長階段", example = "JUVENILE",
+            allowableValues = {"JUVENILE", "SUB_ADULT", "ADULT", "BREEDER"})
+    private String growthStage;
+
+    @Schema(description = "來源", example = "SELF_BRED",
+            allowableValues = {"SELF_BRED", "VENDOR", "EXCHANGE"})
+    private String source;
+
+    @Schema(description = "入庫日期", example = "2023-06-15")
     private LocalDate arrivalDate;
+
+    @Schema(description = "離場日期", example = "2024-01-10")
     private LocalDate departureDate;
-    private String status;        // IN_STOCK / DEAD / SICK / SOLD
+
+    @Schema(description = "狀態", example = "IN_STOCK",
+            allowableValues = {"IN_STOCK", "DEAD", "SICK", "SOLD"})
+    private String status;
+
+    @Schema(description = "購入成本", example = "3000.00")
     private BigDecimal acquisitionCost;
+
+    @Schema(description = "售出價格", example = "5000.00")
     private BigDecimal salePrice;
+
+    @Schema(description = "用途說明", example = "自繁種蛇")
     private String intendedUse;
+
+    @Schema(description = "父蛇 ID", example = "5")
     private Long fatherId;
-    private String fatherCode;    // JOIN from father snake
+
+    @Schema(description = "父蛇代號（JOIN 欄位）", example = "BP005")
+    private String fatherCode;
+
+    @Schema(description = "母蛇 ID", example = "6")
     private Long motherId;
-    private String motherCode;    // JOIN from mother snake
+
+    @Schema(description = "母蛇代號（JOIN 欄位）", example = "BP006")
+    private String motherCode;
+
+    @Schema(description = "備註")
     private String notes;
+
+    @Schema(description = "工作室 ID", example = "1")
     private Integer studioId;
-    private String studioName;    // JOIN from studio
+
+    @Schema(description = "工作室名稱（JOIN 欄位）", example = "主工作室")
+    private String studioName;
+
+    @Schema(description = "最後餵食日期", example = "2024-02-10")
     private LocalDate lastFedDate;
+
+    @Schema(description = "預計下次餵食日期", example = "2024-02-17")
     private LocalDate nextFeedDate;
 
 }

@@ -3,6 +3,9 @@ package com.snakekeeper.controller;
 import com.snakekeeper.dto.ApiResponse;
 import com.snakekeeper.dto.SnakeDTO;
 import com.snakekeeper.service.SnakeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +28,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/snakes")
 @RequiredArgsConstructor
+@Tag(name = "蛇隻管理", description = "蛇隻 CRUD 及查詢")
 public class SnakeController {
 
     private final SnakeService snakeService;
@@ -33,6 +37,7 @@ public class SnakeController {
      * 查詢所有蛇隻
      * GET /api/snakes
      */
+    @Operation(summary = "查詢所有蛇隻", description = "回傳所有在庫蛇隻清單")
     @GetMapping
     public ApiResponse<List<SnakeDTO>> getAllSnakes() {
         log.info("API: 查詢所有蛇隻");
@@ -50,6 +55,7 @@ public class SnakeController {
      * 查詢所有蛇隻代號（包含已刪除的）
      * GET /api/snakes/codes
      */
+    @Operation(summary = "查詢所有蛇隻代號", description = "包含已離場的蛇隻代號，供表單下拉選用")
     @GetMapping("/codes")
     public ApiResponse<List<String>> getAllCodes() {
         log.info("API: 查詢所有蛇隻代號（包含已刪除的）");
@@ -67,8 +73,10 @@ public class SnakeController {
      * 根據 ID 查詢蛇隻
      * GET /api/snakes/{id}
      */
+    @Operation(summary = "根據 ID 查詢蛇隻")
     @GetMapping("/{id}")
-    public ApiResponse<SnakeDTO> getSnakeById(@PathVariable Long id) {
+    public ApiResponse<SnakeDTO> getSnakeById(
+            @Parameter(description = "蛇隻 ID", example = "1") @PathVariable Long id) {
         log.info("API: 根據 ID 查詢蛇隻: {}", id);
         try {
             SnakeDTO snake = snakeService.getSnakeById(id);
@@ -83,8 +91,10 @@ public class SnakeController {
      * 根據蛇代號查詢
      * GET /api/snakes/code/{code}
      */
+    @Operation(summary = "根據代號查詢蛇隻")
     @GetMapping("/code/{code}")
-    public ApiResponse<SnakeDTO> getSnakeByCode(@PathVariable String code) {
+    public ApiResponse<SnakeDTO> getSnakeByCode(
+            @Parameter(description = "蛇隻代號", example = "BP001") @PathVariable String code) {
         log.info("API: 根據代號查詢蛇隻: {}", code);
         try {
             SnakeDTO snake = snakeService.getSnakeByCode(code);
@@ -99,6 +109,7 @@ public class SnakeController {
      * 新增蛇隻
      * POST /api/snakes
      */
+    @Operation(summary = "新增蛇隻")
     @PostMapping
     public ApiResponse<SnakeDTO> createSnake(@Valid @RequestBody SnakeDTO snakeDTO) {
         log.info("API: 新增蛇隻: {}", snakeDTO.getCode());
@@ -115,8 +126,11 @@ public class SnakeController {
      * 更新蛇隻
      * PUT /api/snakes/{id}
      */
+    @Operation(summary = "更新蛇隻")
     @PutMapping("/{id}")
-    public ApiResponse<SnakeDTO> updateSnake(@PathVariable Long id, @Valid @RequestBody SnakeDTO snakeDTO) {
+    public ApiResponse<SnakeDTO> updateSnake(
+            @Parameter(description = "蛇隻 ID", example = "1") @PathVariable Long id,
+            @Valid @RequestBody SnakeDTO snakeDTO) {
         log.info("API: 更新蛇隻，ID: {}", id);
         try {
             SnakeDTO updated = snakeService.updateSnake(id, snakeDTO);
@@ -131,8 +145,10 @@ public class SnakeController {
      * 刪除蛇隻
      * DELETE /api/snakes/{id}
      */
+    @Operation(summary = "刪除蛇隻")
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> deleteSnake(@PathVariable Long id) {
+    public ApiResponse<Void> deleteSnake(
+            @Parameter(description = "蛇隻 ID", example = "1") @PathVariable Long id) {
         log.info("API: 刪除蛇隻，ID: {}", id);
         try {
             snakeService.deleteSnake(id);
@@ -147,8 +163,10 @@ public class SnakeController {
      * 搜尋蛇隻
      * GET /api/snakes/search?keyword=xxx
      */
+    @Operation(summary = "搜尋蛇隻", description = "依代號、品種名稱、備註等關鍵字模糊搜尋")
     @GetMapping("/search")
-    public ApiResponse<List<SnakeDTO>> searchSnakes(@RequestParam String keyword) {
+    public ApiResponse<List<SnakeDTO>> searchSnakes(
+            @Parameter(description = "搜尋關鍵字", example = "BP") @RequestParam String keyword) {
         log.info("API: 搜尋蛇隻，關鍵字: {}", keyword);
         try {
             List<SnakeDTO> snakes = snakeService.searchSnakes(keyword);
