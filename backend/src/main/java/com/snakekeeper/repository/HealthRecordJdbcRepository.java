@@ -29,7 +29,6 @@ public class HealthRecordJdbcRepository {
         r.setType(rs.getString("type"));
         r.setDescription(rs.getString("description"));
         r.setTreatment(rs.getString("treatment"));
-        r.setVetVisited(rs.getBoolean("vet_visited"));
         r.setVetNotes(rs.getString("vet_notes"));
         r.setStatus(rs.getString("status"));
         r.setNotes(rs.getString("notes"));
@@ -60,7 +59,6 @@ public class HealthRecordJdbcRepository {
             ps.setString(3, record.getType());
             ps.setString(4, record.getDescription());
             ps.setString(5, record.getTreatment());
-            ps.setBoolean(6, record.getVetVisited() != null && record.getVetVisited());
             ps.setString(7, record.getVetNotes());
             ps.setString(8, record.getStatus() != null ? record.getStatus() : "ONGOING");
             ps.setString(9, record.getNotes());
@@ -76,7 +74,6 @@ public class HealthRecordJdbcRepository {
                 record.getType(),
                 record.getDescription(),
                 record.getTreatment(),
-                record.getVetVisited() != null && record.getVetVisited(),
                 record.getVetNotes(),
                 record.getStatus() != null ? record.getStatus() : "ONGOING",
                 record.getNotes(),
