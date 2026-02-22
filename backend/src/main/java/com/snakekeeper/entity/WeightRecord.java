@@ -17,7 +17,6 @@ public class WeightRecord {
     private Long snakeId;
     private LocalDate weighedDate;
     private BigDecimal weightG;
-    private String weighTiming; // PRE_FEED, POST_FEED, UNSPECIFIED
     private String notes;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

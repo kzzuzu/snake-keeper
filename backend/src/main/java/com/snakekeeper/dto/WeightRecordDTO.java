@@ -26,10 +26,6 @@ public class WeightRecordDTO {
     @Schema(description = "體重（公克）", example = "350.5")
     private BigDecimal weightG;
 
-    @Schema(description = "量測時機（PRE_FEED=餵食前 / POST_FEED=餵食後）", example = "PRE_FEED",
-            allowableValues = {"PRE_FEED", "POST_FEED"})
-    private String weighTiming;
-
     @Schema(description = "備註")
     private String notes;
 
