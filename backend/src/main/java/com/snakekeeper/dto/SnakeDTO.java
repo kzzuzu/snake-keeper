@@ -98,4 +98,10 @@ public class SnakeDTO {
     @Schema(description = "預計下次餵食日期", example = "2024-02-17")
     private LocalDate nextFeedDate;
 
+    @Schema(description = "最後耗材更新日期", example = "2024-02-15")
+    private LocalDate lastSupplyDate;
+
+    @Schema(description = "獸醫備註（從 health_records 取得最新記錄）", example = "健康狀況良好")
+    private String vetNotes;
+
 }

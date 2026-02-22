@@ -42,6 +42,8 @@ public class Snake {
     private String studioName;    // JOIN from studio
     private LocalDate lastFedDate;
     private LocalDate nextFeedDate;
+    private LocalDate lastSupplyDate; // 最後耗材更新日期
+    private String vetNotes;      // JOIN from health_records (最新記錄)
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deletedAt;
