@@ -7,7 +7,6 @@ export interface WeightRecordItem {
   snakeId: number
   weighedDate: string
   weightG: number
-  weighTiming: 'PRE_FEED' | 'POST_FEED' | 'UNSPECIFIED'
   notes: string
 }
 
