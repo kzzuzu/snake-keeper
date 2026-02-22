@@ -33,8 +33,15 @@
           </el-col>
         </el-row>
 
-        <!-- 品種 -->
+        <!-- 工作室 | 品種 -->
         <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="工作室" prop="studioId">
+              <el-select v-model="formData.studioId" style="width: 100%">
+                <el-option v-for="s in studioOptions" :key="s.id" :label="s.name" :value="s.id"/>
+              </el-select>
+            </el-form-item>
+          </el-col>
           <el-col :span="12">
             <el-form-item label="品種" prop="speciesId">
               <el-select v-model="formData.speciesId" style="width: 100%" @change="generateSnakeCode">
@@ -224,6 +231,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { snakeApi, type SnakeData } from '@/api/snakeApi'
+import { studioApi, type StudioData } from '@/api/studioApi'
 
 const route = useRoute()
 const router = useRouter()
@@ -238,6 +246,8 @@ const speciesOptions = [
   { id: 1, name: '豬鼻蛇' },
   { id: 2, name: '球蟒' }
 ]
+
+const studioOptions = ref<StudioData[]>([])
 
 // 所有蛇隻代號（用於親代選擇）
 const allSnakes = ref<SnakeData[]>([])
@@ -257,6 +267,7 @@ const formData = ref<SnakeData>({
   gender: '',
   status: '',
   speciesId: undefined,
+  studioId: undefined,
   morphZh: '',
   morphEn: '',
   birthDate: '',
@@ -336,9 +347,10 @@ const loadSnakeData = async () => {
   originalCode.value = code
   loading.value = true
   try {
-    const [snakeRes, allSnakesRes] = await Promise.all([
+    const [snakeRes, allSnakesRes, studiosRes] = await Promise.all([
       snakeApi.getSnakeByCode(code),
-      snakeApi.getAllSnakes()
+      snakeApi.getAllSnakes(),
+      studioApi.getAllStudios()
     ])
     if (snakeRes.code === 200) {
       const s = snakeRes.data
@@ -373,6 +385,9 @@ const loadSnakeData = async () => {
     }
     if (allSnakesRes.code === 200) {
       allSnakes.value = allSnakesRes.data
+    }
+    if (studiosRes.code === 200) {
+      studioOptions.value = studiosRes.data
     }
   } catch (error) {
     console.error('載入資料失敗', error)
