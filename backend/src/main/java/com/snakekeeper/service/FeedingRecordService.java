@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -24,6 +25,7 @@ public class FeedingRecordService {
     /**
      * 根據蛇隻 ID 查詢餵食記錄（最近N筆）
      */
+    @Transactional(readOnly = true)
     public List<FeedingRecordDTO> getRecentFeedingRecordsBySnakeId(Long snakeId, int limit) {
         log.info("查詢蛇隻 ID={} 的最近 {} 筆餵食記錄", snakeId, limit);
         List<FeedingRecord> records = feedingRecordRepository.findRecentBySnakeId(snakeId, limit);
@@ -34,6 +36,7 @@ public class FeedingRecordService {
     /**
      * 根據蛇隻 ID 查詢所有餵食記錄
      */
+    @Transactional(readOnly = true)
     public List<FeedingRecordDTO> getAllFeedingRecordsBySnakeId(Long snakeId) {
         log.info("查詢蛇隻 ID={} 的所有餵食記錄", snakeId);
         List<FeedingRecord> records = feedingRecordRepository.findAllBySnakeId(snakeId);

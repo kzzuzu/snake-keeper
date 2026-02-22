@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -21,6 +22,7 @@ public class SnakeService {
 
     private final SnakeJdbcRepository snakeRepository;
 
+    @Transactional(readOnly = true)
     public List<SnakeDTO> getAllSnakes() {
         log.info("查詢所有蛇隻資料");
         List<Snake> snakes = snakeRepository.findAll();
@@ -31,6 +33,7 @@ public class SnakeService {
     /**
      * 查詢所有蛇隻代號（包含已刪除的）
      */
+    @Transactional(readOnly = true)
     public List<String> getAllCodes() {
         log.info("查詢所有蛇隻代號（包含已刪除的）");
         List<String> codes = snakeRepository.findAllCodes();
@@ -38,18 +41,21 @@ public class SnakeService {
         return codes;
     }
 
+    @Transactional(readOnly = true)
     public SnakeDTO getSnakeById(Long id) {
         Snake snake = snakeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("找不到蛇隻資料，ID: " + id));
         return convertToDTO(snake);
     }
 
+    @Transactional(readOnly = true)
     public SnakeDTO getSnakeByCode(String code) {
         Snake snake = snakeRepository.findByCode(code)
                 .orElseThrow(() -> new RuntimeException("找不到蛇隻資料，代號: " + code));
         return convertToDTO(snake);
     }
 
+    @Transactional
     public SnakeDTO createSnake(SnakeDTO snakeDTO) {
         log.info("新增蛇隻: {}", snakeDTO.getCode());
         if (snakeRepository.existsByCode(snakeDTO.getCode())) {
@@ -64,6 +70,7 @@ public class SnakeService {
                 .orElse(convertToDTO(saved));
     }
 
+    @Transactional
     public SnakeDTO updateSnake(Long id, SnakeDTO snakeDTO) {
         log.info("更新蛇隻，ID: {}", id);
         Snake existing = snakeRepository.findById(id)
@@ -116,6 +123,7 @@ public class SnakeService {
         }
     }
 
+    @Transactional
     public void deleteSnake(Long id) {
         log.info("刪除蛇隻，ID: {}", id);
         snakeRepository.findById(id)
@@ -123,6 +131,7 @@ public class SnakeService {
         snakeRepository.deleteById(id);
     }
 
+    @Transactional(readOnly = true)
     public List<SnakeDTO> searchSnakes(String keyword) {
         log.info("搜尋蛇隻，關鍵字: {}", keyword);
         String kw = keyword.toLowerCase();

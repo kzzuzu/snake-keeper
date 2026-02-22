@@ -6,6 +6,7 @@ import com.snakekeeper.repository.StudioJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -23,6 +24,7 @@ public class StudioService {
     /**
      * 查詢所有工作室
      */
+    @Transactional(readOnly = true)
     public List<StudioDTO> getAllStudios() {
         List<Studio> studios = studioRepository.findAll();
         return studios.stream()
