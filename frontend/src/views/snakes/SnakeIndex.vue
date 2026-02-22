@@ -104,7 +104,7 @@
     </el-card>
 
     <!-- 新增/編輯對話框 -->
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px" top="5vh">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
         <el-form-item label="蛇代號" prop="code">
           <el-input v-model="formData.code" :disabled="true" placeholder="系統自動生成"/>
@@ -318,7 +318,11 @@ const loadSnakes = async (silent = false) => {
   } catch (error: any) {
     console.error('載入蛇隻資料失敗:', error)
     if (!silent) {
-      ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
+      if (error.response) {
+        ElMessage.error(`載入失敗：${error.response.data?.message || error.response.status}`)
+      } else {
+        ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
+      }
     }
   } finally {
     loading.value = false

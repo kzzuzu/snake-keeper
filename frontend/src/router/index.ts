@@ -24,14 +24,20 @@ const router = createRouter({
         {
           path: 'snakes',
           name: 'Snakes',
-          component: () => import('../views/snakes/Index.vue'),
+          component: () => import('../views/snakes/SnakeIndex.vue'),
           meta: { title: '蛇隻基本資料' }
         },
         {
           path: 'snakes/detail/:code',
           name: 'SnakeDetail',
-          component: () => import('../views/snakes/Detail.vue'),
+          component: () => import('../views/snakes/SnakeDetail.vue'),
           meta: { title: '蛇隻詳細資料' }
+        },
+        {
+          path: 'snakes/edit/:code',
+          name: 'SnakeEdit',
+          component: () => import('../views/snakes/SnakeDetailEdit.vue'),
+          meta: { title: '編輯蛇隻資料' }
         },
         {
           path: 'feeding',

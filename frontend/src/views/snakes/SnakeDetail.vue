@@ -90,9 +90,16 @@
           <el-button type="primary" size="small" @click="handleAddMeasurement">新增記錄</el-button>
         </div>
       </template>
-      <el-table :data="measurementData" stripe>
-        <el-table-column prop="date" label="記錄日期" width="120"/>
-        <el-table-column prop="weight" label="體重(g)" width="100"/>
+      <el-table :data="measurementData" stripe v-loading="measurementLoading">
+        <el-table-column prop="weighedDate" label="記錄日期" width="120"/>
+        <el-table-column prop="weightG" label="體重(g)" width="100"/>
+        <el-table-column label="時機" width="100">
+          <template #default="{ row }">
+            <el-tag :type="getWeighTimingType(row.weighTiming)" size="small">
+              {{ weighTimingLabel[row.weighTiming] || row.weighTiming }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="notes" label="備註"/>
         <el-table-column label="操作" width="150">
           <template #default="{ row }">
@@ -111,12 +118,15 @@
           <el-button type="primary" size="small" @click="handleAddShedding">新增記錄</el-button>
         </div>
       </template>
-      <el-table :data="sheddingData" stripe>
-        <el-table-column prop="date" label="蛻皮日期" width="120"/>
-        <el-table-column prop="status" label="蛻皮狀態" width="120">
+      <el-table :data="sheddingData" stripe v-loading="sheddingLoading">
+        <el-table-column prop="shedDate" label="蛻皮日期" width="120"/>
+        <el-table-column prop="bluePhaseStartDate" label="霧白日期" width="120">
+          <template #default="{ row }">{{ row.bluePhaseStartDate || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="蛻皮狀態" width="120">
           <template #default="{ row }">
-            <el-tag :type="row.status === '完整' ? 'success' : 'warning'">
-              {{ row.status }}
+            <el-tag :type="getSheddingStatusType(row.status)">
+              {{ sheddingStatusLabel[row.status] || row.status }}
             </el-tag>
           </template>
         </el-table-column>
@@ -138,17 +148,24 @@
           <el-button type="primary" size="small" @click="handleAddHealth">新增記錄</el-button>
         </div>
       </template>
-      <el-table :data="healthData" stripe>
-        <el-table-column prop="date" label="記錄日期" width="120"/>
-        <el-table-column prop="type" label="類型" width="120">
+      <el-table :data="healthData" stripe v-loading="healthLoading">
+        <el-table-column prop="recordDate" label="記錄日期" width="120"/>
+        <el-table-column label="類型" width="110">
           <template #default="{ row }">
             <el-tag :type="getHealthType(row.type)">
-              {{ row.type }}
+              {{ healthTypeLabel[row.type] || row.type }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="description" label="描述"/>
         <el-table-column prop="treatment" label="處理方式"/>
+        <el-table-column label="狀態" width="90">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'RESOLVED' ? 'success' : 'warning'" size="small">
+              {{ row.status === 'RESOLVED' ? '已解決' : '處理中' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="150">
           <template #default="{ row }">
             <el-button size="small" @click="handleEditHealth(row)">編輯</el-button>
@@ -167,15 +184,23 @@
       <el-form :model="measurementForm" label-width="100px">
         <el-form-item label="記錄日期">
           <el-date-picker
-              v-model="measurementForm.date"
+              v-model="measurementForm.weighedDate"
               type="date"
               placeholder="選擇日期"
               format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
               style="width: 100%"
           />
         </el-form-item>
         <el-form-item label="體重(g)">
-          <el-input v-model="measurementForm.weight" type="number"/>
+          <el-input v-model="measurementForm.weightG" type="number"/>
+        </el-form-item>
+        <el-form-item label="量測時機">
+          <el-select v-model="measurementForm.weighTiming" style="width: 100%">
+            <el-option label="餵食前" value="PRE_FEED"/>
+            <el-option label="餵食後" value="POST_FEED"/>
+            <el-option label="未指定" value="UNSPECIFIED"/>
+          </el-select>
         </el-form-item>
         <el-form-item label="備註">
           <el-input v-model="measurementForm.notes" type="textarea" :rows="3"/>
@@ -196,18 +221,30 @@
       <el-form :model="sheddingForm" label-width="100px">
         <el-form-item label="蛻皮日期">
           <el-date-picker
-              v-model="sheddingForm.date"
+              v-model="sheddingForm.shedDate"
               type="date"
               placeholder="選擇日期"
               format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
               style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="霧白日期">
+          <el-date-picker
+              v-model="sheddingForm.bluePhaseStartDate"
+              type="date"
+              placeholder="選擇日期（選填）"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+              clearable
           />
         </el-form-item>
         <el-form-item label="蛻皮狀態">
           <el-select v-model="sheddingForm.status" placeholder="請選擇狀態" style="width: 100%">
-            <el-option label="完整" value="完整"/>
-            <el-option label="不完整" value="不完整"/>
-            <el-option label="產脫" value="產脫"/>
+            <el-option label="完整" value="COMPLETE"/>
+            <el-option label="不完整" value="PARTIAL"/>
+            <el-option label="人工輔助" value="ASSISTED"/>
           </el-select>
         </el-form-item>
         <el-form-item label="備註">
@@ -229,20 +266,21 @@
       <el-form :model="healthForm" label-width="100px">
         <el-form-item label="記錄日期">
           <el-date-picker
-              v-model="healthForm.date"
+              v-model="healthForm.recordDate"
               type="date"
               placeholder="選擇日期"
               format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
               style="width: 100%"
           />
         </el-form-item>
         <el-form-item label="類型">
           <el-select v-model="healthForm.type" placeholder="請選擇類型" style="width: 100%">
-            <el-option label="健康檢查" value="健康檢查"/>
-            <el-option label="疾病" value="疾病"/>
-            <el-option label="受傷" value="受傷"/>
-            <el-option label="寄生蟲" value="寄生蟲"/>
-            <el-option label="其他" value="其他"/>
+            <el-option label="健康檢查" value="CHECKUP"/>
+            <el-option label="疾病" value="ILLNESS"/>
+            <el-option label="受傷" value="INJURY"/>
+            <el-option label="寄生蟲" value="PARASITE"/>
+            <el-option label="其他" value="OTHER"/>
           </el-select>
         </el-form-item>
         <el-form-item label="描述">
@@ -250,6 +288,15 @@
         </el-form-item>
         <el-form-item label="處理方式">
           <el-input v-model="healthForm.treatment" type="textarea" :rows="3"/>
+        </el-form-item>
+        <el-form-item label="狀態">
+          <el-select v-model="healthForm.status" style="width: 100%">
+            <el-option label="處理中" value="ONGOING"/>
+            <el-option label="已解決" value="RESOLVED"/>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="備註">
+          <el-input v-model="healthForm.notes" type="textarea" :rows="2"/>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -266,11 +313,16 @@ import {useRoute, useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {feedingApi, type FeedingRecordItem} from '@/api/feedingApi'
 import {snakeApi} from '@/api/snakeApi'
+import {
+  weightRecordApi, sheddingRecordApi, healthRecordApi,
+  type WeightRecordItem, type SheddingRecordItem, type HealthRecordItem
+} from '@/api/recordApi'
 
 const route = useRoute()
 const router = useRouter()
 
 // 蛇隻基本資料
+const snakeId = ref<number>(0)
 const snakeData = ref({
   code: '',
   species: '',
@@ -300,46 +352,43 @@ const displayLineage = computed(() => {
   return snakeData.value.morphEn || snakeData.value.morphZh || '-'
 })
 
-// 體重記錄
-interface MeasurementRecord {
-  id: number
-  date: string
-  weight: number
-  notes: string
+// 顯示標籤對應
+const weighTimingLabel: Record<string, string> = {
+  PRE_FEED: '餵食前',
+  POST_FEED: '餵食後',
+  UNSPECIFIED: '未指定'
+}
+const sheddingStatusLabel: Record<string, string> = {
+  COMPLETE: '完整',
+  PARTIAL: '不完整',
+  ASSISTED: '人工輔助'
+}
+const healthTypeLabel: Record<string, string> = {
+  CHECKUP: '健康檢查',
+  ILLNESS: '疾病',
+  INJURY: '受傷',
+  PARASITE: '寄生蟲',
+  OTHER: '其他'
 }
 
-const measurementData = ref<MeasurementRecord[]>([
-  {id: 1, date: '2026-02-15', weight: 95, notes: '健康狀況良好'},
-  {id: 2, date: '2026-01-15', weight: 92, notes: ''},
-  {id: 3, date: '2025-12-15', weight: 88, notes: '剛蛻皮完'}
-])
-
-// 蛻皮記錄
-const sheddingData = ref([
-  {id: 1, date: '2026-01-20', status: '完整', notes: '蛻皮過程順利'},
-  {id: 2, date: '2025-11-10', status: '完整', notes: ''},
-  {id: 3, date: '2025-09-05', status: '不完整', notes: '眼罩未完全脫落'}
-])
-
-// 健康記錄
-const healthData = ref([
-  {id: 1, date: '2026-02-10', type: '健康檢查', description: '定期健康檢查', treatment: '狀況良好，無需處理'},
-  {id: 2, date: '2025-10-15', type: '疾病', description: '輕微呼吸道感染', treatment: '隔離觀察，提高溫度'},
-  {id: 3, date: '2025-08-20', type: '健康檢查', description: '半年例行檢查', treatment: '健康狀況良好'}
-])
-
-// 餵食記錄
+// 各記錄資料
+const measurementData = ref<WeightRecordItem[]>([])
+const measurementLoading = ref(false)
+const sheddingData = ref<SheddingRecordItem[]>([])
+const sheddingLoading = ref(false)
+const healthData = ref<HealthRecordItem[]>([])
+const healthLoading = ref(false)
 const feedingData = ref<FeedingRecordItem[]>([])
 const feedingLoading = ref(false)
-
 
 // 對話框相關
 const measurementDialogVisible = ref(false)
 const measurementDialogTitle = ref('新增體重記錄')
 const measurementForm = ref({
   id: 0,
-  date: '',
-  weight: 0,
+  weighedDate: '',
+  weightG: 0,
+  weighTiming: 'UNSPECIFIED' as 'PRE_FEED' | 'POST_FEED' | 'UNSPECIFIED',
   notes: ''
 })
 
@@ -347,8 +396,9 @@ const sheddingDialogVisible = ref(false)
 const sheddingDialogTitle = ref('新增蛻皮記錄')
 const sheddingForm = ref({
   id: 0,
-  date: '',
-  status: '完整',
+  shedDate: '',
+  bluePhaseStartDate: '' as string | null,
+  status: 'COMPLETE' as 'COMPLETE' | 'PARTIAL' | 'ASSISTED',
   notes: ''
 })
 
@@ -356,10 +406,12 @@ const healthDialogVisible = ref(false)
 const healthDialogTitle = ref('新增健康記錄')
 const healthForm = ref({
   id: 0,
-  date: '',
-  type: '健康檢查',
+  recordDate: '',
+  type: 'CHECKUP' as 'ILLNESS' | 'INJURY' | 'PARASITE' | 'CHECKUP' | 'OTHER',
   description: '',
-  treatment: ''
+  treatment: '',
+  status: 'ONGOING' as 'ONGOING' | 'RESOLVED',
+  notes: ''
 })
 
 // 載入蛇隻資料
@@ -398,7 +450,13 @@ const loadSnakeData = async () => {
         notes: s.notes || ''
       }
       if (s.id) {
-        await loadFeedingRecords(s.id)
+        snakeId.value = s.id
+        await Promise.all([
+          loadFeedingRecords(s.id),
+          loadMeasurements(s.id),
+          loadSheddingRecords(s.id),
+          loadHealthRecords(s.id)
+        ])
       }
     } else {
       ElMessage.error('載入蛇隻資料失敗：' + response.message)
@@ -410,30 +468,72 @@ const loadSnakeData = async () => {
 }
 
 // 載入餵食記錄
-const loadFeedingRecords = async (snakeId: number) => {
+const loadFeedingRecords = async (id: number) => {
   try {
     feedingLoading.value = true
-    const response = await feedingApi.getRecentFeedingRecords(snakeId, 10)
+    const response = await feedingApi.getRecentFeedingRecords(id, 10)
     if (response.code === 200) {
-      feedingData.value = response.data.map(item => ({
-        id: item.id,
-        fedDate: item.fedDate,
-        foodType: item.foodType,
-        quantity: item.quantity,
-        cost: item.cost,
-        result: item.result,
-        notes: item.notes || ''
-      }))
+      feedingData.value = response.data
     } else {
       ElMessage.error('載入餵食記錄失敗：' + response.message)
       feedingData.value = []
     }
   } catch (error) {
     console.error('載入餵食記錄失敗', error)
-    ElMessage.error('載入餵食記錄失敗')
     feedingData.value = []
   } finally {
     feedingLoading.value = false
+  }
+}
+
+// 載入體重記錄
+const loadMeasurements = async (id: number) => {
+  try {
+    measurementLoading.value = true
+    const response = await weightRecordApi.getBySnakeId(id)
+    if (response.code === 200) {
+      measurementData.value = response.data
+    } else {
+      ElMessage.error('載入體重記錄失敗：' + response.message)
+    }
+  } catch (error) {
+    console.error('載入體重記錄失敗', error)
+  } finally {
+    measurementLoading.value = false
+  }
+}
+
+// 載入蛻皮記錄
+const loadSheddingRecords = async (id: number) => {
+  try {
+    sheddingLoading.value = true
+    const response = await sheddingRecordApi.getBySnakeId(id)
+    if (response.code === 200) {
+      sheddingData.value = response.data
+    } else {
+      ElMessage.error('載入蛻皮記錄失敗：' + response.message)
+    }
+  } catch (error) {
+    console.error('載入蛻皮記錄失敗', error)
+  } finally {
+    sheddingLoading.value = false
+  }
+}
+
+// 載入健康記錄
+const loadHealthRecords = async (id: number) => {
+  try {
+    healthLoading.value = true
+    const response = await healthRecordApi.getBySnakeId(id)
+    if (response.code === 200) {
+      healthData.value = response.data
+    } else {
+      ElMessage.error('載入健康記錄失敗：' + response.message)
+    }
+  } catch (error) {
+    console.error('載入健康記錄失敗', error)
+  } finally {
+    healthLoading.value = false
   }
 }
 
@@ -455,103 +555,155 @@ const handleEditBasic = () => {
 // 體重記錄操作
 const handleAddMeasurement = () => {
   measurementDialogTitle.value = '新增體重記錄'
-  const today = new Date().toISOString().split('T')[0]
   measurementForm.value = {
     id: 0,
-    date: today || '',
-    weight: 0,
+    weighedDate: new Date().toISOString().split('T')[0],
+    weightG: 0,
+    weighTiming: 'UNSPECIFIED',
     notes: ''
   }
   measurementDialogVisible.value = true
 }
 
-const handleEditMeasurement = (row: any) => {
+const handleEditMeasurement = (row: WeightRecordItem) => {
   measurementDialogTitle.value = '編輯體重記錄'
-  measurementForm.value = {...row}
+  measurementForm.value = {
+    id: row.id,
+    weighedDate: row.weighedDate,
+    weightG: row.weightG,
+    weighTiming: row.weighTiming,
+    notes: row.notes || ''
+  }
   measurementDialogVisible.value = true
 }
 
-const handleDeleteMeasurement = async (row: any) => {
+const handleDeleteMeasurement = async (row: WeightRecordItem) => {
   try {
-    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', {
-      type: 'warning'
-    })
-    // TODO: 呼叫後端 API 刪除
-    measurementData.value = measurementData.value.filter(item => item.id !== row.id)
-    ElMessage.success('刪除成功')
+    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', { type: 'warning' })
+    const response = await weightRecordApi.delete(row.id)
+    if (response.code === 200) {
+      measurementData.value = measurementData.value.filter(item => item.id !== row.id)
+      ElMessage.success('刪除成功')
+    } else {
+      ElMessage.error('刪除失敗：' + response.message)
+    }
   } catch {
     // 取消刪除
   }
 }
 
-const handleSaveMeasurement = () => {
-  // TODO: 呼叫後端 API 儲存
-  if (measurementForm.value.id === 0) {
-    // 新增
-    measurementData.value.unshift({
-      ...measurementForm.value,
-      id: Date.now()
-    })
-  } else {
-    // 編輯
-    const index = measurementData.value.findIndex(item => item.id === measurementForm.value.id)
-    if (index !== -1) {
-      measurementData.value[index] = {...measurementForm.value}
+const handleSaveMeasurement = async () => {
+  try {
+    const form = measurementForm.value
+    const payload = {
+      snakeId: snakeId.value,
+      weighedDate: form.weighedDate,
+      weightG: Number(form.weightG),
+      weighTiming: form.weighTiming,
+      notes: form.notes
     }
+    if (form.id === 0) {
+      const response = await weightRecordApi.create(payload as any)
+      if (response.code === 200) {
+        measurementData.value.unshift(response.data)
+        ElMessage.success('新增成功')
+      } else {
+        ElMessage.error('新增失敗：' + response.message)
+        return
+      }
+    } else {
+      const response = await weightRecordApi.update(form.id, payload as any)
+      if (response.code === 200) {
+        const index = measurementData.value.findIndex(item => item.id === form.id)
+        if (index !== -1) measurementData.value[index] = response.data
+        ElMessage.success('更新成功')
+      } else {
+        ElMessage.error('更新失敗：' + response.message)
+        return
+      }
+    }
+    measurementDialogVisible.value = false
+  } catch (error) {
+    console.error('儲存體重記錄失敗', error)
+    ElMessage.error('操作失敗')
   }
-  ElMessage.success('儲存成功')
-  measurementDialogVisible.value = false
 }
 
 // 蛻皮記錄操作
 const handleAddShedding = () => {
   sheddingDialogTitle.value = '新增蛻皮記錄'
-  const today = new Date().toISOString().split('T')[0]
   sheddingForm.value = {
     id: 0,
-    date: today || '',
-    status: '完整',
+    shedDate: new Date().toISOString().split('T')[0],
+    bluePhaseStartDate: null,
+    status: 'COMPLETE',
     notes: ''
   }
   sheddingDialogVisible.value = true
 }
 
-const handleEditShedding = (row: any) => {
+const handleEditShedding = (row: SheddingRecordItem) => {
   sheddingDialogTitle.value = '編輯蛻皮記錄'
-  sheddingForm.value = {...row}
+  sheddingForm.value = {
+    id: row.id,
+    shedDate: row.shedDate,
+    bluePhaseStartDate: row.bluePhaseStartDate || null,
+    status: row.status,
+    notes: row.notes || ''
+  }
   sheddingDialogVisible.value = true
 }
 
-const handleDeleteShedding = async (row: any) => {
+const handleDeleteShedding = async (row: SheddingRecordItem) => {
   try {
-    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', {
-      type: 'warning'
-    })
-    // TODO: 呼叫後端 API 刪除
-    sheddingData.value = sheddingData.value.filter(item => item.id !== row.id)
-    ElMessage.success('刪除成功')
+    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', { type: 'warning' })
+    const response = await sheddingRecordApi.delete(row.id)
+    if (response.code === 200) {
+      sheddingData.value = sheddingData.value.filter(item => item.id !== row.id)
+      ElMessage.success('刪除成功')
+    } else {
+      ElMessage.error('刪除失敗：' + response.message)
+    }
   } catch {
     // 取消刪除
   }
 }
 
-const handleSaveShedding = () => {
-  // TODO: 呼叫後端 API 儲存
-  if (sheddingForm.value.id === 0) {
-    // 新增
-    sheddingData.value.unshift({
-      ...sheddingForm.value,
-      id: Date.now()
-    })
-  } else {
-    // 編輯
-    const index = sheddingData.value.findIndex(item => item.id === sheddingForm.value.id)
-    if (index !== -1) {
-      sheddingData.value[index] = {...sheddingForm.value}
+const handleSaveShedding = async () => {
+  try {
+    const form = sheddingForm.value
+    const payload = {
+      snakeId: snakeId.value,
+      shedDate: form.shedDate,
+      bluePhaseStartDate: form.bluePhaseStartDate || null,
+      status: form.status,
+      notes: form.notes
     }
+    if (form.id === 0) {
+      const response = await sheddingRecordApi.create(payload as any)
+      if (response.code === 200) {
+        sheddingData.value.unshift(response.data)
+        ElMessage.success('新增成功')
+      } else {
+        ElMessage.error('新增失敗：' + response.message)
+        return
+      }
+    } else {
+      const response = await sheddingRecordApi.update(form.id, payload as any)
+      if (response.code === 200) {
+        const index = sheddingData.value.findIndex(item => item.id === form.id)
+        if (index !== -1) sheddingData.value[index] = response.data
+        ElMessage.success('更新成功')
+      } else {
+        ElMessage.error('更新失敗：' + response.message)
+        return
+      }
+    }
+    sheddingDialogVisible.value = false
+  } catch (error) {
+    console.error('儲存蛻皮記錄失敗', error)
+    ElMessage.error('操作失敗')
   }
-  ElMessage.success('儲存成功')
-  sheddingDialogVisible.value = false
 }
 
 // 健康記錄操作
@@ -559,50 +711,82 @@ const handleAddHealth = () => {
   healthDialogTitle.value = '新增健康記錄'
   healthForm.value = {
     id: 0,
-    date: new Date().toISOString().split('T')[0] || '',
-    type: '健康檢查',
+    recordDate: new Date().toISOString().split('T')[0],
+    type: 'CHECKUP',
     description: '',
-    treatment: ''
+    treatment: '',
+    status: 'ONGOING',
+    notes: ''
   }
   healthDialogVisible.value = true
 }
 
-const handleEditHealth = (row: any) => {
+const handleEditHealth = (row: HealthRecordItem) => {
   healthDialogTitle.value = '編輯健康記錄'
-  healthForm.value = {...row}
+  healthForm.value = {
+    id: row.id,
+    recordDate: row.recordDate,
+    type: row.type,
+    description: row.description || '',
+    treatment: row.treatment || '',
+    status: row.status,
+    notes: row.notes || ''
+  }
   healthDialogVisible.value = true
 }
 
-const handleDeleteHealth = async (row: any) => {
+const handleDeleteHealth = async (row: HealthRecordItem) => {
   try {
-    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', {
-      type: 'warning'
-    })
-    // TODO: 呼叫後端 API 刪除
-    healthData.value = healthData.value.filter(item => item.id !== row.id)
-    ElMessage.success('刪除成功')
+    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', { type: 'warning' })
+    const response = await healthRecordApi.delete(row.id)
+    if (response.code === 200) {
+      healthData.value = healthData.value.filter(item => item.id !== row.id)
+      ElMessage.success('刪除成功')
+    } else {
+      ElMessage.error('刪除失敗：' + response.message)
+    }
   } catch {
     // 取消刪除
   }
 }
 
-const handleSaveHealth = () => {
-  // TODO: 呼叫後端 API 儲存
-  if (healthForm.value.id === 0) {
-    // 新增
-    healthData.value.unshift({
-      ...healthForm.value,
-      id: Date.now()
-    })
-  } else {
-    // 編輯
-    const index = healthData.value.findIndex(item => item.id === healthForm.value.id)
-    if (index !== -1) {
-      healthData.value[index] = {...healthForm.value}
+const handleSaveHealth = async () => {
+  try {
+    const form = healthForm.value
+    const payload = {
+      snakeId: snakeId.value,
+      recordDate: form.recordDate,
+      type: form.type,
+      description: form.description,
+      treatment: form.treatment,
+      status: form.status,
+      notes: form.notes
     }
+    if (form.id === 0) {
+      const response = await healthRecordApi.create(payload as any)
+      if (response.code === 200) {
+        healthData.value.unshift(response.data)
+        ElMessage.success('新增成功')
+      } else {
+        ElMessage.error('新增失敗：' + response.message)
+        return
+      }
+    } else {
+      const response = await healthRecordApi.update(form.id, payload as any)
+      if (response.code === 200) {
+        const index = healthData.value.findIndex(item => item.id === form.id)
+        if (index !== -1) healthData.value[index] = response.data
+        ElMessage.success('更新成功')
+      } else {
+        ElMessage.error('更新失敗：' + response.message)
+        return
+      }
+    }
+    healthDialogVisible.value = false
+  } catch (error) {
+    console.error('儲存健康記錄失敗', error)
+    ElMessage.error('操作失敗')
   }
-  ElMessage.success('儲存成功')
-  healthDialogVisible.value = false
 }
 
 // 取得狀態類型
@@ -619,13 +803,33 @@ const getStatusType = (status: string) => {
 // 取得健康記錄類型
 const getHealthType = (type: string) => {
   const typeMap: Record<string, string> = {
-    '健康檢查': 'success',
-    '疾病': 'danger',
-    '受傷': 'warning',
-    '寄生蟲': 'warning',
-    '其他': 'info'
+    CHECKUP: 'success',
+    ILLNESS: 'danger',
+    INJURY: 'warning',
+    PARASITE: 'warning',
+    OTHER: 'info'
   }
   return typeMap[type] || ''
+}
+
+// 取得蛻皮狀態類型
+const getSheddingStatusType = (status: string) => {
+  const statusMap: Record<string, string> = {
+    COMPLETE: 'success',
+    PARTIAL: 'warning',
+    ASSISTED: 'info'
+  }
+  return statusMap[status] || ''
+}
+
+// 取得量測時機類型
+const getWeighTimingType = (timing: string) => {
+  const timingMap: Record<string, string> = {
+    PRE_FEED: '',
+    POST_FEED: 'success',
+    UNSPECIFIED: 'info'
+  }
+  return timingMap[timing] || 'info'
 }
 
 // 取得餵食記錄結果類型
@@ -675,4 +879,3 @@ onMounted(() => {
   }
 }
 </style>
-
