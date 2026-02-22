@@ -30,6 +30,7 @@
             <el-icon><Food /></el-icon>
             <span>餵食管理</span>
           </template>
+          <el-menu-item index="/feeding-today">今日待餵</el-menu-item>
           <el-menu-item index="/feeding">餵食狀況</el-menu-item>
           <el-menu-item index="/feeding-records">餵食紀錄</el-menu-item>
         </el-sub-menu>

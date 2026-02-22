@@ -40,6 +40,12 @@ const router = createRouter({
           meta: { title: '編輯蛇隻資料' }
         },
         {
+          path: 'feeding-today',
+          name: 'FeedingToday',
+          component: () => import('../views/feeding/TodayFeed.vue'),
+          meta: { title: '今日待餵' }
+        },
+        {
           path: 'feeding',
           name: 'Feeding',
           component: () => import('../views/feeding/Index.vue'),
