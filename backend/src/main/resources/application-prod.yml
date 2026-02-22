@@ -3,16 +3,28 @@ spring:
     name: snake-keeper
 
   datasource:
-    url: jdbc:mysql://${DB_HOST:mysql-primary}:${DB_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    username: ${DB_USERNAME:snakekeeper}
-    password: ${DB_PASSWORD:snakekeeper}
-    hikari:
-      maximum-pool-size: 20
-      minimum-idle: 10
-      connection-timeout: 30000
-      idle-timeout: 600000
-      max-lifetime: 1800000
+    primary:
+      url: jdbc:mysql://${DB_HOST:mysql-primary}:${DB_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      username: ${DB_USERNAME:snakekeeper}
+      password: ${DB_PASSWORD:snakekeeper}
+      hikari:
+        maximum-pool-size: 20
+        minimum-idle: 10
+        connection-timeout: 30000
+        idle-timeout: 600000
+        max-lifetime: 1800000
+    replica:
+      url: jdbc:mysql://${DB_REPLICA_HOST:mysql-replica}:${DB_REPLICA_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      username: ${DB_USERNAME:snakekeeper}
+      password: ${DB_PASSWORD:snakekeeper}
+      hikari:
+        maximum-pool-size: 10
+        minimum-idle: 5
+        connection-timeout: 30000
+        idle-timeout: 600000
+        max-lifetime: 1800000
 
   jpa:
     hibernate:
