@@ -55,6 +55,7 @@ public class SnakeService {
         if (snakeRepository.existsByCode(snakeDTO.getCode())) {
             throw new RuntimeException("蛇代號已存在: " + snakeDTO.getCode());
         }
+        validateDates(snakeDTO);
         snakeDTO.setStudioId(1); // 暫時寫死，之後改成從登入使用者取得
         Snake snake = convertToEntity(snakeDTO);
         Snake saved = snakeRepository.save(snake);
@@ -70,11 +71,49 @@ public class SnakeService {
         if (!existing.getCode().equals(snakeDTO.getCode()) && snakeRepository.existsByCode(snakeDTO.getCode())) {
             throw new RuntimeException("蛇代號已存在: " + snakeDTO.getCode());
         }
+        validateDates(snakeDTO);
         BeanUtils.copyProperties(snakeDTO, existing, "id", "speciesName", "createdAt", "updatedAt", "deletedAt");
         Snake updated = snakeRepository.save(existing);
         return snakeRepository.findById(updated.getId())
                 .map(this::convertToDTO)
                 .orElse(convertToDTO(updated));
+    }
+
+    /**
+     * 日期邏輯防呆：
+     * 1. 離場日期不得早於到場日期
+     * 2. 父代出生日期必須早於當前蛇隻出生日期
+     * 3. 母代出生日期必須早於當前蛇隻出生日期
+     */
+    private void validateDates(SnakeDTO dto) {
+        // 1. 離場日期 >= 到場日期
+        if (dto.getDepartureDate() != null && dto.getArrivalDate() != null) {
+            if (dto.getDepartureDate().isBefore(dto.getArrivalDate())) {
+                throw new RuntimeException("離場日期（" + dto.getDepartureDate() + "）不能早於到場日期（" + dto.getArrivalDate() + "）");
+            }
+        }
+
+        // 2. 父代出生日期必須早於當前蛇隻出生日期
+        if (dto.getFatherId() != null && dto.getBirthDate() != null) {
+            Snake father = snakeRepository.findById(dto.getFatherId())
+                    .orElseThrow(() -> new RuntimeException("找不到父代蛇隻，ID: " + dto.getFatherId()));
+            if (father.getBirthDate() != null && !father.getBirthDate().isBefore(dto.getBirthDate())) {
+                throw new RuntimeException(
+                    "父代（" + father.getCode() + "）出生日期（" + father.getBirthDate() +
+                    "）必須早於當前蛇隻出生日期（" + dto.getBirthDate() + "）");
+            }
+        }
+
+        // 3. 母代出生日期必須早於當前蛇隻出生日期
+        if (dto.getMotherId() != null && dto.getBirthDate() != null) {
+            Snake mother = snakeRepository.findById(dto.getMotherId())
+                    .orElseThrow(() -> new RuntimeException("找不到母代蛇隻，ID: " + dto.getMotherId()));
+            if (mother.getBirthDate() != null && !mother.getBirthDate().isBefore(dto.getBirthDate())) {
+                throw new RuntimeException(
+                    "母代（" + mother.getCode() + "）出生日期（" + mother.getBirthDate() +
+                    "）必須早於當前蛇隻出生日期（" + dto.getBirthDate() + "）");
+            }
+        }
     }
 
     public void deleteSnake(Long id) {
