@@ -83,6 +83,11 @@
             </template>
           </el-table-column>
           <el-table-column prop="arrivalDate" label="到場日期" width="115"/>
+          <el-table-column prop="lastSupplyDate" label="耗材更新日期" width="145">
+            <template #default="{ row }">
+              {{ row.lastSupplyDate || '-' }}
+            </template>
+          </el-table-column>
           <el-table-column label="操作" width="160" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="handleEdit(row)">編輯</el-button>

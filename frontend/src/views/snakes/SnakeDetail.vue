@@ -38,8 +38,10 @@
         <el-descriptions-item label="離場日期">{{ snakeData.departureDate || '未離場' }}</el-descriptions-item>
         <el-descriptions-item label="上次進食日期">{{ snakeData.lastFedDate || '-' }}</el-descriptions-item>
         <el-descriptions-item label="下次餵食日期">{{ snakeData.nextFeedDate || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="耗材更新日期">{{ snakeData.lastSupplyDate || '-' }}</el-descriptions-item>
         <el-descriptions-item label="工作室">{{ snakeData.studioName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="備註" :span="2">{{ snakeData.notes || '無' }}</el-descriptions-item>
+        <el-descriptions-item label="備註">{{ snakeData.notes || '無' }}</el-descriptions-item>
+        <el-descriptions-item label="獸醫備註">{{ snakeData.vetNotes || '-' }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
 
@@ -63,7 +65,7 @@
             {{ row.quantity || '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="花費" width="90" align="center" >
+        <el-table-column label="花費" width="90" align="center">
           <template #default="{ row }">
             <div style="display: flex; justify-content: space-between; padding: 0 2px;">
               <span>NT$</span>
@@ -78,7 +80,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="notes" label="備註"/>
+        <el-table-column prop="notes" label="備註">
+          <template #default="{ row }">
+            {{ row.notes || '-' }}
+          </template>
+        </el-table-column>
       </el-table>
     </el-card>
 
@@ -92,15 +98,16 @@
       </template>
       <el-table :data="measurementData" stripe v-loading="measurementLoading">
         <el-table-column prop="weighedDate" label="記錄日期" width="120"/>
-        <el-table-column prop="weightG" label="體重(g)" width="100"/>
-        <el-table-column label="時機" width="100">
+        <el-table-column prop="weightG" label="體重(g)" width="100">
           <template #default="{ row }">
-            <el-tag :type="getWeighTimingType(row.weighTiming)" size="small">
-              {{ weighTimingLabel[row.weighTiming] || row.weighTiming }}
-            </el-tag>
+            {{ row.weightG || '-' }}
           </template>
         </el-table-column>
-        <el-table-column prop="notes" label="備註"/>
+        <el-table-column prop="notes" label="備註">
+          <template #default="{ row }">
+            {{ row.notes || '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="150">
           <template #default="{ row }">
             <el-button size="small" @click="handleEditMeasurement(row)">編輯</el-button>
@@ -120,7 +127,7 @@
       </template>
       <el-table :data="sheddingData" stripe v-loading="sheddingLoading">
         <el-table-column prop="shedDate" label="蛻皮日期" width="120"/>
-        <el-table-column prop="bluePhaseStartDate" label="霧白日期" width="120">
+        <el-table-column prop="bluePhaseStartDate" label="霧白開始日期" width="120">
           <template #default="{ row }">{{ row.bluePhaseStartDate || '-' }}</template>
         </el-table-column>
         <el-table-column label="蛻皮狀態" width="120">
@@ -130,7 +137,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="notes" label="備註"/>
+        <el-table-column prop="notes" label="備註">
+          <template #default="{ row }">
+            {{ row.notes || '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="150">
           <template #default="{ row }">
             <el-button size="small" @click="handleEditShedding(row)">編輯</el-button>
@@ -157,8 +168,21 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="description" label="描述"/>
-        <el-table-column prop="treatment" label="處理方式"/>
+        <el-table-column prop="description" label="描述">
+          <template #default="{ row }">
+            {{ row.description || '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="treatment" label="處理方式">
+          <template #default="{ row }">
+            {{ row.treatment || '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="vetNotes" label="獸醫建議">
+          <template #default="{ row }">
+            {{ row.vetNotes || '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="狀態" width="90">
           <template #default="{ row }">
             <el-tag :type="row.status === 'RESOLVED' ? 'success' : 'warning'" size="small">
@@ -195,13 +219,6 @@
         <el-form-item label="體重(g)">
           <el-input v-model="measurementForm.weightG" type="number"/>
         </el-form-item>
-        <el-form-item label="量測時機">
-          <el-select v-model="measurementForm.weighTiming" style="width: 100%">
-            <el-option label="餵食前" value="PRE_FEED"/>
-            <el-option label="餵食後" value="POST_FEED"/>
-            <el-option label="未指定" value="UNSPECIFIED"/>
-          </el-select>
-        </el-form-item>
         <el-form-item label="備註">
           <el-input v-model="measurementForm.notes" type="textarea" :rows="3"/>
         </el-form-item>
@@ -229,7 +246,7 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="霧白日期">
+        <el-form-item label="霧白開始日期">
           <el-date-picker
               v-model="sheddingForm.bluePhaseStartDate"
               type="date"
@@ -289,6 +306,10 @@
         <el-form-item label="處理方式">
           <el-input v-model="healthForm.treatment" type="textarea" :rows="3"/>
         </el-form-item>
+        <el-form-item label="獸醫建議">
+          <el-input v-model="healthForm.vetNotes" type="textarea" :rows="3" placeholder="若有就醫，請填寫獸醫建議"/>
+        </el-form-item>
+
         <el-form-item label="狀態">
           <el-select v-model="healthForm.status" style="width: 100%">
             <el-option label="處理中" value="ONGOING"/>
@@ -344,6 +365,8 @@ const snakeData = ref({
   studioName: '',
   lastFedDate: '',
   nextFeedDate: '',
+  lastSupplyDate: '',
+  vetNotes: '',
   notes: ''
 })
 
@@ -353,11 +376,6 @@ const displayLineage = computed(() => {
 })
 
 // 顯示標籤對應
-const weighTimingLabel: Record<string, string> = {
-  PRE_FEED: '餵食前',
-  POST_FEED: '餵食後',
-  UNSPECIFIED: '未指定'
-}
 const sheddingStatusLabel: Record<string, string> = {
   COMPLETE: '完整',
   PARTIAL: '不完整',
@@ -388,7 +406,6 @@ const measurementForm = ref({
   id: 0,
   weighedDate: '',
   weightG: 0,
-  weighTiming: 'UNSPECIFIED' as 'PRE_FEED' | 'POST_FEED' | 'UNSPECIFIED',
   notes: ''
 })
 
@@ -410,6 +427,7 @@ const healthForm = ref({
   type: 'CHECKUP' as 'ILLNESS' | 'INJURY' | 'PARASITE' | 'CHECKUP' | 'OTHER',
   description: '',
   treatment: '',
+  vetNotes: '',
   status: 'ONGOING' as 'ONGOING' | 'RESOLVED',
   notes: ''
 })
@@ -447,6 +465,8 @@ const loadSnakeData = async () => {
         studioName: s.studioName || '',
         lastFedDate: s.lastFedDate || '',
         nextFeedDate: s.nextFeedDate || '',
+        lastSupplyDate: s.lastSupplyDate || '',
+        vetNotes: s.vetNotes || '',
         notes: s.notes || ''
       }
       if (s.id) {
@@ -537,10 +557,6 @@ const loadHealthRecords = async (id: number) => {
   }
 }
 
-// 返回列表
-const goBack = () => {
-  router.push('/snakes')
-}
 
 // 前往餵食記錄頁面
 const goToFeeding = () => {
@@ -555,11 +571,11 @@ const handleEditBasic = () => {
 // 體重記錄操作
 const handleAddMeasurement = () => {
   measurementDialogTitle.value = '新增體重記錄'
+  const today = new Date().toISOString().split('T')[0]
   measurementForm.value = {
     id: 0,
-    weighedDate: new Date().toISOString().split('T')[0],
+    weighedDate: today || '',
     weightG: 0,
-    weighTiming: 'UNSPECIFIED',
     notes: ''
   }
   measurementDialogVisible.value = true
@@ -571,7 +587,6 @@ const handleEditMeasurement = (row: WeightRecordItem) => {
     id: row.id,
     weighedDate: row.weighedDate,
     weightG: row.weightG,
-    weighTiming: row.weighTiming,
     notes: row.notes || ''
   }
   measurementDialogVisible.value = true
@@ -579,7 +594,7 @@ const handleEditMeasurement = (row: WeightRecordItem) => {
 
 const handleDeleteMeasurement = async (row: WeightRecordItem) => {
   try {
-    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', { type: 'warning' })
+    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', {type: 'warning'})
     const response = await weightRecordApi.delete(row.id)
     if (response.code === 200) {
       measurementData.value = measurementData.value.filter(item => item.id !== row.id)
@@ -599,7 +614,6 @@ const handleSaveMeasurement = async () => {
       snakeId: snakeId.value,
       weighedDate: form.weighedDate,
       weightG: Number(form.weightG),
-      weighTiming: form.weighTiming,
       notes: form.notes
     }
     if (form.id === 0) {
@@ -632,9 +646,10 @@ const handleSaveMeasurement = async () => {
 // 蛻皮記錄操作
 const handleAddShedding = () => {
   sheddingDialogTitle.value = '新增蛻皮記錄'
+  const today = new Date().toISOString().split('T')[0]
   sheddingForm.value = {
     id: 0,
-    shedDate: new Date().toISOString().split('T')[0],
+    shedDate: today || '',
     bluePhaseStartDate: null,
     status: 'COMPLETE',
     notes: ''
@@ -656,7 +671,7 @@ const handleEditShedding = (row: SheddingRecordItem) => {
 
 const handleDeleteShedding = async (row: SheddingRecordItem) => {
   try {
-    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', { type: 'warning' })
+    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', {type: 'warning'})
     const response = await sheddingRecordApi.delete(row.id)
     if (response.code === 200) {
       sheddingData.value = sheddingData.value.filter(item => item.id !== row.id)
@@ -709,12 +724,14 @@ const handleSaveShedding = async () => {
 // 健康記錄操作
 const handleAddHealth = () => {
   healthDialogTitle.value = '新增健康記錄'
+  const today = new Date().toISOString().split('T')[0]
   healthForm.value = {
     id: 0,
-    recordDate: new Date().toISOString().split('T')[0],
+    recordDate: today || '',
     type: 'CHECKUP',
     description: '',
     treatment: '',
+    vetNotes: '',
     status: 'ONGOING',
     notes: ''
   }
@@ -729,6 +746,7 @@ const handleEditHealth = (row: HealthRecordItem) => {
     type: row.type,
     description: row.description || '',
     treatment: row.treatment || '',
+    vetNotes: row.vetNotes || '',
     status: row.status,
     notes: row.notes || ''
   }
@@ -737,7 +755,7 @@ const handleEditHealth = (row: HealthRecordItem) => {
 
 const handleDeleteHealth = async (row: HealthRecordItem) => {
   try {
-    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', { type: 'warning' })
+    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', {type: 'warning'})
     const response = await healthRecordApi.delete(row.id)
     if (response.code === 200) {
       healthData.value = healthData.value.filter(item => item.id !== row.id)
@@ -759,6 +777,7 @@ const handleSaveHealth = async () => {
       type: form.type,
       description: form.description,
       treatment: form.treatment,
+      vetNotes: form.vetNotes,
       status: form.status,
       notes: form.notes
     }
@@ -822,15 +841,6 @@ const getSheddingStatusType = (status: string) => {
   return statusMap[status] || ''
 }
 
-// 取得量測時機類型
-const getWeighTimingType = (timing: string) => {
-  const timingMap: Record<string, string> = {
-    PRE_FEED: '',
-    POST_FEED: 'success',
-    UNSPECIFIED: 'info'
-  }
-  return timingMap[timing] || 'info'
-}
 
 // 取得餵食記錄結果類型
 const getResultType = (result: string) => {
@@ -850,13 +860,9 @@ onMounted(() => {
 
 <style scoped>
 .snake-detail-page {
-  padding: 0px 20px 20px 20px;
+  padding: 0 20px 20px 20px;
 }
 
-.page-title {
-  font-size: 18px;
-  font-weight: 500;
-}
 
 .info-card {
   margin-top: 20px;

@@ -210,11 +210,35 @@
           </el-col>
         </el-row>
 
+        <!-- 耗材更新日期 -->
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="耗材更新日期">
+              <el-date-picker
+                  v-model="formData.lastSupplyDate"
+                  type="date"
+                  placeholder="選填"
+                  format="YYYY-MM-DD"
+                  value-format="YYYY-MM-DD"
+                  style="width: 100%"
+                  clearable
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <!-- 備註 -->
         <el-form-item label="備註">
           <el-input v-model="formData.notes" type="textarea" :rows="3"/>
         </el-form-item>
+
+        <!-- 獸醫備註 -->
+        <el-form-item label="獸醫備註">
+          <el-input v-model="formData.vetNotes" type="textarea" :rows="3" placeholder="輸入獸醫建議或備註"/>
+        </el-form-item>
+
       </el-form>
+
 
       <div class="form-footer">
         <el-button @click="handleCancel">取消</el-button>
@@ -281,6 +305,8 @@ const formData = ref<SnakeData>({
   intendedUse: '',
   fatherCode: '',
   motherCode: '',
+  lastSupplyDate: '',
+  vetNotes: '',
   notes: ''
 })
 
@@ -377,6 +403,8 @@ const loadSnakeData = async () => {
         motherId: s.motherId,
         motherCode: s.motherCode || '',
         studioId: s.studioId,
+        lastSupplyDate: s.lastSupplyDate || '',
+        vetNotes: s.vetNotes || '',
         notes: s.notes || ''
       }
     } else {
