@@ -90,9 +90,7 @@ services:
     restart: unless-stopped
 
   backend:
-    build:
-      context: .
-      dockerfile: docker/backend.Dockerfile
+    image: cody315425/snake-keeper-backend:latest
     container_name: snake-keeper-backend
     env_file:
       - backend/.env
@@ -119,9 +117,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    build:
-      context: .
-      dockerfile: docker/frontend.Dockerfile
+    image: cody315425/snake-keeper-frontend:latest
     container_name: snake-keeper-frontend
     depends_on:
       - backend
