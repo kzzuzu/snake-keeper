@@ -48,7 +48,7 @@ const router = createRouter({
         {
           path: 'feeding',
           name: 'Feeding',
-          component: () => import('../views/feeding/Index.vue'),
+          component: () => import('../views/feeding/FeedIndex.vue'),
           meta: { title: '餵食狀況' }
         },
         {
