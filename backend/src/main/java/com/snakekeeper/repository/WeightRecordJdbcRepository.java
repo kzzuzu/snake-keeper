@@ -27,7 +27,6 @@ public class WeightRecordJdbcRepository {
         r.setSnakeId(rs.getLong("snake_id"));
         if (rs.getDate("weighed_date") != null) r.setWeighedDate(rs.getDate("weighed_date").toLocalDate());
         r.setWeightG(rs.getBigDecimal("weight_g"));
-        r.setWeighTiming(rs.getString("weigh_timing"));
         r.setNotes(rs.getString("notes"));
         if (rs.getTimestamp("created_at") != null) r.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         if (rs.getTimestamp("updated_at") != null) r.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
@@ -47,26 +46,24 @@ public class WeightRecordJdbcRepository {
     }
 
     public Long save(WeightRecord record) {
-        String sql = "INSERT INTO weight_records (snake_id, weighed_date, weight_g, weigh_timing, notes) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO weight_records (snake_id, weighed_date, weight_g, notes) VALUES (?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, record.getSnakeId());
             ps.setDate(2, java.sql.Date.valueOf(record.getWeighedDate()));
             ps.setBigDecimal(3, record.getWeightG());
-            ps.setString(4, record.getWeighTiming() != null ? record.getWeighTiming() : "UNSPECIFIED");
-            ps.setString(5, record.getNotes());
+            ps.setString(4, record.getNotes());
             return ps;
         }, keyHolder);
         return keyHolder.getKey().longValue();
     }
 
     public int update(WeightRecord record) {
-        String sql = "UPDATE weight_records SET weighed_date = ?, weight_g = ?, weigh_timing = ?, notes = ? WHERE id = ? AND deleted_at IS NULL";
+        String sql = "UPDATE weight_records SET weighed_date = ?, weight_g = ?, notes = ? WHERE id = ? AND deleted_at IS NULL";
         return jdbcTemplate.update(sql,
                 java.sql.Date.valueOf(record.getWeighedDate()),
                 record.getWeightG(),
-                record.getWeighTiming() != null ? record.getWeighTiming() : "UNSPECIFIED",
                 record.getNotes(),
                 record.getId());
     }
