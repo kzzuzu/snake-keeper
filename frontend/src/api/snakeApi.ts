@@ -30,6 +30,8 @@ export interface SnakeData {
   studioName?: string
   lastFedDate?: string
   nextFeedDate?: string
+  lastSupplyDate?: string   // 最後耗材更新日期
+  vetNotes?: string         // 獸醫備註
 }
 
 export const snakeApi = {
