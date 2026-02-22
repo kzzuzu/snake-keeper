@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -18,11 +19,13 @@ public class SheddingRecordService {
 
     private final SheddingRecordJdbcRepository sheddingRecordRepository;
 
+    @Transactional(readOnly = true)
     public List<SheddingRecordDTO> getBySnakeId(Long snakeId) {
         return sheddingRecordRepository.findBySnakeId(snakeId)
                 .stream().map(this::toDTO).collect(Collectors.toList());
     }
 
+    @Transactional
     public SheddingRecordDTO create(SheddingRecordDTO dto) {
         SheddingRecord record = new SheddingRecord();
         BeanUtils.copyProperties(dto, record);
@@ -30,6 +33,7 @@ public class SheddingRecordService {
         return sheddingRecordRepository.findById(newId).map(this::toDTO).orElseThrow();
     }
 
+    @Transactional
     public SheddingRecordDTO update(Long id, SheddingRecordDTO dto) {
         SheddingRecord record = new SheddingRecord();
         BeanUtils.copyProperties(dto, record);
@@ -39,6 +43,7 @@ public class SheddingRecordService {
         return sheddingRecordRepository.findById(id).map(this::toDTO).orElseThrow();
     }
 
+    @Transactional
     public void delete(Long id) {
         int affected = sheddingRecordRepository.softDelete(id);
         if (affected == 0) throw new RuntimeException("記錄不存在或已刪除");
