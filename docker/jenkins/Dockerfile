@@ -44,7 +44,7 @@ RUN echo "=== Tool Versions ===" \
     && docker --version
 
 # Disable security for local development (no login required)
-COPY docker/jenkins-init/disable-security.groovy /usr/share/jenkins/ref/init.groovy.d/disable-security.groovy
+COPY docker/jenkins/init/disable-security.groovy /usr/share/jenkins/ref/init.groovy.d/disable-security.groovy
 
 # Switch back to jenkins user
 USER jenkins

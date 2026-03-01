@@ -25,8 +25,8 @@ services:
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicatorpassword}
     volumes:
       - mysql-primary-data:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./docker/mysql/create-replication-user.sh:/docker-entrypoint-initdb.d/02-create-replication-user.sh:ro
+      - ./docker/mysql/initdb.d/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./docker/mysql/initdb.d/create-replication-user.sh:/docker-entrypoint-initdb.d/02-create-replication-user.sh:ro
     ports:
       - "3307:3306"
     networks:

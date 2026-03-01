@@ -1,8 +1,8 @@
 services:
   jenkins:
     build:
-      context: .
-      dockerfile: docker/jenkins.Dockerfile
+      context: ../..
+      dockerfile: docker/jenkins/Dockerfile
     container_name: snake-keeper-jenkins
     restart: unless-stopped
     ports:
