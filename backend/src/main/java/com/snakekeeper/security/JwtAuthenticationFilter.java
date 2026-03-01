@@ -34,23 +34,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
+        // 從 HTTP Authorization Header 提取 JWT token
         String token = extractToken(request);
 
-        // 驗證 JWT 是否有效且不在黑名單中
+        // 三個條件都通過才設定驗證資訊：
+        // 1. token 不為空
+        // 2. JWT 簽名合法且未過期
+        // 3. token 不在 Redis 黑名單（未被登出）
         if (StringUtils.hasText(token) && jwtUtils.validateToken(token) && !redisService.isBlacklisted(token)) {
-            Claims claims = jwtUtils.parseToken(token);
-            String username = claims.getSubject();
-            String role = claims.get("role", String.class);
 
+            // 解析 JWT Payload，取出使用者資訊
+            Claims claims = jwtUtils.parseToken(token);
+            String username = claims.getSubject();                    // 使用者名稱
+            String role = claims.get("role", String.class);           // 角色（如 ADMIN）
+
+            // 建立 Spring Security 驗證物件
+            // 參數：使用者名稱, 密碼（Filter 階段不需要故為 null）, 權限列表
             UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                     username,
                     null,
                     List.of(new SimpleGrantedAuthority("ROLE_" + role))
             );
+
+            // 將驗證資訊存入 Spring Security Context
+            // 後續 Controller 可透過此 Context 取得當前登入使用者
             SecurityContextHolder.getContext().setAuthentication(auth);
         }
 
-        // 繼續處理請求
+        // 無論 token 是否通過驗證，都繼續往下傳遞請求
+        // 若未通過，Spring Security 會在後續自動攔截需要權限的路由
         filterChain.doFilter(request, response);
     }
 

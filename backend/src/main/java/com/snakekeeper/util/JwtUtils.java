@@ -17,8 +17,10 @@ public class JwtUtils {
     private final long expiration;
 
     public JwtUtils(
-            @Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration}") long expiration) {
+            @Value("${jwt.secret}")
+            String secret,
+            @Value("${jwt.expiration}")
+            long expiration) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiration = expiration;
     }
@@ -57,7 +59,15 @@ public class JwtUtils {
     }
 
     public long getRemainingExpiration(String token) {
+        // 解析 JWT，取出 Payload 中的過期時間（exp 欄位）
         Date expiry = parseToken(token).getExpiration();
+
+        // expiry.getTime()：過期時間的毫秒數
+        // System.currentTimeMillis()：當下時間的毫秒數
+        // 相減得到剩餘有效時間，Math.max(0, ...) 防止 token 已過期時回傳負數
         return Math.max(0, expiry.getTime() - System.currentTimeMillis());
+
+        // 用於登出時設定 Redis 黑名單的 TTL
+        // TTL 設為剩餘有效時間即可，token 過期後黑名單自動清除，避免 Redis 存無用資料
     }
 }
