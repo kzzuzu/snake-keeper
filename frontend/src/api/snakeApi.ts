@@ -7,17 +7,22 @@ export interface SnakeData {
   id?: number
   code: string
   speciesId?: number
+  speciesCode?: string
   speciesName?: string
   morphZh?: string
   morphEn?: string
   gender: string          // M / F
+  genderLabel?: string    // 公 / 母
   birthDate?: string
   birthYear?: string
   growthStage?: string    // JUVENILE / SUB_ADULT / ADULT / BREEDER
+  growthStageLabel?: string // 幼體 / 亞成 / 成體 / 繁殖
   source?: string         // SELF_BRED / VENDOR / EXCHANGE
+  sourceLabel?: string    // 自繁 / 廠商 / 交換
   arrivalDate?: string
   departureDate?: string
   status: string          // IN_STOCK / DEAD / SICK / SOLD
+  statusLabel?: string    // 在庫 / 死亡 / 生病 / 售出
   acquisitionCost?: number
   salePrice?: number
   intendedUse?: string
@@ -32,6 +37,9 @@ export interface SnakeData {
   nextFeedDate?: string
   lastSupplyDate?: string   // 最後耗材更新日期
   vetNotes?: string         // 獸醫備註
+  feedIntervalDays?: number // 餵食間隔天數（來自 feeding_rules）
+  recommendedFeederProductId?: number // 建議飼料產品 ID
+  recommendedFeederProductName?: string // 建議飼料產品名稱
 }
 
 export const snakeApi = {

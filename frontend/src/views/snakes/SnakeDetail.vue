@@ -21,13 +21,17 @@
         <el-descriptions-item label="母代號">{{ snakeData.motherCode || '-' }}</el-descriptions-item>
         <el-descriptions-item label="出生日期">{{ snakeData.birthDate || '-' }}</el-descriptions-item>
         <el-descriptions-item label="出生年">{{ snakeData.birthYear }}</el-descriptions-item>
-        <el-descriptions-item label="階段">{{ snakeData.stage }}</el-descriptions-item>
+        <el-descriptions-item label="階段">
+          <el-tag :type="getStageType(snakeData.stage)" size="small">{{ snakeData.stage }}</el-tag>
+        </el-descriptions-item>
         <el-descriptions-item label="目前狀態">
           <el-tag :type="getStatusType(snakeData.status)">
             {{ snakeData.status }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="來源">{{ snakeData.source }}</el-descriptions-item>
+        <el-descriptions-item label="來源">
+          <el-tag :type="getSourceType(snakeData.source)" size="small">{{ snakeData.source }}</el-tag>
+        </el-descriptions-item>
         <el-descriptions-item label="預計用途">{{ snakeData.intendedUse || '-' }}</el-descriptions-item>
         <el-descriptions-item label="入手成本">NT$ {{ snakeData.cost?.toLocaleString() }}</el-descriptions-item>
         <el-descriptions-item label="售出價格">
@@ -65,14 +69,6 @@
             {{ row.quantity || '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="花費" width="90" align="center">
-          <template #default="{ row }">
-            <div style="display: flex; justify-content: space-between; padding: 0 2px;">
-              <span>NT$</span>
-              <span>{{ row.cost?.toLocaleString() || 0 }}</span>
-            </div>
-          </template>
-        </el-table-column>
         <el-table-column prop="result" label="結果" width="120">
           <template #default="{ row }">
             <el-tag :type="getResultType(row.result)">
@@ -86,6 +82,56 @@
           </template>
         </el-table-column>
       </el-table>
+    </el-card>
+
+    <!-- 交配紀錄（僅母蛇顯示） -->
+    <el-card v-if="snakeData.gender === '母'" class="info-card" shadow="hover">
+      <template #header>
+        <div class="card-header">
+          <span>交配記錄</span>
+          <el-button type="primary" size="small" @click="handleAddBreeding">新增記錄</el-button>
+        </div>
+      </template>
+      <el-table :data="breedingData" stripe v-loading="breedingLoading">
+        <el-table-column prop="maleSnakeCode" label="公蛇" width="130">
+          <template #default="{ row }">
+            <router-link v-if="row.maleSnakeCode" :to="`/snakes/detail/${row.maleSnakeCode}`">
+              <el-link type="primary">
+                {{ row.maleSnakeCode }}
+              </el-link>
+            </router-link>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="breedingStartDate" label="交配開始日期" width="130">
+          <template #default="{ row }">{{ row.breedingStartDate || '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="breedingEndDate" label="交配結束日期" width="130">
+          <template #default="{ row }">{{ row.breedingEndDate || '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="eggLayingDate" label="產卵日期" width="120">
+          <template #default="{ row }">{{ row.eggLayingDate || '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="hatchingDate" label="孵化日期" width="120">
+          <template #default="{ row }">{{ row.hatchingDate || '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="eggCount" label="生蛋數" width="80" align="center">
+          <template #default="{ row }">{{ row.eggCount ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="survivalCount" label="成功存活數" width="100" align="center">
+          <template #default="{ row }">{{ row.survivalCount ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="notes" label="備註" min-width="120">
+          <template #default="{ row }">{{ row.notes || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="150">
+          <template #default="{ row }">
+            <el-button size="small" @click="handleEditBreeding(row)">編輯</el-button>
+            <el-button size="small" type="danger" @click="handleDeleteBreeding(row)">刪除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-if="!breedingLoading && breedingData.length === 0" description="尚無交配記錄" :image-size="60"/>
     </el-card>
 
     <!-- 體重記錄 -->
@@ -325,6 +371,86 @@
         <el-button type="primary" @click="handleSaveHealth">儲存</el-button>
       </template>
     </el-dialog>
+    <!-- 交配記錄對話框 -->
+    <el-dialog
+        v-model="breedingDialogVisible"
+        :title="breedingDialogTitle"
+        width="500px"
+    >
+      <el-form :model="breedingForm" label-width="110px">
+        <el-form-item label="公蛇代號">
+          <el-select
+              v-model="breedingForm.maleSnakeCode"
+              placeholder="請選擇公蛇"
+              style="width: 100%"
+              filterable
+          >
+            <el-option
+                v-for="snake in maleSnakeOptions"
+                :key="snake.code"
+                :label="snake.label"
+                :value="snake.code"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="交配開始日期">
+          <el-date-picker
+              v-model="breedingForm.breedingStartDate"
+              type="date"
+              placeholder="選擇日期"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="交配結束日期">
+          <el-date-picker
+              v-model="breedingForm.breedingEndDate"
+              type="date"
+              placeholder="選擇日期（選填）"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+              clearable
+          />
+        </el-form-item>
+        <el-form-item label="產卵日期">
+          <el-date-picker
+              v-model="breedingForm.eggLayingDate"
+              type="date"
+              placeholder="選擇日期（選填）"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+              clearable
+          />
+        </el-form-item>
+        <el-form-item label="孵化日期">
+          <el-date-picker
+              v-model="breedingForm.hatchingDate"
+              type="date"
+              placeholder="選擇日期（選填）"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+              clearable
+          />
+        </el-form-item>
+        <el-form-item label="生蛋數">
+          <el-input v-model="breedingForm.eggCount" type="number" placeholder="選填"/>
+        </el-form-item>
+        <el-form-item label="成功存活數">
+          <el-input v-model="breedingForm.survivalCount" type="number" placeholder="選填"/>
+        </el-form-item>
+        <el-form-item label="備註">
+          <el-input v-model="breedingForm.notes" type="textarea" :rows="3"/>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="breedingDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSaveBreeding">儲存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -334,6 +460,7 @@ import {useRoute, useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {feedingApi, type FeedingRecordItem} from '@/api/feedingApi'
 import {snakeApi} from '@/api/snakeApi'
+import {breedingApi, type BreedingRecord} from '@/api/breedingApi'
 import {
   weightRecordApi, sheddingRecordApi, healthRecordApi,
   type WeightRecordItem, type SheddingRecordItem, type HealthRecordItem
@@ -390,6 +517,8 @@ const healthTypeLabel: Record<string, string> = {
 }
 
 // 各記錄資料
+const breedingData = ref<BreedingRecord[]>([])
+const breedingLoading = ref(false)
 const measurementData = ref<WeightRecordItem[]>([])
 const measurementLoading = ref(false)
 const sheddingData = ref<SheddingRecordItem[]>([])
@@ -416,6 +545,21 @@ const sheddingForm = ref({
   shedDate: '',
   bluePhaseStartDate: '' as string | null,
   status: 'COMPLETE' as 'COMPLETE' | 'PARTIAL' | 'ASSISTED',
+  notes: ''
+})
+
+const breedingDialogVisible = ref(false)
+const breedingDialogTitle = ref('新增交配記錄')
+const maleSnakeOptions = ref<{ code: string; label: string }[]>([])
+const breedingForm = ref({
+  id: 0,
+  maleSnakeCode: '',
+  breedingStartDate: '' as string | null,
+  breedingEndDate: '' as string | null,
+  eggLayingDate: '' as string | null,
+  hatchingDate: '' as string | null,
+  eggCount: null as number | null,
+  survivalCount: null as number | null,
   notes: ''
 })
 
@@ -471,12 +615,14 @@ const loadSnakeData = async () => {
       }
       if (s.id) {
         snakeId.value = s.id
-        await Promise.all([
+        const tasks = [
           loadFeedingRecords(s.id),
           loadMeasurements(s.id),
           loadSheddingRecords(s.id),
           loadHealthRecords(s.id)
-        ])
+        ]
+        if (s.gender === 'F') tasks.push(loadBreedingRecords(s.id))
+        await Promise.all(tasks)
       }
     } else {
       ElMessage.error('載入蛇隻資料失敗：' + response.message)
@@ -484,6 +630,23 @@ const loadSnakeData = async () => {
   } catch (error) {
     console.error('載入蛇隻資料失敗', error)
     ElMessage.error('載入蛇隻資料失敗')
+  }
+}
+
+// 載入交配記錄
+const loadBreedingRecords = async (id: number) => {
+  try {
+    breedingLoading.value = true
+    const response = await breedingApi.getByFemaleSnakeId(id)
+    if (response.code === 200) {
+      breedingData.value = response.data
+    } else {
+      ElMessage.error('載入交配記錄失敗：' + response.message)
+    }
+  } catch (error) {
+    console.error('載入交配記錄失敗', error)
+  } finally {
+    breedingLoading.value = false
   }
 }
 
@@ -563,9 +726,122 @@ const goToFeeding = () => {
   router.push(`/feeding?snakeCode=${snakeData.value.code}`)
 }
 
+// 前往蛇隻詳細資料頁面
+const goToSnakeDetail = (snakeCode: string) => {
+  router.push(`/snakes/detail/${snakeCode}`)
+}
+
 // 編輯基本資料
 const handleEditBasic = () => {
   router.push(`/snakes/edit/${snakeData.value.code}`)
+}
+
+// 交配記錄操作
+const loadMaleSnakeOptions = async () => {
+  try {
+    const res = await snakeApi.getAllSnakes()
+    if (res.code === 200) {
+      const currentSpecies = snakeData.value.species
+      maleSnakeOptions.value = res.data
+        .filter(s => s.gender === 'M' && s.speciesName === currentSpecies && s.status === 'IN_STOCK')
+        .map(s => ({
+          code: s.code,
+          label: s.morphEn ? `${s.code}（${s.morphEn}）` : s.code
+        }))
+    }
+  } catch (error) {
+    console.error('載入公蛇列表失敗', error)
+  }
+}
+
+const handleAddBreeding = async () => {
+  breedingDialogTitle.value = '新增交配記錄'
+  breedingForm.value = {
+    id: 0,
+    maleSnakeCode: '',
+    breedingStartDate: new Date().toISOString().split('T')[0],
+    breedingEndDate: null,
+    eggLayingDate: null,
+    hatchingDate: null,
+    eggCount: null,
+    survivalCount: null,
+    notes: ''
+  }
+  await loadMaleSnakeOptions()
+  breedingDialogVisible.value = true
+}
+
+const handleEditBreeding = async (row: BreedingRecord) => {
+  breedingDialogTitle.value = '編輯交配記錄'
+  breedingForm.value = {
+    id: row.id ?? 0,
+    maleSnakeCode: row.maleSnakeCode || '',
+    breedingStartDate: row.breedingStartDate || null,
+    breedingEndDate: row.breedingEndDate || null,
+    eggLayingDate: row.eggLayingDate || null,
+    hatchingDate: row.hatchingDate || null,
+    eggCount: row.eggCount ?? null,
+    survivalCount: row.survivalCount ?? null,
+    notes: row.notes || ''
+  }
+  await loadMaleSnakeOptions()
+  breedingDialogVisible.value = true
+}
+
+const handleDeleteBreeding = async (row: BreedingRecord) => {
+  try {
+    await ElMessageBox.confirm('確定要刪除這筆交配記錄嗎？', '警告', {type: 'warning'})
+    const response = await breedingApi.delete(row.id!)
+    if (response.code === 200) {
+      breedingData.value = breedingData.value.filter(item => item.id !== row.id)
+      ElMessage.success('刪除成功')
+    } else {
+      ElMessage.error('刪除失敗：' + response.message)
+    }
+  } catch {
+    // 取消刪除
+  }
+}
+
+const handleSaveBreeding = async () => {
+  try {
+    const form = breedingForm.value
+    const payload = {
+      femaleSnakeId: snakeId.value,
+      maleSnakeCode: form.maleSnakeCode || null,
+      breedingStartDate: form.breedingStartDate || null,
+      breedingEndDate: form.breedingEndDate || null,
+      eggLayingDate: form.eggLayingDate || null,
+      hatchingDate: form.hatchingDate || null,
+      eggCount: form.eggCount !== null ? Number(form.eggCount) : null,
+      survivalCount: form.survivalCount !== null ? Number(form.survivalCount) : null,
+      notes: form.notes
+    }
+    if (form.id === 0) {
+      const response = await breedingApi.create(payload as any)
+      if (response.code === 200) {
+        breedingData.value.unshift(response.data)
+        ElMessage.success('新增成功')
+      } else {
+        ElMessage.error('新增失敗：' + response.message)
+        return
+      }
+    } else {
+      const response = await breedingApi.update(form.id, payload as any)
+      if (response.code === 200) {
+        const index = breedingData.value.findIndex(item => item.id === form.id)
+        if (index !== -1) breedingData.value[index] = response.data
+        ElMessage.success('更新成功')
+      } else {
+        ElMessage.error('更新失敗：' + response.message)
+        return
+      }
+    }
+    breedingDialogVisible.value = false
+  } catch (error) {
+    console.error('儲存交配記錄失敗', error)
+    ElMessage.error('操作失敗')
+  }
 }
 
 // 體重記錄操作
@@ -808,6 +1084,22 @@ const handleSaveHealth = async () => {
   }
 }
 
+// 取得階段標籤類型
+const getStageType = (stage: string) => {
+  const map: Record<string, string> = {
+    '幼體': 'info', '亞成': '', '成體': 'warning', '繁殖': 'danger'
+  }
+  return map[stage] ?? ''
+}
+
+// 取得來源標籤類型
+const getSourceType = (source: string) => {
+  const map: Record<string, string> = {
+    '自繁': 'success', '廠商': 'info', '交換': 'warning'
+  }
+  return map[source] ?? ''
+}
+
 // 取得狀態類型
 const getStatusType = (status: string) => {
   const statusMap: Record<string, string> = {
@@ -842,11 +1134,11 @@ const getSheddingStatusType = (status: string) => {
 }
 
 
-// 取得餵食記錄結果類型
+// 取得餵食記錄結果類型（根據中文值判斷顏色）
 const getResultType = (result: string) => {
   const resultMap: Record<string, string> = {
-    '吃': 'success',
-    '拒吃': 'danger',
+    '接受': 'success',
+    '拒食': 'danger',
     '脫皮跳過': 'warning',
     '繁殖跳過': 'info'
   }
