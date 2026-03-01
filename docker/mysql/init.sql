@@ -4,6 +4,9 @@ CREATE DATABASE IF NOT EXISTS snakekeeper_dev
 USE snakekeeper_dev;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS customers;
 DROP TABLE IF EXISTS health_records;
 DROP TABLE IF EXISTS shedding_records;
 DROP TABLE IF EXISTS weight_records;
@@ -11,6 +14,7 @@ DROP TABLE IF EXISTS feeding_record_items;
 DROP TABLE IF EXISTS feeding_records;
 DROP TABLE IF EXISTS feeder_products;
 DROP TABLE IF EXISTS feeding_rules;
+DROP TABLE IF EXISTS breeding_records;
 DROP TABLE IF EXISTS snakes;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS studios;
@@ -101,19 +105,6 @@ CREATE TABLE IF NOT EXISTS users (
     COMMENT='使用者帳號表';
 
 -- ----------------------------------------------------------------
--- 品種與階段對應餵食規則表
--- ----------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS feeding_rules (
-                                             id                    TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                                             species_id            TINYINT UNSIGNED                                    NOT NULL COMMENT '品種 FK',
-                                             stage                 ENUM('JUVENILE', 'SUB_ADULT', 'ADULT', 'BREEDER')  NOT NULL COMMENT '成長階段：幼體/亞成/成體/繁殖',
-                                             gender                ENUM('M', 'F', 'BOTH') DEFAULT 'BOTH'              NOT NULL COMMENT '性別，BOTH=不分公母',
-                                             feeding_interval_days TINYINT UNSIGNED                                    NOT NULL COMMENT '餵食週期（天）',
-                                             CONSTRAINT fk_feeding_rules_species FOREIGN KEY (species_id) REFERENCES species (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    COMMENT='品種與階段對應飼料規則';
-
--- ----------------------------------------------------------------
 -- 飼料價格表
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS feeder_products (
@@ -125,6 +116,21 @@ CREATE TABLE IF NOT EXISTS feeder_products (
                                                created_at    DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     COMMENT='飼料價格表';
+
+-- ----------------------------------------------------------------
+-- 品種與階段對應餵食規則表
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS feeding_rules (
+                                             id                    TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                                             species_id            TINYINT UNSIGNED                                    NOT NULL COMMENT '品種 FK',
+                                             stage                 ENUM('JUVENILE', 'SUB_ADULT', 'ADULT', 'BREEDER')  NOT NULL COMMENT '成長階段',
+                                             gender                ENUM('M', 'F', 'BOTH') DEFAULT 'BOTH'              NOT NULL COMMENT '性別',
+                                             feeding_interval_days TINYINT UNSIGNED                                    NOT NULL COMMENT '餵食週期（天）',
+                                             feeder_product_id     TINYINT UNSIGNED                                    NOT NULL COMMENT '建議飼料 FK',
+                                             CONSTRAINT fk_feeding_rules_species FOREIGN KEY (species_id) REFERENCES species (id),
+                                             CONSTRAINT fk_feeding_rules_product FOREIGN KEY (feeder_product_id) REFERENCES feeder_products (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    COMMENT='品種與階段對應飼料規則';
 
 -- ----------------------------------------------------------------
 -- 餵食記錄表
@@ -210,6 +216,114 @@ CREATE TABLE IF NOT EXISTS health_records (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     COMMENT='健康記錄表';
 
+-- ----------------------------------------------------------------
+-- 交配紀錄表
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS breeding_records (
+    id                   BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    male_snake_id        BIGINT UNSIGNED NOT NULL              COMMENT '公蛇 FK',
+    female_snake_id      BIGINT UNSIGNED NOT NULL              COMMENT '母蛇 FK',
+    breeding_start_date  DATE            NULL                  COMMENT '交配開始日期',
+    breeding_end_date    DATE            NULL                  COMMENT '交配結束日期',
+    batch_code           VARCHAR(50)     NULL                  COMMENT '交配批次編號',
+    egg_laying_date      DATE            NULL                  COMMENT '產卵日期',
+    hatching_date        DATE            NULL                  COMMENT '孵化日期',
+    egg_count            SMALLINT        NULL                  COMMENT '生蛋數',
+    survival_count       SMALLINT        NULL                  COMMENT '成功存活數',
+    notes                TEXT            NULL                  COMMENT '備註',
+    created_at           DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at           DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at           DATETIME        NULL                  COMMENT '軟刪除時間，NULL代表未刪除',
+    CONSTRAINT fk_breeding_male   FOREIGN KEY (male_snake_id)   REFERENCES snakes (id),
+    CONSTRAINT fk_breeding_female FOREIGN KEY (female_snake_id) REFERENCES snakes (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    COMMENT='交配紀錄表';
+
+-- ----------------------------------------------------------------
+-- 客戶資料表
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS customers (
+    id                      BIGINT UNSIGNED  AUTO_INCREMENT PRIMARY KEY                COMMENT '客戶編號',
+    name                    VARCHAR(100)                               NOT NULL         COMMENT '名字或公司名稱',
+    gender                  ENUM('MALE', 'FEMALE', 'OTHER')            NULL             COMMENT '性別',
+    birthday                DATE                                       NULL             COMMENT '生日',
+    phone                   VARCHAR(20)                                NOT NULL         COMMENT '手機號碼',
+    email                   VARCHAR(100)                               NULL             COMMENT '電子郵件',
+    country                 VARCHAR(50)                                NULL             COMMENT '國家',
+    address                 VARCHAR(200)                               NULL             COMMENT '地址',
+    postal_code             VARCHAR(10)                                NULL             COMMENT '郵遞區號',
+    tax_id                  VARCHAR(20)                                NULL             COMMENT '統一編號',
+    preferred_delivery_time VARCHAR(50)                                NULL             COMMENT '偏好配送時間',
+    customer_type           VARCHAR(50)                                NULL             COMMENT '客戶類型',
+    customer_level          VARCHAR(50)                                NULL             COMMENT '客戶等級',
+    is_blacklisted          TINYINT(1)       DEFAULT 0                 NOT NULL         COMMENT '黑名單(0=否, 1=是)',
+    notes                   TEXT                                       NULL             COMMENT '備註(喜好品種、喜好品系、預算)',
+    created_at              DATETIME         DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at              DATETIME         DEFAULT CURRENT_TIMESTAMP NOT NULL         ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at              DATETIME                                   NULL             COMMENT '軟刪除時間，NULL代表未刪除'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    COMMENT='客戶資料表';
+
+-- ----------------------------------------------------------------
+-- 訂單主表
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS orders (
+    id                 BIGINT UNSIGNED  AUTO_INCREMENT PRIMARY KEY                                                              COMMENT '訂單編號',
+    customer_id        BIGINT UNSIGNED                                                                             NOT NULL      COMMENT '客戶編號 FK',
+    order_date         DATE                                                                                        NOT NULL      COMMENT '訂單日期',
+    delivery_method    ENUM('KURONEKO', 'AIR', 'PICKUP', 'PERSONAL')                                              NOT NULL      COMMENT '配送方式(宅配(黑貓)/宅配(空軍)/自取/親送)',
+    order_status       ENUM('PENDING', 'CONFIRMED', 'SHIPPED', 'COMPLETED', 'CANCELLED') DEFAULT 'PENDING'         NOT NULL      COMMENT '訂單狀態',
+    payment_status     ENUM('UNPAID', 'DEPOSIT_PAID', 'FULLY_PAID', 'REFUNDED')          DEFAULT 'UNPAID'          NOT NULL      COMMENT '付款狀態',
+    payment_method     ENUM('BANK_TRANSFER', 'CASH', 'CREDIT_CARD', 'MOBILE_PAYMENT')                              NULL          COMMENT '付款方式',
+    subtotal           DECIMAL(10, 2)                                                                              NOT NULL      COMMENT '原價合計',
+    discount_amount    DECIMAL(10, 2)                                                     DEFAULT 0.00             NOT NULL      COMMENT '整筆折扣金額',
+    discount_notes     VARCHAR(200)                                                                                NULL          COMMENT '整筆折扣備註',
+    total_amount       DECIMAL(10, 2)                                                                              NOT NULL      COMMENT '總金額',
+    deposit_amount     DECIMAL(10, 2)                                                                              NULL          COMMENT '訂金金額',
+    deposit_paid_date  DATE                                                                                        NULL          COMMENT '訂金付款日期',
+    balance_amount     DECIMAL(10, 2)                                                                              NULL          COMMENT '尾款金額',
+    balance_paid_date  DATE                                                                                        NULL          COMMENT '尾款付款日期',
+    tracking_number    VARCHAR(100)                                                                                NULL          COMMENT '物流單號',
+    shipped_date       DATE                                                                                        NULL          COMMENT '出貨日期',
+    delivered_date     DATE                                                                                        NULL          COMMENT '送達日期',
+    refund_amount      DECIMAL(10, 2)                                                                              NULL          COMMENT '退款金額',
+    refund_date        DATE                                                                                        NULL          COMMENT '退款日期',
+    refund_notes       VARCHAR(200)                                                                                NULL          COMMENT '退款備註',
+    payment_notes      TEXT                                                                                        NULL          COMMENT '付款備註(客戶填)',
+    notes              TEXT                                                                                        NULL          COMMENT '備註(使用者填)',
+    created_at         DATETIME                                                           DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at         DATETIME                                                           DEFAULT CURRENT_TIMESTAMP NOT NULL      ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at         DATETIME                                                                                    NULL          COMMENT '軟刪除時間，NULL代表未刪除',
+
+    INDEX idx_orders_customer_id  (customer_id),
+    INDEX idx_orders_order_status (order_status),
+    INDEX idx_orders_deleted_at   (deleted_at),
+    CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES customers (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    COMMENT='訂單主表';
+
+-- ----------------------------------------------------------------
+-- 訂單品項表
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS order_items (
+    id              BIGINT UNSIGNED   AUTO_INCREMENT PRIMARY KEY              COMMENT '品項編號',
+    order_id        BIGINT UNSIGNED                               NOT NULL     COMMENT '訂單編號 FK',
+    snake_id        BIGINT UNSIGNED                               NOT NULL     COMMENT '蛇的編號 FK',
+    original_price  DECIMAL(10, 2)                                NOT NULL     COMMENT '原價',
+    discount_amount DECIMAL(10, 2)    DEFAULT 0.00                NOT NULL     COMMENT '品項折扣金額',
+    discount_notes  VARCHAR(200)                                  NULL         COMMENT '品項折扣備註',
+    actual_price    DECIMAL(10, 2)                                NOT NULL     COMMENT '實際售價',
+    status          VARCHAR(20)       DEFAULT 'ACTIVE'            NOT NULL     COMMENT '品項狀態：ACTIVE=有效, RETURNED=已退貨, EXCHANGED=已換貨, CANCELLED=已取消',
+    return_reason   ENUM('DEATH', 'ILLNESS', 'OTHER')             NULL         COMMENT '退貨原因：DEATH=死亡, ILLNESS=生病, OTHER=其他',
+    return_notes    TEXT                                          NULL         COMMENT '退貨備註',
+    created_at      DATETIME          DEFAULT CURRENT_TIMESTAMP   NOT NULL,
+    updated_at      DATETIME          DEFAULT CURRENT_TIMESTAMP   NOT NULL     ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders (id),
+    CONSTRAINT fk_order_items_snake FOREIGN KEY (snake_id) REFERENCES snakes (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    COMMENT='訂單品項表';
+
 -- ================================================================
 -- 測試資料
 -- ================================================================
@@ -224,21 +338,21 @@ INSERT INTO studios (name) VALUES
 
 -- 預設管理員帳號（密碼: admin1234，BCrypt 加密）
 INSERT INTO users (username, email, password, display_name, role, is_active, studio_id) VALUES
-    ('admin', 'admin@snakekeeper.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '管理員', 'ADMIN', 1, 1);
+    ('admin', 'admin@snakekeeper.com', '$2a$10$RFeySCIAmP43otcxTx6bBuYRR0XpE88c795eL67aIFAcwdqzyHxLK', '系統管理員', 'ADMIN', 1, 1);
 
 -- 餵食規則
-INSERT INTO feeding_rules (species_id, stage, gender, feeding_interval_days) VALUES
-                                                                                 (1, 'JUVENILE',  'BOTH', 5),
-                                                                                 (1, 'SUB_ADULT', 'BOTH', 7),
-                                                                                 (1, 'ADULT',     'BOTH', 10),
-                                                                                 (1, 'BREEDER',   'F',    12),
-                                                                                 (1, 'BREEDER',   'M',    12),
-                                                                                 (2, 'JUVENILE',  'BOTH', 5),
-                                                                                 (2, 'SUB_ADULT', 'BOTH', 7),
-                                                                                 (2, 'ADULT',     'BOTH', 10),
-                                                                                 (2, 'BREEDER',   'F',    12),
-                                                                                 (2, 'BREEDER',   'M',    12),
-                                                                                 (3, 'ADULT',     'BOTH', 12);
+INSERT INTO feeding_rules (species_id, stage, gender, feeding_interval_days, feeder_product_id) VALUES
+                                                                                 (1, 'JUVENILE',  'BOTH', 5,  1),
+                                                                                 (1, 'SUB_ADULT', 'BOTH', 7,  2),
+                                                                                 (1, 'ADULT',     'BOTH', 10, 3),
+                                                                                 (1, 'BREEDER',   'F',    12, 4),
+                                                                                 (1, 'BREEDER',   'M',    12, 3),
+                                                                                 (2, 'JUVENILE',  'BOTH', 5,  6),
+                                                                                 (2, 'SUB_ADULT', 'BOTH', 7,  7),
+                                                                                 (2, 'ADULT',     'BOTH', 10, 9),
+                                                                                 (2, 'BREEDER',   'F',    12, 9),
+                                                                                 (2, 'BREEDER',   'M',    12, 8),
+                                                                                 (3, 'ADULT',     'BOTH', 12, 5);
 
 -- 飼料品項
 INSERT INTO feeder_products (name, package_qty, package_price, unit_price) VALUES
@@ -317,23 +431,23 @@ INSERT INTO feeding_record_items (feeding_record_id, feeder_product_id, quantity
 -- ----------------------------------------------------------------
 -- MBP2300001 (id=5) 體重記錄
 -- ----------------------------------------------------------------
-INSERT INTO weight_records (snake_id, weighed_date, weight_g, weigh_timing, notes) VALUES
-                                                                                       (5, '2024-01-07', 320.5, 'PRE_FEED',  '入手首次量測'),
-                                                                                       (5, '2024-01-07', 345.0, 'POST_FEED', '餵食後'),
-                                                                                       (5, '2024-01-21', 338.0, 'PRE_FEED',  NULL),
-                                                                                       (5, '2024-01-21', 362.5, 'POST_FEED', NULL),
-                                                                                       (5, '2024-02-04', 350.0, 'PRE_FEED',  '拒吃當天量測'),
-                                                                                       (5, '2024-02-18', 348.5, 'PRE_FEED',  NULL),
-                                                                                       (5, '2024-02-18', 371.0, 'POST_FEED', NULL),
-                                                                                       (5, '2024-03-03', 365.0, 'PRE_FEED',  '脫皮期'),
-                                                                                       (5, '2024-03-31', 358.0, 'PRE_FEED',  '脫皮完成後，體重略降正常'),
-                                                                                       (5, '2024-03-31', 382.5, 'POST_FEED', NULL),
-                                                                                       (5, '2024-04-14', 375.0, 'PRE_FEED',  NULL),
-                                                                                       (5, '2024-04-14', 398.0, 'POST_FEED', NULL),
-                                                                                       (5, '2024-05-12', 390.0, 'PRE_FEED',  NULL),
-                                                                                       (5, '2024-05-12', 415.5, 'POST_FEED', NULL),
-                                                                                       (5, '2024-07-07', 408.0, 'PRE_FEED',  '繁殖期結束後恢復量測'),
-                                                                                       (5, '2024-07-07', 432.0, 'POST_FEED', NULL);
+INSERT INTO weight_records (snake_id, weighed_date, weight_g, notes) VALUES
+                                                                                       (5, '2024-01-07', 320.5, '入手首次量測'),
+                                                                                       (5, '2024-01-07', 345.0, '餵食後'),
+                                                                                       (5, '2024-01-21', 338.0, NULL),
+                                                                                       (5, '2024-01-21', 362.5, NULL),
+                                                                                       (5, '2024-02-04', 350.0, '拒吃當天量測'),
+                                                                                       (5, '2024-02-18', 348.5, NULL),
+                                                                                       (5, '2024-02-18', 371.0, NULL),
+                                                                                       (5, '2024-03-03', 365.0, '脫皮期'),
+                                                                                       (5, '2024-03-31', 358.0, '脫皮完成後，體重略降正常'),
+                                                                                       (5, '2024-03-31', 382.5, NULL),
+                                                                                       (5, '2024-04-14', 375.0, NULL),
+                                                                                       (5, '2024-04-14', 398.0, NULL),
+                                                                                       (5, '2024-05-12', 390.0, NULL),
+                                                                                       (5, '2024-05-12', 415.5, NULL),
+                                                                                       (5, '2024-07-07', 408.0, '繁殖期結束後恢復量測'),
+                                                                                       (5, '2024-07-07', 432.0, NULL);
 
 -- ----------------------------------------------------------------
 -- MBP2300001 (id=5) 蛻皮記錄
@@ -347,9 +461,49 @@ INSERT INTO shedding_records (snake_id, shed_date, blue_phase_start_date, status
 -- ----------------------------------------------------------------
 -- MBP2300001 (id=5) 健康記錄
 -- ----------------------------------------------------------------
-INSERT INTO health_records (snake_id, record_date, type, description, treatment, vet_visited, vet_notes, status) VALUES
-                                                                                                                     (5, '2024-02-10', 'ILLNESS',  '食慾不振，糞便異常',         '調高環境溫度，觀察一週',     0, NULL,                         'RESOLVED'),
-                                                                                                                     (5, '2024-04-20', 'PARASITE', '發現體表有蟎',              '藥浴處理，清潔飼育箱',        0, NULL,                         'RESOLVED'),
-                                                                                                                     (5, '2024-07-15', 'INJURY',   '換箱時不慎造成吻部輕微擦傷', '碘酒消毒，每日觀察',          0, NULL,                         'RESOLVED'),
-                                                                                                                     (5, '2024-10-05', 'CHECKUP',  '定期健檢，狀態良好',         NULL,                        1, '體重正常，繼續維持現有飼養方式', 'RESOLVED'),
-                                                                                                                     (5, '2024-12-20', 'ILLNESS',  '呼吸有異音，疑似呼吸道感染', '就醫取得抗生素，每日給藥',    1, '確認輕微肺炎，開立抗生素療程',  'ONGOING');
+INSERT INTO health_records (snake_id, record_date, type, description, treatment, vet_notes, status) VALUES
+                                                                                                                     (5, '2024-02-10', 'ILLNESS',  '食慾不振，糞便異常',         '調高環境溫度，觀察一週',     NULL,                         'RESOLVED'),
+                                                                                                                     (5, '2024-04-20', 'PARASITE', '發現體表有蟎',              '藥浴處理，清潔飼育箱',        NULL,                         'RESOLVED'),
+                                                                                                                     (5, '2024-07-15', 'INJURY',   '換箱時不慎造成吻部輕微擦傷', '碘酒消毒，每日觀察',          NULL,                         'RESOLVED'),
+                                                                                                                     (5, '2024-10-05', 'CHECKUP',  '定期健檢，狀態良好',         NULL,                        '體重正常，繼續維持現有飼養方式', 'RESOLVED'),
+                                                                                                                     (5, '2024-12-20', 'ILLNESS',  '呼吸有異音，疑似呼吸道感染', '就醫取得抗生素，每日給藥',    '確認輕微肺炎，開立抗生素療程',  'ONGOING');
+
+-- ----------------------------------------------------------------
+-- 豬鼻交配記錄測試資料（MHS2300001 白化 × FHS2200001 低黑）
+-- ----------------------------------------------------------------
+INSERT INTO breeding_records (male_snake_id, female_snake_id, batch_code, breeding_start_date, breeding_end_date, egg_laying_date, hatching_date, egg_count, survival_count, notes)
+VALUES
+    ((SELECT id FROM snakes WHERE code = 'MHS2300001'),
+     (SELECT id FROM snakes WHERE code = 'FHS2200001'),
+     '2024-HOHO-001', '2024-11-10', '2024-12-01', '2025-01-30', '2025-03-25', 8, 7,
+     '第一次繁殖成功，白化×低黑組合出7隻健康幼蛇'),
+
+    ((SELECT id FROM snakes WHERE code = 'MHS2300001'),
+     (SELECT id FROM snakes WHERE code = 'FHS2200001'),
+     '2025-HOHO-001', '2025-10-01', '2025-10-30', NULL, NULL, NULL, NULL,
+     '未成功受孕，母蛇體況不佳，計畫明年再試'),
+
+    ((SELECT id FROM snakes WHERE code = 'MHS2300001'),
+     (SELECT id FROM snakes WHERE code = 'FHS2200001'),
+     '2025-HOHO-002', '2025-11-01', '2025-11-20', '2026-01-15', '2026-03-08', 6, 5,
+     '白化×低黑第二次配對，期待出低黑白化後代');
+
+-- ----------------------------------------------------------------
+-- 球蟒交配記錄測試資料
+-- ----------------------------------------------------------------
+INSERT INTO breeding_records (male_snake_id, female_snake_id, batch_code, breeding_start_date, breeding_end_date, egg_laying_date, hatching_date, egg_count, survival_count, notes)
+VALUES
+    ((SELECT id FROM snakes WHERE code = 'MBP2300002'),
+     (SELECT id FROM snakes WHERE code = 'FBP2300002'),
+     '2024-BABA-001', '2024-11-05', '2024-12-05', '2025-01-20', '2025-04-05', 7, 6,
+     'GHI × 花斑首次跨品系高階配對，成果不錯'),
+
+    ((SELECT id FROM snakes WHERE code = 'MBP2200001'),
+     (SELECT id FROM snakes WHERE code = 'FBP2200001'),
+     '2025-BABA-001', '2025-11-05', '2025-12-10', '2026-02-05', NULL, 5, 4,
+     '恩奇 × 黑帕，孵化中，期待出超黑骨'),
+
+    ((SELECT id FROM snakes WHERE code = 'MBP2300001'),
+     (SELECT id FROM snakes WHERE code = 'FBP2300001'),
+     '2025-BABA-002', '2025-10-20', '2025-11-25', NULL, NULL, NULL, NULL,
+     '香蕉派 × BEL 高品系組合，尚未確認是否受孕');
