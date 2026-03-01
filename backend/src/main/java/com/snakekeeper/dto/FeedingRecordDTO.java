@@ -16,8 +16,35 @@ import java.time.LocalDate;
 @Schema(description = "餵食記錄")
 public class FeedingRecordDTO {
 
-    @Schema(description = "記錄 ID", example = "1")
+    @Schema(description = "記錄 ID (feeding_records.id)", example = "1")
     private Long id;
+
+    @Schema(description = "飼料項目 ID (feeding_record_items.id)", example = "1")
+    private Long feedingRecordItemId;
+
+    @Schema(description = "飼料產品 ID", example = "2")
+    private Integer feederProductId;
+
+    @Schema(description = "蛇隻代號", example = "MBP2200001")
+    private String snakeCode;
+
+    @Schema(description = "性別", example = "M")
+    private String gender;
+
+    @Schema(description = "性別中文標籤", example = "公")
+    private String genderLabel;
+
+    @Schema(description = "品種", example = "Ball Python")
+    private String species;
+
+    @Schema(description = "品系", example = "Enchi")
+    private String morph;
+
+    @Schema(description = "階段", example = "ADULT")
+    private String growthStage;
+
+    @Schema(description = "階段中文標籤", example = "成體")
+    private String growthStageLabel;
 
     @Schema(description = "餵食日期", example = "2024-02-10")
     private LocalDate fedDate;
