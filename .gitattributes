@@ -1,0 +1,11 @@
+# 預設：文字檔在 checkout 時轉成本機行尾，commit 時轉回 LF
+* text=auto
+
+# Shell script 強制 LF，避免在 Windows 上被轉成 CRLF 導致容器執行失敗
+*.sh text eol=lf
+
+# SQL 也用 LF，保持跨平台一致
+*.sql text eol=lf
+
+# MySQL 設定檔強制 LF
+*.cnf text eol=lf
