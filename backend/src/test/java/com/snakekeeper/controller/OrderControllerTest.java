@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -87,7 +88,7 @@ class OrderControllerTest {
     void createOrder_shouldReturnCreated() throws Exception {
         OrderDTO input = new OrderDTO();
         input.setCustomerId(1L);
-        input.setOrderDate("2026-03-01");
+        input.setOrderDate(LocalDate.of(2026, 3, 1));
         input.setDeliveryMethod("PICKUP");
 
         OrderDTO created = new OrderDTO();

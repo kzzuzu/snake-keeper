@@ -87,7 +87,7 @@ class WeightRecordServiceTest {
 
         assertThatThrownBy(() -> weightRecordService.update(999L, new WeightRecordDTO()))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessage("記錄不存在或已刪除");
+                .hasMessageContaining("找不到體重記錄");
     }
 
     @Test
@@ -103,6 +103,6 @@ class WeightRecordServiceTest {
 
         assertThatThrownBy(() -> weightRecordService.delete(999L))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessage("記錄不存在或已刪除");
+                .hasMessageContaining("找不到體重記錄");
     }
 }

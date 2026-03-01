@@ -89,7 +89,7 @@ class HealthRecordServiceTest {
 
         assertThatThrownBy(() -> healthRecordService.update(999L, new HealthRecordDTO()))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessage("記錄不存在或已刪除");
+                .hasMessageContaining("找不到健康記錄");
     }
 
     @Test
@@ -105,6 +105,6 @@ class HealthRecordServiceTest {
 
         assertThatThrownBy(() -> healthRecordService.delete(999L))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessage("記錄不存在或已刪除");
+                .hasMessageContaining("找不到健康記錄");
     }
 }
