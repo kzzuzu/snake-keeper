@@ -26,24 +26,14 @@ public class SheddingRecordController {
     public ApiResponse<List<SheddingRecordDTO>> getBySnakeId(
             @Parameter(description = "蛇隻 ID", example = "1") @PathVariable Long snakeId) {
         log.info("API: 查詢蛇隻 ID={} 的蛻皮記錄", snakeId);
-        try {
-            return ApiResponse.success(sheddingRecordService.getBySnakeId(snakeId));
-        } catch (Exception e) {
-            log.error("查詢蛻皮記錄失敗", e);
-            return ApiResponse.error("查詢失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(sheddingRecordService.getBySnakeId(snakeId));
     }
 
     @Operation(summary = "新增蛻皮記錄")
     @PostMapping
     public ApiResponse<SheddingRecordDTO> create(@RequestBody SheddingRecordDTO dto) {
         log.info("API: 新增蛻皮記錄，蛇隻 ID={}", dto.getSnakeId());
-        try {
-            return ApiResponse.success(sheddingRecordService.create(dto));
-        } catch (Exception e) {
-            log.error("新增蛻皮記錄失敗", e);
-            return ApiResponse.error("新增失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(sheddingRecordService.create(dto));
     }
 
     @Operation(summary = "更新蛻皮記錄")
@@ -52,12 +42,7 @@ public class SheddingRecordController {
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id,
             @RequestBody SheddingRecordDTO dto) {
         log.info("API: 更新蛻皮記錄 ID={}", id);
-        try {
-            return ApiResponse.success(sheddingRecordService.update(id, dto));
-        } catch (Exception e) {
-            log.error("更新蛻皮記錄失敗", e);
-            return ApiResponse.error("更新失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(sheddingRecordService.update(id, dto));
     }
 
     @Operation(summary = "刪除蛻皮記錄")
@@ -65,13 +50,8 @@ public class SheddingRecordController {
     public ApiResponse<Void> delete(
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id) {
         log.info("API: 刪除蛻皮記錄 ID={}", id);
-        try {
-            sheddingRecordService.delete(id);
-            return ApiResponse.success(null);
-        } catch (Exception e) {
-            log.error("刪除蛻皮記錄失敗", e);
-            return ApiResponse.error("刪除失敗: " + e.getMessage());
-        }
+        sheddingRecordService.delete(id);
+        return ApiResponse.success(null);
     }
 
 }

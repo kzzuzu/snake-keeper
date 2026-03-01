@@ -26,24 +26,14 @@ public class WeightRecordController {
     public ApiResponse<List<WeightRecordDTO>> getBySnakeId(
             @Parameter(description = "蛇隻 ID", example = "1") @PathVariable Long snakeId) {
         log.info("API: 查詢蛇隻 ID={} 的體重記錄", snakeId);
-        try {
-            return ApiResponse.success(weightRecordService.getBySnakeId(snakeId));
-        } catch (Exception e) {
-            log.error("查詢體重記錄失敗", e);
-            return ApiResponse.error("查詢失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(weightRecordService.getBySnakeId(snakeId));
     }
 
     @Operation(summary = "新增體重記錄")
     @PostMapping
     public ApiResponse<WeightRecordDTO> create(@RequestBody WeightRecordDTO dto) {
         log.info("API: 新增體重記錄，蛇隻 ID={}", dto.getSnakeId());
-        try {
-            return ApiResponse.success(weightRecordService.create(dto));
-        } catch (Exception e) {
-            log.error("新增體重記錄失敗", e);
-            return ApiResponse.error("新增失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(weightRecordService.create(dto));
     }
 
     @Operation(summary = "更新體重記錄")
@@ -52,12 +42,7 @@ public class WeightRecordController {
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id,
             @RequestBody WeightRecordDTO dto) {
         log.info("API: 更新體重記錄 ID={}", id);
-        try {
-            return ApiResponse.success(weightRecordService.update(id, dto));
-        } catch (Exception e) {
-            log.error("更新體重記錄失敗", e);
-            return ApiResponse.error("更新失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(weightRecordService.update(id, dto));
     }
 
     @Operation(summary = "刪除體重記錄")
@@ -65,13 +50,8 @@ public class WeightRecordController {
     public ApiResponse<Void> delete(
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id) {
         log.info("API: 刪除體重記錄 ID={}", id);
-        try {
-            weightRecordService.delete(id);
-            return ApiResponse.success(null);
-        } catch (Exception e) {
-            log.error("刪除體重記錄失敗", e);
-            return ApiResponse.error("刪除失敗: " + e.getMessage());
-        }
+        weightRecordService.delete(id);
+        return ApiResponse.success(null);
     }
 
 }
