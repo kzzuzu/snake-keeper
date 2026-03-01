@@ -25,20 +25,11 @@ public class StudioController {
 
     private final StudioService studioService;
 
-    /**
-     * 查詢所有工作室
-     */
     @Operation(summary = "查詢所有工作室", description = "回傳可用的工作室清單，供蛇隻歸屬選擇")
     @GetMapping
     public ApiResponse<List<StudioDTO>> getAllStudios() {
         log.info("API: 查詢所有工作室");
-        try {
-            return ApiResponse.success(studioService.getAllStudios());
-        } catch (Exception e) {
-            log.error("查詢工作室失敗", e);
-            return ApiResponse.error("查詢失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(studioService.getAllStudios());
     }
 
 }
-

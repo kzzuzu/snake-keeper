@@ -26,24 +26,14 @@ public class HealthRecordController {
     public ApiResponse<List<HealthRecordDTO>> getBySnakeId(
             @Parameter(description = "蛇隻 ID", example = "1") @PathVariable Long snakeId) {
         log.info("API: 查詢蛇隻 ID={} 的健康記錄", snakeId);
-        try {
-            return ApiResponse.success(healthRecordService.getBySnakeId(snakeId));
-        } catch (Exception e) {
-            log.error("查詢健康記錄失敗", e);
-            return ApiResponse.error("查詢失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(healthRecordService.getBySnakeId(snakeId));
     }
 
     @Operation(summary = "新增健康記錄")
     @PostMapping
     public ApiResponse<HealthRecordDTO> create(@RequestBody HealthRecordDTO dto) {
         log.info("API: 新增健康記錄，蛇隻 ID={}", dto.getSnakeId());
-        try {
-            return ApiResponse.success(healthRecordService.create(dto));
-        } catch (Exception e) {
-            log.error("新增健康記錄失敗", e);
-            return ApiResponse.error("新增失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(healthRecordService.create(dto));
     }
 
     @Operation(summary = "更新健康記錄")
@@ -52,12 +42,7 @@ public class HealthRecordController {
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id,
             @RequestBody HealthRecordDTO dto) {
         log.info("API: 更新健康記錄 ID={}", id);
-        try {
-            return ApiResponse.success(healthRecordService.update(id, dto));
-        } catch (Exception e) {
-            log.error("更新健康記錄失敗", e);
-            return ApiResponse.error("更新失敗: " + e.getMessage());
-        }
+        return ApiResponse.success(healthRecordService.update(id, dto));
     }
 
     @Operation(summary = "刪除健康記錄")
@@ -65,13 +50,8 @@ public class HealthRecordController {
     public ApiResponse<Void> delete(
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id) {
         log.info("API: 刪除健康記錄 ID={}", id);
-        try {
-            healthRecordService.delete(id);
-            return ApiResponse.success(null);
-        } catch (Exception e) {
-            log.error("刪除健康記錄失敗", e);
-            return ApiResponse.error("刪除失敗: " + e.getMessage());
-        }
+        healthRecordService.delete(id);
+        return ApiResponse.success(null);
     }
 
 }
