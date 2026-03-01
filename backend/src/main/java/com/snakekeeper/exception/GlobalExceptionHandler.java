@@ -80,7 +80,6 @@ public class GlobalExceptionHandler {
      * 處理一般 RuntimeException
      */
     @ExceptionHandler(RuntimeException.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ApiResponse<Void> handleRuntimeException(RuntimeException ex) {
         log.error("系統錯誤", ex);
         return ApiResponse.error(ex.getMessage());
@@ -90,7 +89,6 @@ public class GlobalExceptionHandler {
      * 處理所有其他異常
      */
     @ExceptionHandler(Exception.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ApiResponse<Void> handleException(Exception ex) {
         log.error("未預期的錯誤", ex);
         return ApiResponse.error("系統錯誤: " + ex.getMessage());
