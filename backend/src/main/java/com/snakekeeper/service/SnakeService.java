@@ -2,6 +2,9 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.SnakeDTO;
 import com.snakekeeper.entity.Snake;
+import com.snakekeeper.exception.BusinessException;
+import com.snakekeeper.exception.DuplicateResourceException;
+import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.SnakeJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,14 +47,14 @@ public class SnakeService {
     @Transactional(readOnly = true)
     public SnakeDTO getSnakeById(Long id) {
         Snake snake = snakeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("找不到蛇隻資料，ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻資料，ID: " + id));
         return convertToDTO(snake);
     }
 
     @Transactional(readOnly = true)
     public SnakeDTO getSnakeByCode(String code) {
         Snake snake = snakeRepository.findByCode(code)
-                .orElseThrow(() -> new RuntimeException("找不到蛇隻資料，代號: " + code));
+                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻資料，代號: " + code));
         return convertToDTO(snake);
     }
 
@@ -59,31 +62,33 @@ public class SnakeService {
     public SnakeDTO createSnake(SnakeDTO snakeDTO) {
         log.info("新增蛇隻: {}", snakeDTO.getCode());
         if (snakeRepository.existsByCode(snakeDTO.getCode())) {
-            throw new RuntimeException("蛇代號已存在: " + snakeDTO.getCode());
+            throw new DuplicateResourceException("蛇代號已存在: " + snakeDTO.getCode());
         }
         validateDates(snakeDTO);
         snakeDTO.setStudioId(1); // 暫時寫死，之後改成從登入使用者取得
         Snake snake = convertToEntity(snakeDTO);
         Snake saved = snakeRepository.save(snake);
-        return snakeRepository.findById(saved.getId())
+        SnakeDTO result = snakeRepository.findById(saved.getId())
                 .map(this::convertToDTO)
                 .orElse(convertToDTO(saved));
+        return result;
     }
 
     @Transactional
     public SnakeDTO updateSnake(Long id, SnakeDTO snakeDTO) {
         log.info("更新蛇隻，ID: {}", id);
         Snake existing = snakeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("找不到蛇隻資料，ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻資料，ID: " + id));
         if (!existing.getCode().equals(snakeDTO.getCode()) && snakeRepository.existsByCode(snakeDTO.getCode())) {
-            throw new RuntimeException("蛇代號已存在: " + snakeDTO.getCode());
+            throw new DuplicateResourceException("蛇代號已存在: " + snakeDTO.getCode());
         }
         validateDates(snakeDTO);
         BeanUtils.copyProperties(snakeDTO, existing, "id", "speciesName", "createdAt", "updatedAt", "deletedAt");
         Snake updated = snakeRepository.save(existing);
-        return snakeRepository.findById(updated.getId())
+        SnakeDTO result = snakeRepository.findById(updated.getId())
                 .map(this::convertToDTO)
                 .orElse(convertToDTO(updated));
+        return result;
     }
 
     /**
@@ -96,16 +101,16 @@ public class SnakeService {
         // 1. 離場日期 >= 到場日期
         if (dto.getDepartureDate() != null && dto.getArrivalDate() != null) {
             if (dto.getDepartureDate().isBefore(dto.getArrivalDate())) {
-                throw new RuntimeException("離場日期（" + dto.getDepartureDate() + "）不能早於到場日期（" + dto.getArrivalDate() + "）");
+                throw new BusinessException("離場日期（" + dto.getDepartureDate() + "）不能早於到場日期（" + dto.getArrivalDate() + "）");
             }
         }
 
         // 2. 父代出生日期必須早於當前蛇隻出生日期
         if (dto.getFatherId() != null && dto.getBirthDate() != null) {
             Snake father = snakeRepository.findById(dto.getFatherId())
-                    .orElseThrow(() -> new RuntimeException("找不到父代蛇隻，ID: " + dto.getFatherId()));
+                    .orElseThrow(() -> new ResourceNotFoundException("找不到父代蛇隻，ID: " + dto.getFatherId()));
             if (father.getBirthDate() != null && !father.getBirthDate().isBefore(dto.getBirthDate())) {
-                throw new RuntimeException(
+                throw new BusinessException(
                     "父代（" + father.getCode() + "）出生日期（" + father.getBirthDate() +
                     "）必須早於當前蛇隻出生日期（" + dto.getBirthDate() + "）");
             }
@@ -114,9 +119,9 @@ public class SnakeService {
         // 3. 母代出生日期必須早於當前蛇隻出生日期
         if (dto.getMotherId() != null && dto.getBirthDate() != null) {
             Snake mother = snakeRepository.findById(dto.getMotherId())
-                    .orElseThrow(() -> new RuntimeException("找不到母代蛇隻，ID: " + dto.getMotherId()));
+                    .orElseThrow(() -> new ResourceNotFoundException("找不到母代蛇隻，ID: " + dto.getMotherId()));
             if (mother.getBirthDate() != null && !mother.getBirthDate().isBefore(dto.getBirthDate())) {
-                throw new RuntimeException(
+                throw new BusinessException(
                     "母代（" + mother.getCode() + "）出生日期（" + mother.getBirthDate() +
                     "）必須早於當前蛇隻出生日期（" + dto.getBirthDate() + "）");
             }
@@ -126,30 +131,75 @@ public class SnakeService {
     @Transactional
     public void deleteSnake(Long id) {
         log.info("刪除蛇隻，ID: {}", id);
-        snakeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("找不到蛇隻資料，ID: " + id));
+        Snake existing = snakeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻資料，ID: " + id));
         snakeRepository.deleteById(id);
-    }
-
-    @Transactional(readOnly = true)
-    public List<SnakeDTO> searchSnakes(String keyword) {
-        log.info("搜尋蛇隻，關鍵字: {}", keyword);
-        String kw = keyword.toLowerCase();
-        return snakeRepository.findAll().stream()
-                .filter(s ->
-                    s.getCode().toLowerCase().contains(kw) ||
-                    (s.getSpeciesName() != null && s.getSpeciesName().contains(keyword)) ||
-                    (s.getMorphZh() != null && s.getMorphZh().contains(keyword)) ||
-                    (s.getMorphEn() != null && s.getMorphEn().toLowerCase().contains(kw))
-                )
-                .map(this::convertToDTO)
-                .collect(Collectors.toList());
     }
 
     private SnakeDTO convertToDTO(Snake snake) {
         SnakeDTO dto = new SnakeDTO();
         BeanUtils.copyProperties(snake, dto);
+
+        // 轉換中文標籤
+        dto.setGenderLabel(convertGenderLabel(snake.getGender()));
+        dto.setGrowthStageLabel(convertGrowthStageLabel(snake.getGrowthStage()));
+        dto.setSourceLabel(convertSourceLabel(snake.getSource()));
+        dto.setStatusLabel(convertStatusLabel(snake.getStatus()));
+
         return dto;
+    }
+
+    /**
+     * 性別轉換
+     */
+    private String convertGenderLabel(String gender) {
+        if (gender == null) return "";
+        switch (gender) {
+            case "M": return "公";
+            case "F": return "母";
+            default: return gender;
+        }
+    }
+
+    /**
+     * 生長階段轉換
+     */
+    private String convertGrowthStageLabel(String growthStage) {
+        if (growthStage == null) return "";
+        switch (growthStage) {
+            case "JUVENILE": return "幼體";
+            case "SUB_ADULT": return "亞成";
+            case "ADULT": return "成體";
+            case "BREEDER": return "繁殖";
+            default: return growthStage;
+        }
+    }
+
+    /**
+     * 來源轉換
+     */
+    private String convertSourceLabel(String source) {
+        if (source == null) return "";
+        switch (source) {
+            case "SELF_BRED": return "自繁";
+            case "VENDOR": return "廠商";
+            case "EXCHANGE": return "交換";
+            default: return source;
+        }
+    }
+
+    /**
+     * 狀態轉換
+     */
+    private String convertStatusLabel(String status) {
+        if (status == null) return "";
+        switch (status) {
+            case "IN_STOCK": return "在庫";
+            case "DEAD": return "死亡";
+            case "SICK": return "生病";
+            case "SOLD": return "售出";
+            default: return status;
+        }
     }
 
     private Snake convertToEntity(SnakeDTO dto) {

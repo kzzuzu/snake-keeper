@@ -29,6 +29,9 @@ public class SheddingRecordDTO {
             allowableValues = {"COMPLETE", "INCOMPLETE"})
     private String status;
 
+    @Schema(description = "蛻皮狀態中文標籤", example = "完整")
+    private String statusLabel;
+
     @Schema(description = "備註")
     private String notes;
 
