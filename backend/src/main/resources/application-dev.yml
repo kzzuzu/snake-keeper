@@ -4,7 +4,7 @@ spring:
 
   datasource:
     primary:
-      url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+      url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&characterEncoding=UTF-8&useUnicode=true
       driver-class-name: com.mysql.cj.jdbc.Driver
       username: ${DB_USERNAME:root}
       password: ${DB_PASSWORD:1234}
@@ -15,7 +15,7 @@ spring:
     replica:
       # dev 預設指向同一個 DB（單機開發不需要真正的主從複製）
       # 若要使用 docker-compose 的從庫，設定 DB_REPLICA_HOST=localhost DB_REPLICA_PORT=3308
-      url: jdbc:mysql://${DB_REPLICA_HOST:localhost}:${DB_REPLICA_PORT:${DB_PORT:3306}}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+      url: jdbc:mysql://${DB_REPLICA_HOST:localhost}:${DB_REPLICA_PORT:${DB_PORT:3306}}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&characterEncoding=UTF-8&useUnicode=true
       driver-class-name: com.mysql.cj.jdbc.Driver
       username: ${DB_USERNAME:root}
       password: ${DB_PASSWORD:1234}
