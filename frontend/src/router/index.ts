@@ -1,97 +1,110 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import {createRouter, createWebHistory} from 'vue-router'
 import Layout from '../layout/Index.vue'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    {
-      path: '/login',
-      name: 'Login',
-      component: () => import('../views/auth/Login.vue'),
-      meta: { public: true }
-    },
-    {
-      path: '/',
-      component: Layout,
-      redirect: '/dashboard',
-      children: [
+    history: createWebHistory(import.meta.env.BASE_URL),
+    routes: [
         {
-          path: 'dashboard',
-          name: 'Dashboard',
-          component: () => import('../views/Dashboard.vue'),
-          meta: { title: '儀表板' }
+            path: '/login',
+            name: 'Login',
+            component: () => import('../views/auth/Login.vue'),
+            meta: {public: true}
         },
         {
-          path: 'snakes',
-          name: 'Snakes',
-          component: () => import('../views/snakes/SnakeIndex.vue'),
-          meta: { title: '蛇隻基本資料' }
-        },
-        {
-          path: 'snakes/detail/:code',
-          name: 'SnakeDetail',
-          component: () => import('../views/snakes/SnakeDetail.vue'),
-          meta: { title: '蛇隻詳細資料' }
-        },
-        {
-          path: 'snakes/edit/:code',
-          name: 'SnakeEdit',
-          component: () => import('../views/snakes/SnakeDetailEdit.vue'),
-          meta: { title: '編輯蛇隻資料' }
-        },
-        {
-          path: 'feeding-today',
-          name: 'FeedingToday',
-          component: () => import('../views/feeding/TodayFeed.vue'),
-          meta: { title: '今日待餵' }
-        },
-        {
-          path: 'feeding',
-          name: 'Feeding',
-          component: () => import('../views/feeding/FeedIndex.vue'),
-          meta: { title: '餵食狀況' }
-        },
-        {
-          path: 'feeding-records',
-          name: 'FeedingRecords',
-          component: () => import('../views/feeding/Records.vue'),
-          meta: { title: '餵食紀錄' }
-        },
-        {
-          path: 'finance',
-          name: 'Finance',
-          component: () => import('../views/finance/Index.vue'),
-          meta: { title: '損益表' }
-        },
-        {
-          path: 'finance-summary',
-          name: 'FinanceSummary',
-          component: () => import('../views/finance/Summary.vue'),
-          meta: { title: '財務總表' }
-        },
-        {
-          path: 'breeding',
-          name: 'Breeding',
-          component: () => import('../views/breeding/Index.vue'),
-          meta: { title: '交配紀錄' }
-        },
-        {
-          path: 'customers',
-          name: 'Customers',
-          component: () => import('../views/customers/Index.vue'),
-          meta: { title: '客戶資料' }
+            path: '/',
+            component: Layout,
+            redirect: '/feeding',
+            children: [
+                {
+                    path: 'snakes',
+                    name: 'Snakes',
+                    component: () => import('../views/snakes/SnakeIndex.vue'),
+                    meta: {title: '蛇隻基本資料'}
+                },
+                {
+                    path: 'snakes/detail/:code',
+                    name: 'SnakeDetail',
+                    component: () => import('../views/snakes/SnakeDetail.vue'),
+                    meta: {title: '蛇隻詳細資料'}
+                },
+                {
+                    path: 'snakes/edit/:code',
+                    name: 'SnakeEdit',
+                    component: () => import('../views/snakes/SnakeDetailEdit.vue'),
+                    meta: {title: '編輯蛇隻資料'}
+                },
+                {
+                    path: 'feeding',
+                    name: 'Feeding',
+                    component: () => import('../views/feeding/FeedIndex.vue'),
+                    meta: {title: '餵食狀況'}
+                },
+                {
+                    path: 'feeding-records',
+                    name: 'FeedingRecords',
+                    component: () => import('../views/feeding/FeedRecords.vue'),
+                    meta: {title: '餵食紀錄'}
+                },
+                {
+                    path: 'finance',
+                    name: 'Finance',
+                    component: () => import('../views/finance/FinanceIndex.vue'),
+                    meta: {title: '單蛇損益表'}
+                },
+                {
+                    path: 'finance-summary',
+                    name: 'FinanceSummary',
+                    component: () => import('../views/finance/FinanceSummary.vue'),
+                    meta: {title: '月度財務總表'}
+                },
+                {
+                    path: 'finance-yearly',
+                    name: 'FinanceYearly',
+                    component: () => import('../views/finance/FinanceYearly.vue'),
+                    meta: {title: '年度財務總表'}
+                },
+                {
+                    path: 'breeding',
+                    name: 'Breeding',
+                    component: () => import('../views/breeding/BreedingIndex.vue'),
+                    meta: {title: '交配紀錄'}
+                },
+                {
+                    path: 'customers',
+                    name: 'Customers',
+                    component: () => import('../views/customers/CustomersIndex.vue'),
+                    meta: {title: '客戶資料'}
+                },
+                {
+                    path: 'customers/:id',
+                    name: 'CustomerDetail',
+                    component: () => import('../views/customers/CustomerDetail.vue'),
+                    meta: {title: '客戶詳細資料'}
+                },
+                {
+                    path: 'orders',
+                    name: 'Orders',
+                    component: () => import('../views/orders/OrdersIndex.vue'),
+                    meta: {title: '訂單管理'}
+                },
+                {
+                    path: 'orders/:id',
+                    name: 'OrderDetail',
+                    component: () => import('../views/orders/OrderDetail.vue'),
+                    meta: {title: '訂單詳情'}
+                }
+
+            ]
         }
-      ]
-    }
-  ]
+    ]
 })
 
 // Navigation guard：未登入一律導向 /login
 router.beforeEach((to) => {
-  const token = localStorage.getItem('token')
-  if (!to.meta.public && !token) {
-    return { path: '/login', query: { redirect: to.fullPath } }
-  }
+    const token = localStorage.getItem('token')
+    if (!to.meta.public && !token) {
+        return {path: '/login', query: {redirect: to.fullPath}}
+    }
 })
 
 export default router
