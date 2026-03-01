@@ -106,7 +106,7 @@ class BreedingRecordServiceTest {
 
         assertThatThrownBy(() -> breedingRecordService.update(99L, new BreedingRecordDTO()))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("交配紀錄不存在或已刪除");
+                .hasMessageContaining("找不到交配紀錄");
     }
 
     @Test
@@ -137,7 +137,7 @@ class BreedingRecordServiceTest {
 
         assertThatThrownBy(() -> breedingRecordService.delete(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("交配紀錄不存在或已刪除");
+                .hasMessageContaining("找不到交配紀錄");
     }
 
     @Test

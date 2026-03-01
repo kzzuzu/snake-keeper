@@ -36,7 +36,7 @@ class FeedingRecordServiceTest {
         List<FeedingRecordDTO> result = feedingRecordService.getRecentFeedingRecordsBySnakeId(1L, 5);
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).getResult()).isEqualTo("吃");
+        assertThat(result.get(0).getResult()).isEqualTo("接受");
     }
 
     @Test
@@ -52,7 +52,7 @@ class FeedingRecordServiceTest {
         List<FeedingRecordDTO> result = feedingRecordService.getAllFeedingRecordsBySnakeId(1L);
 
         assertThat(result).hasSize(2);
-        assertThat(result.get(0).getResult()).isEqualTo("拒吃");
+        assertThat(result.get(0).getResult()).isEqualTo("拒食");
         assertThat(result.get(1).getResult()).isEqualTo("脫皮跳過");
     }
 

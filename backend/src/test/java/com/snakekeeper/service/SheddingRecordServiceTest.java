@@ -86,7 +86,7 @@ class SheddingRecordServiceTest {
 
         assertThatThrownBy(() -> sheddingRecordService.update(999L, new SheddingRecordDTO()))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessage("記錄不存在或已刪除");
+                .hasMessageContaining("找不到蛻皮記錄");
     }
 
     @Test
@@ -102,6 +102,6 @@ class SheddingRecordServiceTest {
 
         assertThatThrownBy(() -> sheddingRecordService.delete(999L))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessage("記錄不存在或已刪除");
+                .hasMessageContaining("找不到蛻皮記錄");
     }
 }
