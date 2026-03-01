@@ -1,0 +1,519 @@
+<template>
+  <div class="orders-page">
+    <el-card>
+      <!-- 操作列 -->
+      <div class="toolbar">
+        <el-button type="primary" @click="handleAdd">
+          <el-icon><Plus /></el-icon>
+          新增訂單
+        </el-button>
+        <el-select
+          v-model="filterStatus"
+          placeholder="篩選訂單狀態"
+          clearable
+          class="filter-select"
+        >
+          <el-option label="待確認" value="PENDING" />
+          <el-option label="已確認" value="CONFIRMED" />
+          <el-option label="已出貨" value="SHIPPED" />
+          <el-option label="已完成" value="COMPLETED" />
+          <el-option label="已取消" value="CANCELLED" />
+        </el-select>
+      </div>
+
+      <!-- 表格 -->
+      <div class="table-container">
+        <el-table
+          :data="filteredTableData"
+          stripe
+          class="order-table"
+          v-loading="loading"
+        >
+          <el-table-column type="index" label="序號" width="70" :index="indexMethod" />
+          <el-table-column prop="id" label="訂單編號" width="100">
+            <template #default="{ row }">
+              <el-link type="primary" @click="router.push(`/orders/${row.id}`)">{{ row.id }}</el-link>
+            </template>
+          </el-table-column>
+          <el-table-column prop="orderDate" label="訂單日期" width="120" />
+          <el-table-column prop="customerId" label="客戶編號" width="100" align="center" />
+          <el-table-column prop="customerName" label="客戶" width="130">
+            <template #default="{ row }">
+              <el-link type="primary" @click="router.push(`/customers/${row.customerId}`)">{{ row.customerName }}</el-link>
+            </template>
+          </el-table-column>
+          <el-table-column label="配送方式" width="120">
+            <template #default="{ row }">
+              {{ row.deliveryMethodLabel || row.deliveryMethod }}
+            </template>
+          </el-table-column>
+          <el-table-column label="付款方式" width="110">
+            <template #default="{ row }">
+              {{ row.paymentMethodLabel || row.paymentMethod || '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="訂單狀態" width="100">
+            <template #default="{ row }">
+              <el-tag :type="orderStatusType(row.orderStatus)" size="small">
+                {{ orderStatusLabel(row.orderStatus) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="付款狀態" width="110">
+            <template #default="{ row }">
+              <el-tag :type="paymentStatusType(row.paymentStatus)" size="small">
+                {{ paymentStatusLabel(row.paymentStatus) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="原價合計" width="110" align="right">
+            <template #default="{ row }">
+              {{ row.subtotal != null ? `$${row.subtotal}` : '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="整筆折扣" width="110" align="right">
+            <template #default="{ row }">
+              {{ row.discountAmount && Number(row.discountAmount) > 0 ? `$${row.discountAmount}` : '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="總金額" width="110" align="right">
+            <template #default="{ row }">
+              {{ row.totalAmount != null ? `$${row.totalAmount}` : '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="訂金金額" width="110" align="right">
+            <template #default="{ row }">
+              {{ row.depositAmount ? `$${row.depositAmount}` : '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="訂金付款日期" width="120">
+            <template #default="{ row }">
+              {{ row.depositPaidDate || '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="150" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="handleEditOrder(row)">編輯</el-button>
+              <el-button size="small" type="danger" @click="handleDelete(row)">刪除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+
+      <!-- 分頁 -->
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :total="filteredTotal"
+        :page-sizes="[10, 20, 50]"
+        layout="total, sizes, prev, pager, next, jumper"
+        class="pagination"
+      />
+    </el-card>
+
+    <!-- 編輯訂單對話框 -->
+    <el-dialog v-model="editDialogVisible" title="編輯訂單" width="600px" top="5vh">
+      <el-form ref="editFormRef" :model="editFormData" label-width="110px">
+        <el-form-item label="客戶" prop="customerId">
+          <el-select
+            v-model="editFormData.customerId"
+            placeholder="請選擇客戶"
+            style="width: 100%"
+            filterable
+          >
+            <el-option
+              v-for="c in customers"
+              :key="c.id"
+              :label="c.name"
+              :value="c.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="訂單日期">
+          <el-date-picker
+            v-model="editFormData.orderDate"
+            type="date"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="配送方式">
+          <el-select v-model="editFormData.deliveryMethod" style="width: 100%">
+            <el-option label="宅配(黑貓)" value="KURONEKO" />
+            <el-option label="宅配(空軍)" value="AIR" />
+            <el-option label="自取" value="PICKUP" />
+            <el-option label="親送" value="PERSONAL" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="付款方式">
+          <el-select v-model="editFormData.paymentMethod" style="width: 100%">
+            <el-option label="銀行轉帳" value="BANK_TRANSFER" />
+            <el-option label="現金" value="CASH" />
+            <el-option label="信用卡" value="CREDIT_CARD" />
+            <el-option label="行動支付" value="MOBILE_PAYMENT" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="訂單狀態">
+          <el-select v-model="editFormData.orderStatus" style="width: 100%">
+            <el-option label="待確認" value="PENDING" />
+            <el-option label="已確認" value="CONFIRMED" />
+            <el-option v-if="editFormData.deliveryMethod !== 'PERSONAL' && editFormData.deliveryMethod !== 'PICKUP'" label="已出貨" value="SHIPPED" />
+            <el-option label="已完成" value="COMPLETED" />
+            <el-option label="已取消" value="CANCELLED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="付款狀態">
+          <el-select v-model="editFormData.paymentStatus" style="width: 100%">
+            <el-option label="未付款" value="UNPAID" />
+            <el-option label="訂金已付" value="DEPOSIT_PAID" />
+            <el-option label="全額已付" value="FULLY_PAID" />
+            <el-option label="已退款" value="REFUNDED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="原價合計">
+          <el-input-number v-model="editFormData.subtotal" :min="0" :precision="0" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="整筆折扣">
+          <el-input-number v-model="editFormData.discountAmount" :min="0" :precision="0" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="總金額">
+          <el-input-number v-model="editFormData.totalAmount" :min="0" :precision="0" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="訂金金額">
+          <el-input-number v-model="editFormData.depositAmount" :min="0" :precision="0" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="訂金付款日期">
+          <el-date-picker
+            v-model="editFormData.depositPaidDate"
+            type="date"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            style="width: 100%"
+            clearable
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSaveEdit">儲存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 新增訂單對話框 -->
+    <el-dialog v-model="dialogVisible" title="新增訂單" width="600px" top="5vh">
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px">
+        <el-form-item label="客戶" prop="customerId">
+          <el-select
+            v-model="formData.customerId"
+            placeholder="請選擇客戶"
+            style="width: 100%"
+            filterable
+          >
+            <el-option
+              v-for="c in customers"
+              :key="c.id"
+              :label="c.name"
+              :value="c.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="訂單日期" prop="orderDate">
+          <el-date-picker
+            v-model="formData.orderDate"
+            type="date"
+            placeholder="選擇日期"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="配送方式" prop="deliveryMethod">
+          <el-select v-model="formData.deliveryMethod" placeholder="請選擇" style="width: 100%">
+            <el-option label="宅配(黑貓)" value="KURONEKO" />
+            <el-option label="宅配(空軍)" value="AIR" />
+            <el-option label="自取" value="PICKUP" />
+            <el-option label="親送" value="PERSONAL" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="付款方式" prop="paymentMethod">
+          <el-select v-model="formData.paymentMethod" placeholder="請選擇" style="width: 100%">
+            <el-option label="銀行轉帳" value="BANK_TRANSFER" />
+            <el-option label="現金" value="CASH" />
+            <el-option label="信用卡" value="CREDIT_CARD" />
+            <el-option label="行動支付" value="MOBILE_PAYMENT" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="備註">
+          <el-input v-model="formData.notes" type="textarea" :rows="3" placeholder="選填" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSave">建立訂單</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
+import { orderApi, type OrderData } from '@/api/orderApi'
+import { customerApi, type CustomerData } from '@/api/customerApi'
+
+const router = useRouter()
+const formRef = ref<FormInstance>()
+const editFormRef = ref<FormInstance>()
+const editDialogVisible = ref(false)
+const editFormData = ref<OrderData>({} as OrderData)
+
+const formRules: FormRules = {
+  customerId:     [{ required: true, message: '請選擇客戶', trigger: 'change' }],
+  orderDate:      [{ required: true, message: '請選擇訂單日期', trigger: 'change' }],
+  deliveryMethod:  [{ required: true, message: '請選擇配送方式', trigger: 'change' }],
+  paymentMethod:   [{ required: true, message: '請選擇付款方式', trigger: 'change' }]
+}
+
+const tableData = ref<OrderData[]>([])
+const customers = ref<CustomerData[]>([])
+const loading = ref(false)
+const filterStatus = ref('')
+const currentPage = ref(1)
+const pageSize = ref(10)
+
+const loadOrders = async () => {
+  loading.value = true
+  try {
+    const res = await orderApi.getAllOrders()
+    if (res.code === 200) {
+      tableData.value = res.data
+    } else {
+      ElMessage.error(res.message || '載入失敗')
+    }
+  } catch (error: any) {
+    console.error('載入訂單資料失敗:', error)
+    ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadCustomers = async () => {
+  try {
+    const res = await customerApi.getAllCustomers()
+    if (res.code === 200) {
+      customers.value = res.data
+    }
+  } catch (error) {
+    console.error('載入客戶資料失敗:', error)
+  }
+}
+
+onMounted(() => {
+  loadOrders()
+  loadCustomers()
+})
+
+// 篩選
+const filteredData = computed(() => {
+  if (!filterStatus.value) return tableData.value
+  return tableData.value.filter(item => item.orderStatus === filterStatus.value)
+})
+
+const filteredTotal = computed(() => filteredData.value.length)
+
+const filteredTableData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filteredData.value.slice(start, start + pageSize.value)
+})
+
+const indexMethod = (index: number) => {
+  return (currentPage.value - 1) * pageSize.value + index + 1
+}
+
+// Label / Tag helpers
+
+const orderStatusLabel = (v: string) => {
+  const map: Record<string, string> = {
+    PENDING: '待確認', CONFIRMED: '已確認', SHIPPED: '已出貨',
+    COMPLETED: '已完成', CANCELLED: '已取消'
+  }
+  return map[v] || v || '-'
+}
+
+const orderStatusType = (v: string): any => {
+  const map: Record<string, string> = {
+    PENDING: 'warning', CONFIRMED: 'primary', SHIPPED: 'info',
+    COMPLETED: 'success', CANCELLED: 'danger'
+  }
+  return map[v] || ''
+}
+
+const paymentStatusLabel = (v: string) => {
+  const map: Record<string, string> = {
+    UNPAID: '未付款', DEPOSIT_PAID: '訂金已付',
+    FULLY_PAID: '全額已付', REFUNDED: '已退款'
+  }
+  return map[v] || v || '-'
+}
+
+
+const paymentStatusType = (v: string): any => {
+  const map: Record<string, string> = {
+    UNPAID: 'danger', DEPOSIT_PAID: 'warning',
+    FULLY_PAID: 'success', REFUNDED: 'info'
+  }
+  return map[v] || ''
+}
+
+// 對話框
+const dialogVisible = ref(false)
+
+const defaultForm = (): OrderData => ({
+  customerId: 0,
+  orderDate: new Date().toISOString().slice(0, 10),
+  deliveryMethod: '',
+  paymentMethod: '',
+  notes: ''
+})
+
+const formData = ref<OrderData>(defaultForm())
+
+const handleAdd = () => {
+  formData.value = defaultForm()
+  dialogVisible.value = true
+  setTimeout(() => formRef.value?.clearValidate(), 0)
+}
+
+const handleEditOrder = (row: OrderData) => {
+  editFormData.value = { ...row }
+  editDialogVisible.value = true
+}
+
+watch(() => editFormData.value.deliveryMethod, (method) => {
+  if ((method === 'PERSONAL' || method === 'PICKUP') && editFormData.value.orderStatus === 'SHIPPED') {
+    editFormData.value.orderStatus = 'CONFIRMED'
+  }
+})
+
+const handleSaveEdit = async () => {
+  loading.value = true
+  try {
+    const res = await orderApi.updateOrder(editFormData.value.id!, editFormData.value)
+    if (res.code === 200) {
+      ElMessage.success('更新成功')
+      editDialogVisible.value = false
+      await loadOrders()
+    } else {
+      ElMessage.error(res.message || '更新失敗')
+    }
+  } catch (error: any) {
+    console.error('更新訂單失敗:', error)
+    ElMessage.error(error.response?.data?.message || '更新失敗')
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleDelete = async (row: OrderData) => {
+  try {
+    await ElMessageBox.confirm('確定要刪除這筆訂單嗎？', '警告', { type: 'warning' })
+    loading.value = true
+    const res = await orderApi.deleteOrder(row.id!)
+    if (res.code === 200) {
+      ElMessage.success('刪除成功')
+      await loadOrders()
+    } else {
+      ElMessage.error(res.message || '刪除失敗')
+    }
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('刪除失敗:', error)
+      ElMessage.error('刪除失敗')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleSave = async () => {
+  if (!formRef.value) return
+  try {
+    await formRef.value.validate()
+  } catch {
+    ElMessage.warning('請填寫必填欄位')
+    return
+  }
+  loading.value = true
+  try {
+    const res = await orderApi.createOrder(formData.value)
+    if (res.code === 200) {
+      ElMessage.success('訂單建立成功')
+      dialogVisible.value = false
+      await loadOrders()
+    } else {
+      ElMessage.error(res.message || '建立失敗')
+    }
+  } catch (error: any) {
+    console.error('建立訂單失敗:', error)
+    ElMessage.error(error.response?.data?.message || '建立失敗')
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<style scoped>
+.orders-page {
+  padding: 20px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-select {
+  width: 200px;
+}
+
+.table-container {
+  margin-top: 20px;
+  width: 100%;
+}
+
+.order-table {
+  width: 100%;
+}
+
+.pagination {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media screen and (max-width: 768px) {
+  .orders-page {
+    padding: 10px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-select {
+    width: 100%;
+  }
+
+  .pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+</style>
