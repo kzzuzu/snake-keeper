@@ -1,6 +1,6 @@
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS snakekeeper_dev
     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
 USE snakekeeper_dev;
 
 SET FOREIGN_KEY_CHECKS = 0;
@@ -340,6 +340,19 @@ INSERT INTO studios (name) VALUES
 INSERT INTO users (username, email, password, display_name, role, is_active, studio_id) VALUES
     ('admin', 'admin@snakekeeper.com', '$2a$10$RFeySCIAmP43otcxTx6bBuYRR0XpE88c795eL67aIFAcwdqzyHxLK', '系統管理員', 'ADMIN', 1, 1);
 
+-- 飼料品項
+INSERT INTO feeder_products (name, package_qty, package_price, unit_price) VALUES
+                                                                               ('日齡',     50, 500.00,  10.00),
+                                                                               ('無毛',     50, 750.00,  15.00),
+                                                                               ('微毛',     25, 500.00,  20.00),
+                                                                               ('跳跳',     20, 500.00,  25.00),
+                                                                               ('亞成',     15, 525.00,  35.00),
+                                                                               ('成體',     10, 500.00,  50.00),
+                                                                               ('淘汰',     10, 300.00,  30.00),
+                                                                               ('大白50UP', 10, 550.00,  55.00),
+                                                                               ('大白70UP', 10, 650.00,  65.00),
+                                                                               ('大白100UP',10, 800.00,  80.00);
+
 -- 餵食規則
 INSERT INTO feeding_rules (species_id, stage, gender, feeding_interval_days, feeder_product_id) VALUES
                                                                                  (1, 'JUVENILE',  'BOTH', 5,  1),
@@ -353,19 +366,6 @@ INSERT INTO feeding_rules (species_id, stage, gender, feeding_interval_days, fee
                                                                                  (2, 'BREEDER',   'F',    12, 9),
                                                                                  (2, 'BREEDER',   'M',    12, 8),
                                                                                  (3, 'ADULT',     'BOTH', 12, 5);
-
--- 飼料品項
-INSERT INTO feeder_products (name, package_qty, package_price, unit_price) VALUES
-                                                                               ('日齡',     50, 500.00,  10.00),
-                                                                               ('無毛',     50, 750.00,  15.00),
-                                                                               ('微毛',     25, 500.00,  20.00),
-                                                                               ('跳跳',     20, 500.00,  25.00),
-                                                                               ('亞成',     15, 525.00,  35.00),
-                                                                               ('成體',     10, 500.00,  50.00),
-                                                                               ('淘汰',     10, 300.00,  30.00),
-                                                                               ('大白50UP', 10, 550.00,  55.00),
-                                                                               ('大白70UP', 10, 650.00,  65.00),
-                                                                               ('大白100UP',10, 800.00,  80.00);
 
 -- 蛇隻基本資料
 INSERT INTO snakes (code, species_id, morph_en, morph_zh, gender, birth_year, birth_date, growth_stage, source, arrival_date, status, acquisition_cost, intended_use, notes, studio_id, last_fed_date, next_feed_date, last_supply_date) VALUES
