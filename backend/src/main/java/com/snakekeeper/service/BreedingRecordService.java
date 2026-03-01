@@ -1,0 +1,94 @@
+package com.snakekeeper.service;
+
+import com.snakekeeper.dto.BreedingRecordDTO;
+import com.snakekeeper.entity.BreedingRecord;
+import com.snakekeeper.exception.ResourceNotFoundException;
+import com.snakekeeper.repository.BreedingRecordJdbcRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BreedingRecordService {
+
+    private final BreedingRecordJdbcRepository breedingRecordRepository;
+
+    @Transactional(readOnly = true)
+    public List<BreedingRecordDTO> getAll() {
+        return breedingRecordRepository.findAll()
+                .stream().map(this::toDTO).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreedingRecordDTO> getByFemaleSnakeId(Long femaleSnakeId) {
+        return breedingRecordRepository.findByFemaleSnakeId(femaleSnakeId)
+                .stream().map(this::toDTO).collect(Collectors.toList());
+    }
+
+    @Transactional
+    public BreedingRecordDTO create(BreedingRecordDTO dto) {
+        BreedingRecord record = toEntity(dto);
+        Long newId = breedingRecordRepository.save(record);
+        return breedingRecordRepository.findById(newId)
+                .map(this::toDTO)
+                .orElseThrow(() -> new ResourceNotFoundException("交配紀錄新增後查無資料，ID: " + newId));
+    }
+
+    @Transactional
+    public BreedingRecordDTO update(Long id, BreedingRecordDTO dto) {
+        BreedingRecord record = toEntity(dto);
+        record.setId(id);
+        int affected = breedingRecordRepository.update(record);
+        if (affected == 0) throw new ResourceNotFoundException("找不到交配紀錄，ID: " + id);
+        return breedingRecordRepository.findById(id)
+                .map(this::toDTO)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到交配紀錄，ID: " + id));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        int affected = breedingRecordRepository.softDelete(id);
+        if (affected == 0) throw new ResourceNotFoundException("找不到交配紀錄，ID: " + id);
+    }
+
+    private BreedingRecord toEntity(BreedingRecordDTO dto) {
+        BreedingRecord r = new BreedingRecord();
+        r.setMaleSnakeId(dto.getMaleSnakeId());
+        r.setFemaleSnakeId(dto.getFemaleSnakeId());
+        r.setBreedingStartDate(dto.getBreedingStartDate());
+        r.setBreedingEndDate(dto.getBreedingEndDate());
+        r.setBatchCode(dto.getBatchCode());
+        r.setEggLayingDate(dto.getEggLayingDate());
+        r.setHatchingDate(dto.getHatchingDate());
+        r.setEggCount(dto.getEggCount());
+        r.setSurvivalCount(dto.getSurvivalCount());
+        r.setNotes(dto.getNotes());
+        return r;
+    }
+
+    private BreedingRecordDTO toDTO(BreedingRecord r) {
+        BreedingRecordDTO dto = new BreedingRecordDTO();
+        dto.setId(r.getId());
+        dto.setMaleSnakeId(r.getMaleSnakeId());
+        dto.setFemaleSnakeId(r.getFemaleSnakeId());
+        dto.setBreedingStartDate(r.getBreedingStartDate());
+        dto.setBreedingEndDate(r.getBreedingEndDate());
+        dto.setBatchCode(r.getBatchCode());
+        dto.setEggLayingDate(r.getEggLayingDate());
+        dto.setHatchingDate(r.getHatchingDate());
+        dto.setEggCount(r.getEggCount());
+        dto.setSurvivalCount(r.getSurvivalCount());
+        dto.setNotes(r.getNotes());
+        dto.setMaleSnakeCode(r.getMaleSnakeCode());
+        dto.setFemaleSnakeCode(r.getFemaleSnakeCode());
+
+        return dto;
+    }
+
+}
