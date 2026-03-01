@@ -37,6 +37,46 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 處理資源不存在 (404)
+     */
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ApiResponse<Void> handleResourceNotFound(ResourceNotFoundException ex) {
+        log.warn("資源不存在: {}", ex.getMessage());
+        return ApiResponse.error(404, ex.getMessage());
+    }
+
+    /**
+     * 處理資源重複 (409)
+     */
+    @ExceptionHandler(DuplicateResourceException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiResponse<Void> handleDuplicateResource(DuplicateResourceException ex) {
+        log.warn("資源重複: {}", ex.getMessage());
+        return ApiResponse.error(409, ex.getMessage());
+    }
+
+    /**
+     * 處理業務規則違反 (400)
+     */
+    @ExceptionHandler(BusinessException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiResponse<Void> handleBusinessException(BusinessException ex) {
+        log.warn("業務規則錯誤: {}", ex.getMessage());
+        return ApiResponse.error(400, ex.getMessage());
+    }
+
+    /**
+     * 處理認證失敗 (401)
+     */
+    @ExceptionHandler(AuthException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ApiResponse<Void> handleAuthException(AuthException ex) {
+        log.warn("認證失敗: {}", ex.getMessage());
+        return ApiResponse.error(401, ex.getMessage());
+    }
+
+    /**
      * 處理一般 RuntimeException
      */
     @ExceptionHandler(RuntimeException.class)
