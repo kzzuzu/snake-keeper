@@ -759,7 +759,7 @@ const handleAddBreeding = async () => {
   breedingForm.value = {
     id: 0,
     maleSnakeCode: '',
-    breedingStartDate: new Date().toISOString().split('T')[0],
+    breedingStartDate: new Date().toISOString().split('T')[0] ?? null,
     breedingEndDate: null,
     eggLayingDate: null,
     hatchingDate: null,
