@@ -2,6 +2,7 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.HealthRecordDTO;
 import com.snakekeeper.entity.HealthRecord;
+import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.HealthRecordJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +31,9 @@ public class HealthRecordService {
         HealthRecord record = new HealthRecord();
         BeanUtils.copyProperties(dto, record);
         Long newId = healthRecordRepository.save(record);
-        return healthRecordRepository.findById(newId).map(this::toDTO).orElseThrow();
+        return healthRecordRepository.findById(newId)
+                .map(this::toDTO)
+                .orElseThrow(() -> new ResourceNotFoundException("健康記錄新增後查無資料，ID: " + newId));
     }
 
     @Transactional
@@ -39,14 +42,16 @@ public class HealthRecordService {
         BeanUtils.copyProperties(dto, record);
         record.setId(id);
         int affected = healthRecordRepository.update(record);
-        if (affected == 0) throw new RuntimeException("記錄不存在或已刪除");
-        return healthRecordRepository.findById(id).map(this::toDTO).orElseThrow();
+        if (affected == 0) throw new ResourceNotFoundException("找不到健康記錄，ID: " + id);
+        return healthRecordRepository.findById(id)
+                .map(this::toDTO)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到健康記錄，ID: " + id));
     }
 
     @Transactional
     public void delete(Long id) {
         int affected = healthRecordRepository.softDelete(id);
-        if (affected == 0) throw new RuntimeException("記錄不存在或已刪除");
+        if (affected == 0) throw new ResourceNotFoundException("找不到健康記錄，ID: " + id);
     }
 
     private HealthRecordDTO toDTO(HealthRecord record) {
