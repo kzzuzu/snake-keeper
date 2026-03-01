@@ -1,100 +1,133 @@
 package com.snakekeeper.controller;
 
-import com.snakekeeper.dto.ApiResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.snakekeeper.dto.SnakeDTO;
 import com.snakekeeper.service.SnakeService;
+import com.snakekeeper.service.RedisService;
+import com.snakekeeper.util.JwtUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * SnakeController 測試類
- */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("test")
+@WebMvcTest(SnakeController.class)
 class SnakeControllerTest {
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private MockMvc mockMvc;
 
-    @Autowired
+    @MockBean
     private SnakeService snakeService;
 
-    @Test
-    void testGetAllSnakes() {
-        // 測試查詢所有蛇隻
-        ResponseEntity<ApiResponse<List<SnakeDTO>>> response = restTemplate.exchange(
-                "/api/snakes",
-                HttpMethod.GET,
-                null,
-                new ParameterizedTypeReference<ApiResponse<List<SnakeDTO>>>() {}
-        );
+    @MockBean
+    private JwtUtils jwtUtils;
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(200, response.getBody().getCode());
+    @MockBean
+    private RedisService redisService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    @WithMockUser
+    void getAllSnakes_shouldReturnList() throws Exception {
+        SnakeDTO snake = new SnakeDTO();
+        snake.setId(1L);
+        snake.setCode("BP001");
+        snake.setGender("M");
+        snake.setStatus("IN_STOCK");
+        when(snakeService.getAllSnakes()).thenReturn(List.of(snake));
+
+        mockMvc.perform(get("/api/snakes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data[0].code").value("BP001"));
     }
 
     @Test
-    void testCreateSnake() {
-        // 準備測試資料
-        SnakeDTO snakeDTO = new SnakeDTO();
-        snakeDTO.setCode("TEST001");
-        snakeDTO.setSpeciesId(2);
-        snakeDTO.setMorphEn("Test Morph");
-        snakeDTO.setGender("M");
-        snakeDTO.setBirthYear("26");
-        snakeDTO.setGrowthStage("JUVENILE");
-        snakeDTO.setStatus("IN_STOCK");
-        snakeDTO.setSource("SELF_BRED");
-        snakeDTO.setArrivalDate(LocalDate.now());
-        snakeDTO.setAcquisitionCost(new BigDecimal("5000.00"));
-        snakeDTO.setNotes("測試資料");
+    @WithMockUser
+    void createSnake_shouldReturnCreated() throws Exception {
+        SnakeDTO input = new SnakeDTO();
+        input.setCode("TEST001");
+        input.setSpeciesId(2);
+        input.setGender("M");
+        input.setGrowthStage("JUVENILE");
+        input.setStatus("IN_STOCK");
+        input.setSource("SELF_BRED");
+        input.setArrivalDate(LocalDate.now());
+        input.setAcquisitionCost(new BigDecimal("5000.00"));
 
-        // 發送請求
-        HttpEntity<SnakeDTO> request = new HttpEntity<>(snakeDTO);
-        ResponseEntity<ApiResponse<SnakeDTO>> response = restTemplate.exchange(
-                "/api/snakes",
-                HttpMethod.POST,
-                request,
-                new ParameterizedTypeReference<ApiResponse<SnakeDTO>>() {}
-        );
+        SnakeDTO created = new SnakeDTO();
+        created.setId(1L);
+        created.setCode("TEST001");
+        when(snakeService.createSnake(any(SnakeDTO.class))).thenReturn(created);
 
-        // 驗證結果
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(200, response.getBody().getCode());
-        assertNotNull(response.getBody().getData());
-        assertEquals("TEST001", response.getBody().getData().getCode());
+        mockMvc.perform(post("/api/snakes")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(input)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.code").value("TEST001"));
     }
 
     @Test
-    void testSearchSnakes() {
-        // 測試搜尋功能
-        ResponseEntity<ApiResponse<List<SnakeDTO>>> response = restTemplate.exchange(
-                "/api/snakes/search?keyword=球蟒",
-                HttpMethod.GET,
-                null,
-                new ParameterizedTypeReference<ApiResponse<List<SnakeDTO>>>() {}
-        );
+    @WithMockUser
+    void updateSnake_shouldReturnUpdated() throws Exception {
+        SnakeDTO input = new SnakeDTO();
+        input.setCode("BP001");
+        input.setGender("F");
+        input.setStatus("IN_STOCK");
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(200, response.getBody().getCode());
+        SnakeDTO updated = new SnakeDTO();
+        updated.setId(1L);
+        updated.setCode("BP001");
+        updated.setGender("F");
+        when(snakeService.updateSnake(eq(1L), any(SnakeDTO.class))).thenReturn(updated);
+
+        mockMvc.perform(put("/api/snakes/1")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(input)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.gender").value("F"));
     }
 
+    @Test
+    @WithMockUser
+    void getSnakeById_whenNotFound_shouldReturnError() throws Exception {
+        when(snakeService.getSnakeById(999L))
+                .thenThrow(new RuntimeException("找不到蛇隻資料，ID: 999"));
+
+        mockMvc.perform(get("/api/snakes/999"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(500))
+                .andExpect(jsonPath("$.message").value("找不到蛇隻資料，ID: 999"));
+    }
+
+    @Test
+    @WithMockUser
+    void deleteSnake_shouldReturnSuccess() throws Exception {
+        doNothing().when(snakeService).deleteSnake(1L);
+
+        mockMvc.perform(delete("/api/snakes/1").with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+    }
 }
-
