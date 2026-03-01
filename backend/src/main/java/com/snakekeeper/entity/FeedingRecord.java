@@ -15,12 +15,18 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class FeedingRecord {
 
-    private Long id;
+    private Long id;                    // feeding_records.id
+    private Long feedingRecordItemId;   // feeding_record_items.id（用於編輯單一飼料項目）
+    private Integer feederProductId;    // feeding_record_items.feeder_product_id
     private Long snakeId;
     private String snakeCode;
+    private String gender;
+    private String species;
+    private String morph;
+    private String growthStage;
     private LocalDate fedDate;
-    private String foodType;      // 從 JOIN 取得的食物類型（可能多個）
-    private Integer quantity;     // 從 JOIN 取得的總數量
+    private String foodType;      // 從 JOIN 取得的食物類型
+    private Integer quantity;     // 從 JOIN 取得的數量
     private Double cost;
     private String result;
     private String notes;
