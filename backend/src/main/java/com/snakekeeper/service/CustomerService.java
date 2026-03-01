@@ -1,0 +1,156 @@
+package com.snakekeeper.service;
+
+import com.snakekeeper.dto.CustomerDTO;
+import com.snakekeeper.entity.Customer;
+import com.snakekeeper.exception.DuplicateResourceException;
+import com.snakekeeper.exception.ResourceNotFoundException;
+import com.snakekeeper.repository.CustomerJdbcRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * 客戶管理服務
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class CustomerService {
+
+    private final CustomerJdbcRepository customerRepository;
+
+    /**
+     * 查詢所有客戶
+     */
+    @Transactional(readOnly = true)
+    public List<CustomerDTO> getAllCustomers() {
+        log.info("查詢所有客戶");
+        return customerRepository.findAll()
+                .stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 根據 ID 查詢客戶
+     */
+    @Transactional(readOnly = true)
+    public CustomerDTO getCustomerById(Long id) {
+        log.info("查詢客戶 ID={}", id);
+        Customer customer = customerRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到客戶資料，ID: " + id));
+        return toDTO(customer);
+    }
+
+    /**
+     * 新增客戶
+     */
+    @Transactional
+    public CustomerDTO createCustomer(CustomerDTO dto) {
+        log.info("新增客戶: {}", dto.getName());
+        if (customerRepository.existsByPhone(dto.getPhone())) {
+            throw new DuplicateResourceException("手機號碼已存在: " + dto.getPhone());
+        }
+        Customer customer = toEntity(dto);
+        Customer saved = customerRepository.save(customer);
+        return customerRepository.findById(saved.getId())
+                .map(this::toDTO)
+                .orElse(toDTO(saved));
+    }
+
+    /**
+     * 更新客戶
+     */
+    @Transactional
+    public CustomerDTO updateCustomer(Long id, CustomerDTO dto) {
+        log.info("更新客戶 ID={}", id);
+        customerRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到客戶資料，ID: " + id));
+        if (customerRepository.existsByPhoneExcludeId(dto.getPhone(), id)) {
+            throw new DuplicateResourceException("手機號碼已存在: " + dto.getPhone());
+        }
+        Customer customer = toEntity(dto);
+        customer.setId(id);
+        customerRepository.save(customer);
+        return customerRepository.findById(id)
+                .map(this::toDTO)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到客戶資料，ID: " + id));
+    }
+
+    /**
+     * 刪除客戶（軟刪除）
+     */
+    @Transactional
+    public void deleteCustomer(Long id) {
+        log.info("刪除客戶 ID={}", id);
+        customerRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到客戶資料，ID: " + id));
+        customerRepository.deleteById(id);
+    }
+
+    /**
+     * Entity 轉 DTO
+     */
+    private CustomerDTO toDTO(Customer c) {
+        CustomerDTO dto = new CustomerDTO();
+        dto.setId(c.getId());
+        dto.setName(c.getName());
+        dto.setGender(c.getGender());
+        dto.setGenderLabel(toGenderLabel(c.getGender()));
+        dto.setBirthday(c.getBirthday());
+        dto.setPhone(c.getPhone());
+        dto.setEmail(c.getEmail());
+        dto.setCountry(c.getCountry());
+        dto.setAddress(c.getAddress());
+        dto.setPostalCode(c.getPostalCode());
+        dto.setTaxId(c.getTaxId());
+        dto.setPreferredDeliveryTime(c.getPreferredDeliveryTime());
+        dto.setCustomerType(c.getCustomerType());
+        dto.setCustomerLevel(c.getCustomerLevel());
+        dto.setBlacklisted(c.isBlacklisted());
+        dto.setNotes(c.getNotes());
+        dto.setCreatedAt(c.getCreatedAt());
+        dto.setUpdatedAt(c.getUpdatedAt());
+        return dto;
+    }
+
+    /**
+     * DTO 轉 Entity
+     */
+    private Customer toEntity(CustomerDTO dto) {
+        Customer c = new Customer();
+        c.setName(dto.getName());
+        c.setGender(dto.getGender());
+        c.setBirthday(dto.getBirthday());
+        c.setPhone(dto.getPhone());
+        c.setEmail(dto.getEmail());
+        c.setCountry(dto.getCountry());
+        c.setAddress(dto.getAddress());
+        c.setPostalCode(dto.getPostalCode());
+        c.setTaxId(dto.getTaxId());
+        c.setPreferredDeliveryTime(dto.getPreferredDeliveryTime());
+        c.setCustomerType(dto.getCustomerType());
+        c.setCustomerLevel(dto.getCustomerLevel());
+        c.setBlacklisted(dto.isBlacklisted());
+        c.setNotes(dto.getNotes());
+        return c;
+    }
+
+    /**
+     * 性別代碼轉中文
+     */
+    private String toGenderLabel(String gender) {
+        if (gender == null) return null;
+        return switch (gender) {
+            case "MALE"   -> "男";
+            case "FEMALE" -> "女";
+            case "OTHER"  -> "其他";
+            default       -> gender;
+        };
+    }
+
+}
