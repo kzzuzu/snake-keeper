@@ -1,11 +1,21 @@
 services:
 
   # ----------------------------------------------------------------
-  # MySQL Primary（主庫，處理寫入）
+  # MySQL Primary（寫入專用，主要資料庫）
   # ----------------------------------------------------------------
   mysql-primary:
     image: mysql:8.0
     container_name: snake-keeper-mysql-primary
+    command: >
+      mysqld
+      --server-id=1
+      --log-bin=mysql-bin
+      --binlog-format=ROW
+      --gtid-mode=ON
+      --enforce-gtid-consistency=ON
+      --binlog-expire-logs-seconds=604800
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
     environment:
       MYSQL_ROOT_PASSWORD:  ${DB_ROOT_PASSWORD:-rootpassword}
       MYSQL_DATABASE:       ${DB_NAME:-snakekeeper_dev}
@@ -15,7 +25,6 @@ services:
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicatorpassword}
     volumes:
       - mysql-primary-data:/var/lib/mysql
-      - ./docker/mysql/primary.cnf:/etc/mysql/conf.d/primary.cnf:ro
       - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./docker/mysql/create-replication-user.sh:/docker-entrypoint-initdb.d/02-create-replication-user.sh:ro
     ports:
@@ -31,16 +40,26 @@ services:
       start_period: 30s
 
   # ----------------------------------------------------------------
-  # MySQL Replica（從庫，處理讀取，資料由主從複製自動同步）
+  # MySQL Replica（讀取專用，從主庫同步資料）
   # ----------------------------------------------------------------
   mysql-replica:
     image: mysql:8.0
     container_name: snake-keeper-mysql-replica
+    command: >
+      mysqld
+      --server-id=2
+      --log-bin=mysql-bin
+      --binlog-format=ROW
+      --relay-log=relay-bin
+      --gtid-mode=ON
+      --enforce-gtid-consistency=ON
+      --read-only=ON
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
     volumes:
       - mysql-replica-data:/var/lib/mysql
-      - ./docker/mysql/replica.cnf:/etc/mysql/conf.d/replica.cnf:ro
     ports:
       - "3308:3306"
     depends_on:
@@ -57,7 +76,7 @@ services:
       start_period: 30s
 
   # ----------------------------------------------------------------
-  # 一次性設定容器：完成後自動退出
+  # 一次性容器，負責設定 Replica 連線到 Primary 並開始同步
   # ----------------------------------------------------------------
   mysql-replica-setup:
     image: mysql:8.0
@@ -68,6 +87,9 @@ services:
       MYSQL_ROOT_PASSWORD:  ${DB_ROOT_PASSWORD:-rootpassword}
       REPLICATION_USER:     ${REPLICATION_USER:-replicator}
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicatorpassword}
+      DB_USERNAME:          ${DB_USERNAME:-snakekeeper}
+      DB_PASSWORD:          ${DB_PASSWORD:-snakekeeper}
+      DB_NAME:              ${DB_NAME:-snakekeeper_dev}
     volumes:
       - ./docker/mysql/replica-setup.sh:/replica-setup.sh:ro
     command: bash /replica-setup.sh
@@ -80,6 +102,9 @@ services:
       - snake-keeper-network
     restart: "no"
 
+  # ----------------------------------------------------------------
+  # Redis（JWT Token 快取）
+  # ----------------------------------------------------------------
   redis:
     image: redis:7-alpine
     container_name: snake-keeper-redis
@@ -89,9 +114,14 @@ services:
       - snake-keeper-network
     restart: unless-stopped
 
+  # ----------------------------------------------------------------
+  # Spring Boot 後端（JAR 以 volume 掛載方式部署）
+  # ----------------------------------------------------------------
   backend:
-    image: cody315425/snake-keeper-backend:latest
+    image: eclipse-temurin:21-jre
     container_name: snake-keeper-backend
+    working_dir: /app
+    command: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar snake-keeper.jar
     env_file:
       - backend/.env
     depends_on:
@@ -111,20 +141,16 @@ services:
       - REDIS_HOST=redis
       - LOG_PATH=/app/logs
     volumes:
+      - ./app/snake-keeper.jar:/app/snake-keeper.jar
       - ./logs:/app/logs
     networks:
       - snake-keeper-network
     restart: unless-stopped
 
-  frontend:
-    image: cody315425/snake-keeper-frontend:latest
-    container_name: snake-keeper-frontend
-    depends_on:
-      - backend
-    networks:
-      - snake-keeper-network
-    restart: unless-stopped
-
+  # ----------------------------------------------------------------
+  # Nginx（反向代理 + serve 前端靜態檔）
+  # frontend 容器已移除，改由 nginx 直接掛載 dist/ 提供前端
+  # ----------------------------------------------------------------
   nginx:
     image: nginx:alpine
     container_name: snake-keeper-nginx
@@ -132,8 +158,8 @@ services:
       - "80:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
     depends_on:
-      - frontend
       - backend
     networks:
       - snake-keeper-network
