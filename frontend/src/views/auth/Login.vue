@@ -80,7 +80,7 @@ const handleLogin = async () => {
       const { token, username, role } = res.data
       authStore.setAuth(token, username, role)
       ElMessage.success('登入成功')
-      const redirect = (route.query.redirect as string) || '/'
+      const redirect = (route.query.redirect as string) || '/feeding'
       router.push(redirect)
     } else {
       ElMessage.error(res.message || '登入失敗')

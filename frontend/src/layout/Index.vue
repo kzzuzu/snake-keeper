@@ -12,10 +12,6 @@
         text-color="#fff"
         active-text-color="#ffd04b"
       >
-        <el-menu-item index="/dashboard">
-          <el-icon><Odometer /></el-icon>
-          <span>儀表板</span>
-        </el-menu-item>
 
         <el-sub-menu index="1">
           <template #title>
@@ -30,18 +26,8 @@
             <el-icon><Food /></el-icon>
             <span>餵食管理</span>
           </template>
-          <el-menu-item index="/feeding-today">今日待餵</el-menu-item>
           <el-menu-item index="/feeding">餵食狀況</el-menu-item>
           <el-menu-item index="/feeding-records">餵食紀錄</el-menu-item>
-        </el-sub-menu>
-
-        <el-sub-menu index="3">
-          <template #title>
-            <el-icon><Money /></el-icon>
-            <span>財務管理</span>
-          </template>
-          <el-menu-item index="/finance">損益表</el-menu-item>
-          <el-menu-item index="/finance-summary">財務總表</el-menu-item>
         </el-sub-menu>
 
         <el-menu-item index="/breeding">
@@ -49,9 +35,25 @@
           <span>交配紀錄</span>
         </el-menu-item>
 
+        <el-sub-menu index="3">
+          <template #title>
+            <el-icon><Money /></el-icon>
+            <span>財務管理</span>
+          </template>
+          <el-menu-item index="/finance">單蛇損益表</el-menu-item>
+          <el-menu-item index="/finance-summary">月度財務報表</el-menu-item>
+          <el-menu-item index="/finance-yearly">年度財務報表</el-menu-item>
+        </el-sub-menu>
+
         <el-menu-item index="/customers">
           <el-icon><User /></el-icon>
           <span>客戶資料</span>
+        </el-menu-item>
+
+<!--        訂單管理-->
+        <el-menu-item index="/orders">
+          <el-icon><ShoppingCart /></el-icon>
+          <span>訂單管理</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
