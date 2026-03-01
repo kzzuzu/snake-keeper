@@ -4,7 +4,7 @@ spring:
 
   datasource:
     primary:
-      url: jdbc:mysql://${DB_HOST:mysql-primary}:${DB_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+      url: jdbc:mysql://${DB_HOST:mysql-primary}:${DB_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&characterEncoding=UTF-8&useUnicode=true
       driver-class-name: com.mysql.cj.jdbc.Driver
       username: ${DB_USERNAME:snakekeeper}
       password: ${DB_PASSWORD:snakekeeper}
@@ -15,7 +15,7 @@ spring:
         idle-timeout: 600000
         max-lifetime: 1800000
     replica:
-      url: jdbc:mysql://${DB_REPLICA_HOST:mysql-replica}:${DB_REPLICA_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei
+      url: jdbc:mysql://${DB_REPLICA_HOST:mysql-replica}:${DB_REPLICA_PORT:3306}/${DB_NAME:snakekeeper_dev}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&characterEncoding=UTF-8&useUnicode=true
       driver-class-name: com.mysql.cj.jdbc.Driver
       username: ${DB_USERNAME:snakekeeper}
       password: ${DB_PASSWORD:snakekeeper}
