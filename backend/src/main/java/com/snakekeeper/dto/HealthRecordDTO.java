@@ -25,6 +25,9 @@ public class HealthRecordDTO {
     @Schema(description = "問題類型", example = "RESPIRATORY")
     private String type;
 
+    @Schema(description = "問題類型中文標籤", example = "健康檢查")
+    private String typeLabel;
+
     @Schema(description = "症狀描述", example = "呼吸有雜音")
     private String description;
 

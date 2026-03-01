@@ -26,6 +26,9 @@ public class SnakeDTO {
     @Schema(description = "品種 ID", example = "2")
     private Integer speciesId;
 
+    @Schema(description = "品種代碼", example = "BP")
+    private String speciesCode;
+
     @Schema(description = "品種名稱", example = "Ball Python")
     private String speciesName;
 
@@ -38,6 +41,9 @@ public class SnakeDTO {
     @Schema(description = "性別（M=公 / F=母）", example = "M", allowableValues = {"M", "F"})
     private String gender;
 
+    @Schema(description = "性別中文標籤", example = "公")
+    private String genderLabel;
+
     @Schema(description = "出生日期", example = "2023-05-01")
     private LocalDate birthDate;
 
@@ -48,9 +54,15 @@ public class SnakeDTO {
             allowableValues = {"JUVENILE", "SUB_ADULT", "ADULT", "BREEDER"})
     private String growthStage;
 
+    @Schema(description = "生長階段中文標籤", example = "幼體")
+    private String growthStageLabel;
+
     @Schema(description = "來源", example = "SELF_BRED",
             allowableValues = {"SELF_BRED", "VENDOR", "EXCHANGE"})
     private String source;
+
+    @Schema(description = "來源中文標籤", example = "自繁")
+    private String sourceLabel;
 
     @Schema(description = "入庫日期", example = "2023-06-15")
     private LocalDate arrivalDate;
@@ -61,6 +73,9 @@ public class SnakeDTO {
     @Schema(description = "狀態", example = "IN_STOCK",
             allowableValues = {"IN_STOCK", "DEAD", "SICK", "SOLD"})
     private String status;
+
+    @Schema(description = "狀態中文標籤", example = "在庫")
+    private String statusLabel;
 
     @Schema(description = "購入成本", example = "3000.00")
     private BigDecimal acquisitionCost;
@@ -103,5 +118,15 @@ public class SnakeDTO {
 
     @Schema(description = "獸醫備註（從 health_records 取得最新記錄）", example = "健康狀況良好")
     private String vetNotes;
+
+    @Schema(description = "餵食間隔天數（從 feeding_rules 取得）", example = "7")
+    private Integer feedIntervalDays;
+
+    @Schema(description = "建議飼料產品 ID（從 feeding_rules 取得）", example = "3")
+    private Integer recommendedFeederProductId;
+
+    @Schema(description = "建議飼料產品名稱（從 feeder_products 取得）", example = "小白鼠 M")
+    private String recommendedFeederProductName;
+
 
 }

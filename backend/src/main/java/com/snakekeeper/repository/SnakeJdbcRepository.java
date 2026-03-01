@@ -29,6 +29,7 @@ public class SnakeJdbcRepository {
         snake.setId(rs.getLong("id"));
         snake.setCode(rs.getString("code"));
         snake.setSpeciesId(rs.getInt("species_id"));
+        snake.setSpeciesCode(rs.getString("species_code"));
         snake.setSpeciesName(rs.getString("species_name"));
         snake.setMorphZh(rs.getString("morph_zh"));
         snake.setMorphEn(rs.getString("morph_en"));
@@ -75,6 +76,9 @@ public class SnakeJdbcRepository {
             snake.setLastSupplyDate(rs.getDate("last_supply_date").toLocalDate());
         }
         snake.setVetNotes(rs.getString("vet_notes"));
+        snake.setFeedIntervalDays(rs.getObject("feed_interval_days") != null ? rs.getInt("feed_interval_days") : null);
+        snake.setRecommendedFeederProductId(rs.getObject("recommended_feeder_product_id") != null ? rs.getInt("recommended_feeder_product_id") : null);
+        snake.setRecommendedFeederProductName(rs.getString("recommended_feeder_product_name"));
         if (rs.getTimestamp("created_at") != null) {
             snake.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         }
@@ -88,14 +92,25 @@ public class SnakeJdbcRepository {
     };
 
     private static final String BASE_SELECT =
-        "SELECT s.*, sp.name_zh AS species_name, " +
+        "SELECT s.*, sp.code AS species_code, sp.name_zh AS species_name, " +
         "f.code AS father_code, m.code AS mother_code, st.name AS studio_name, " +
-        "(SELECT vet_notes FROM health_records WHERE snake_id = s.id AND deleted_at IS NULL ORDER BY record_date DESC, created_at DESC LIMIT 1) AS vet_notes " +
+        "hr.vet_notes, fr_rule.feeding_interval_days AS feed_interval_days, " +
+        "fr_rule.feeder_product_id AS recommended_feeder_product_id, " +
+        "fp.name AS recommended_feeder_product_name " +
         "FROM snakes s " +
         "LEFT JOIN species sp ON s.species_id = sp.id " +
         "LEFT JOIN snakes f ON s.father_id = f.id " +
         "LEFT JOIN snakes m ON s.mother_id = m.id " +
-        "LEFT JOIN studios st ON s.studio_id = st.id ";
+        "LEFT JOIN studios st ON s.studio_id = st.id " +
+        "LEFT JOIN (" +
+        "  SELECT snake_id, vet_notes, " +
+        "  ROW_NUMBER() OVER (PARTITION BY snake_id ORDER BY record_date DESC, created_at DESC) AS rn " +
+        "  FROM health_records WHERE deleted_at IS NULL" +
+        ") hr ON hr.snake_id = s.id AND hr.rn = 1 " +
+        "LEFT JOIN feeding_rules fr_rule ON fr_rule.species_id = s.species_id " +
+        "  AND fr_rule.stage = s.growth_stage " +
+        "  AND (fr_rule.gender = s.gender OR fr_rule.gender = 'BOTH') " +
+        "LEFT JOIN feeder_products fp ON fr_rule.feeder_product_id = fp.id ";
 
     public List<Snake> findAll() {
         String sql = BASE_SELECT + "WHERE s.deleted_at IS NULL ORDER BY s.created_at DESC";
@@ -132,8 +147,8 @@ public class SnakeJdbcRepository {
         if (snake.getId() == null) {
             String sql = "INSERT INTO snakes (code, species_id, morph_zh, morph_en, gender, birth_date, birth_year, " +
                          "growth_stage, source, arrival_date, departure_date, status, acquisition_cost, sale_price, " +
-                         "intended_use, father_id, mother_id, notes, studio_id, last_supply_date) " +
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                         "intended_use, father_id, mother_id, notes, studio_id, last_fed_date, next_feed_date, last_supply_date) " +
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             KeyHolder keyHolder = new GeneratedKeyHolder();
             jdbcTemplate.update(connection -> {
@@ -157,7 +172,9 @@ public class SnakeJdbcRepository {
                 ps.setObject(17, snake.getMotherId());
                 ps.setString(18, snake.getNotes());
                 ps.setObject(19, snake.getStudioId());
-                ps.setObject(20, snake.getLastSupplyDate());
+                ps.setObject(20, snake.getLastFedDate());
+                ps.setObject(21, snake.getNextFeedDate());
+                ps.setObject(22, snake.getLastSupplyDate());
                 return ps;
             }, keyHolder);
 
@@ -168,7 +185,8 @@ public class SnakeJdbcRepository {
             String sql = "UPDATE snakes SET code = ?, species_id = ?, morph_zh = ?, morph_en = ?, gender = ?, " +
                          "birth_date = ?, birth_year = ?, growth_stage = ?, source = ?, arrival_date = ?, " +
                          "departure_date = ?, status = ?, acquisition_cost = ?, sale_price = ?, intended_use = ?, " +
-                         "father_id = ?, mother_id = ?, notes = ?, studio_id = ?, last_supply_date = ?, updated_at = NOW() " +
+                         "father_id = ?, mother_id = ?, notes = ?, studio_id = ?, last_fed_date = ?, next_feed_date = ?, " +
+                         "last_supply_date = ?, updated_at = NOW() " +
                          "WHERE id = ?";
 
             jdbcTemplate.update(sql,
@@ -176,11 +194,18 @@ public class SnakeJdbcRepository {
                 snake.getGender(), snake.getBirthDate(), snake.getBirthYear(), snake.getGrowthStage(),
                 snake.getSource(), snake.getArrivalDate(), snake.getDepartureDate(), snake.getStatus(),
                 snake.getAcquisitionCost(), snake.getSalePrice(), snake.getIntendedUse(), snake.getFatherId(), snake.getMotherId(),
-                snake.getNotes(), snake.getStudioId(), snake.getLastSupplyDate(), snake.getId()
+                snake.getNotes(), snake.getStudioId(), snake.getLastFedDate(), snake.getNextFeedDate(),
+                snake.getLastSupplyDate(), snake.getId()
             );
             log.info("更新成功，ID: {}", snake.getId());
         }
         return snake;
+    }
+
+    public void updateStatus(Long id, String status) {
+        String sql = "UPDATE snakes SET status = ?, updated_at = NOW() WHERE id = ?";
+        jdbcTemplate.update(sql, status, id);
+        log.info("更新蛇隻狀態，ID: {}，狀態: {}", id, status);
     }
 
     public void deleteById(Long id) {

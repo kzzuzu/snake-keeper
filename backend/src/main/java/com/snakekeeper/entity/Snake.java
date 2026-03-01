@@ -19,6 +19,7 @@ public class Snake {
     private Long id;
     private String code;
     private Integer speciesId;
+    private String speciesCode;   // JOIN from species.code
     private String speciesName;   // JOIN from species.name_zh
     private String morphZh;
     private String morphEn;
@@ -44,6 +45,9 @@ public class Snake {
     private LocalDate nextFeedDate;
     private LocalDate lastSupplyDate; // 最後耗材更新日期
     private String vetNotes;      // JOIN from health_records (最新記錄)
+    private Integer feedIntervalDays; // JOIN from feeding_rules
+    private Integer recommendedFeederProductId; // JOIN from feeding_rules
+    private String recommendedFeederProductName; // JOIN from feeder_products
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deletedAt;
