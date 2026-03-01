@@ -1,43 +1,98 @@
 package com.snakekeeper;
 
+import com.snakekeeper.dto.SnakeDTO;
+import com.snakekeeper.entity.Snake;
+import com.snakekeeper.repository.SnakeJdbcRepository;
+import com.snakekeeper.service.SnakeService;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.ApplicationContext;
-import org.springframework.test.context.ActiveProfiles;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-/**
- * 整合測試 - 測試 Spring Boot 應用程式能正常啟動並提供後端 API 服務
- * 適用於前後端分離架構，後端專注於提供 RESTful API
- */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("test")
+@ExtendWith(MockitoExtension.class)
 class SnakeKeeperApplicationTest {
 
-    @LocalServerPort
-    private int port;
+    @Mock
+    private SnakeJdbcRepository snakeRepository;
 
-    @Autowired
-    private TestRestTemplate restTemplate;
-
-    @Autowired
-    private ApplicationContext applicationContext;
+    @InjectMocks
+    private SnakeService snakeService;
 
     @Test
-    void contextLoads() {
-        // 驗證 Spring 應用上下文能正常載入
-        assertThat(applicationContext).isNotNull();
-        assertThat(restTemplate).isNotNull();
+    void getAllSnakes_shouldReturnAll() {
+        Snake snake = new Snake();
+        snake.setId(1L);
+        snake.setCode("BP001");
+        when(snakeRepository.findAll()).thenReturn(List.of(snake));
+
+        List<SnakeDTO> result = snakeService.getAllSnakes();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getCode()).isEqualTo("BP001");
+        verify(snakeRepository).findAll();
     }
 
     @Test
-    void applicationStartsSuccessfully() {
-        // 驗證應用程式在隨機端口上成功啟動
-        assertThat(port).isGreaterThan(0);
+    void getSnakeById_whenExists_shouldReturnDto() {
+        Snake snake = new Snake();
+        snake.setId(1L);
+        snake.setCode("BP001");
+        when(snakeRepository.findById(1L)).thenReturn(Optional.of(snake));
+
+        SnakeDTO result = snakeService.getSnakeById(1L);
+
+        assertThat(result.getCode()).isEqualTo("BP001");
     }
 
+    @Test
+    void getSnakeById_whenNotFound_shouldThrow() {
+        when(snakeRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> snakeService.getSnakeById(999L))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("找不到蛇隻資料，ID: 999");
+    }
+
+    @Test
+    void createSnake_whenCodeAlreadyExists_shouldThrow() {
+        SnakeDTO dto = new SnakeDTO();
+        dto.setCode("BP001");
+        when(snakeRepository.existsByCode("BP001")).thenReturn(true);
+
+        assertThatThrownBy(() -> snakeService.createSnake(dto))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("蛇代號已存在");
+    }
+
+    @Test
+    void createSnake_whenDepartureDateBeforeArrival_shouldThrow() {
+        SnakeDTO dto = new SnakeDTO();
+        dto.setCode("BP001");
+        dto.setArrivalDate(LocalDate.of(2024, 6, 1));
+        dto.setDepartureDate(LocalDate.of(2024, 1, 1));
+        when(snakeRepository.existsByCode("BP001")).thenReturn(false);
+
+        assertThatThrownBy(() -> snakeService.createSnake(dto))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("離場日期");
+    }
+
+    @Test
+    void deleteSnake_whenNotFound_shouldThrow() {
+        when(snakeRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> snakeService.deleteSnake(999L))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("找不到蛇隻資料，ID: 999");
+    }
 }

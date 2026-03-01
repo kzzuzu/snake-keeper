@@ -1,0 +1,81 @@
+package com.snakekeeper.controller;
+
+import com.snakekeeper.dto.FeedingRecordDTO;
+import com.snakekeeper.service.FeedingRecordService;
+import com.snakekeeper.service.RedisService;
+import com.snakekeeper.util.JwtUtils;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(FeedingRecordController.class)
+class FeedingRecordControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private FeedingRecordService feedingRecordService;
+
+    @MockBean
+    private JwtUtils jwtUtils;
+
+    @MockBean
+    private RedisService redisService;
+
+    @Test
+    @WithMockUser
+    void getRecentFeedingRecords_shouldReturnList() throws Exception {
+        FeedingRecordDTO record = new FeedingRecordDTO();
+        record.setId(1L);
+        record.setFedDate(LocalDate.of(2024, 2, 10));
+        record.setFoodType("凍鼠");
+        record.setResult("吃");
+        when(feedingRecordService.getRecentFeedingRecordsBySnakeId(1L, 10)).thenReturn(List.of(record));
+
+        mockMvc.perform(get("/api/feeding-records/snake/1/recent").param("limit", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data[0].foodType").value("凍鼠"))
+                .andExpect(jsonPath("$.data[0].result").value("吃"));
+    }
+
+    @Test
+    @WithMockUser
+    void getRecentFeedingRecords_whenNoRecords_shouldReturnEmptyList() throws Exception {
+        when(feedingRecordService.getRecentFeedingRecordsBySnakeId(99L, 10)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/feeding-records/snake/99/recent"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
+    @WithMockUser
+    void getAllFeedingRecords_shouldReturnList() throws Exception {
+        FeedingRecordDTO r1 = new FeedingRecordDTO();
+        r1.setId(1L);
+        r1.setResult("吃");
+        FeedingRecordDTO r2 = new FeedingRecordDTO();
+        r2.setId(2L);
+        r2.setResult("拒吃");
+        when(feedingRecordService.getAllFeedingRecordsBySnakeId(1L)).thenReturn(List.of(r1, r2));
+
+        mockMvc.perform(get("/api/feeding-records/snake/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.length()").value(2));
+    }
+}
