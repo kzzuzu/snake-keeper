@@ -210,6 +210,36 @@
           </el-col>
         </el-row>
 
+        <!-- 上次進食日期 | 下次餵食日期 -->
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="上次進食日期">
+              <el-date-picker
+                  v-model="formData.lastFedDate"
+                  type="date"
+                  placeholder="選填"
+                  format="YYYY-MM-DD"
+                  value-format="YYYY-MM-DD"
+                  style="width: 100%"
+                  clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="下次餵食日期">
+              <el-date-picker
+                  v-model="formData.nextFeedDate"
+                  type="date"
+                  placeholder="選填"
+                  format="YYYY-MM-DD"
+                  value-format="YYYY-MM-DD"
+                  style="width: 100%"
+                  clearable
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <!-- 耗材更新日期 -->
         <el-row :gutter="20">
           <el-col :span="12">
@@ -305,6 +335,8 @@ const formData = ref<SnakeData>({
   intendedUse: '',
   fatherCode: '',
   motherCode: '',
+  lastFedDate: '',
+  nextFeedDate: '',
   lastSupplyDate: '',
   vetNotes: '',
   notes: ''
@@ -403,6 +435,8 @@ const loadSnakeData = async () => {
         motherId: s.motherId,
         motherCode: s.motherCode || '',
         studioId: s.studioId,
+        lastFedDate: s.lastFedDate || '',
+        nextFeedDate: s.nextFeedDate || '',
         lastSupplyDate: s.lastSupplyDate || '',
         vetNotes: s.vetNotes || '',
         notes: s.notes || ''

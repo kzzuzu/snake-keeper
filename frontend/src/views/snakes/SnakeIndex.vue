@@ -51,35 +51,39 @@
               </el-link>
             </template>
           </el-table-column>
+          <el-table-column prop="gender" label="性別" width="70">
+            <template #default="{ row }">
+              <el-tag :type="row.gender === 'M' ? 'primary' : 'danger'">
+                {{ row.genderLabel || row.gender }}
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column prop="speciesName" label="品種" width="90"/>
           <el-table-column label="品系" width="150">
             <template #default="{ row }">
               {{ row.morphEn || row.morphZh || '-' }}
             </template>
           </el-table-column>
-          <el-table-column prop="gender" label="性別" width="70">
-            <template #default="{ row }">
-              <el-tag :type="row.gender === 'M' ? 'primary' : 'danger'">
-                {{ row.gender === 'M' ? '公' : '母' }}
-              </el-tag>
-            </template>
-          </el-table-column>
           <el-table-column prop="birthYear" label="出生年" width="80"/>
           <el-table-column prop="growthStage" label="階段" width="90">
             <template #default="{ row }">
-              {{ growthStageLabel[row.growthStage] || row.growthStage }}
+              <el-tag :type="getGrowthStageType(row.growthStage)" size="small">
+                {{ row.growthStageLabel || row.growthStage }}
+              </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="status" label="狀態" width="90">
             <template #default="{ row }">
               <el-tag :type="getStatusType(row.status)">
-                {{ statusLabel[row.status] || row.status }}
+                {{ row.statusLabel || row.status }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="source" label="來源" width="80">
             <template #default="{ row }">
-              {{ sourceLabel[row.source] || row.source }}
+              <el-tag :type="getSourceType(row.source)" size="small">
+                {{ row.sourceLabel || row.source }}
+              </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="arrivalDate" label="到場日期" width="115"/>
@@ -116,14 +120,14 @@
         </el-form-item>
         <el-form-item label="品種" prop="speciesId" required>
           <el-select v-model="formData.speciesId" placeholder="請選擇品種" @change="generateSnakeCode">
-            <el-option v-for="s in speciesOptions" :key="s.id" :label="s.name" :value="s.id"/>
+            <el-option v-for="s in speciesOptions" :key="s.id" :label="s.nameZh" :value="s.id"/>
           </el-select>
-        </el-form-item>
-        <el-form-item label="品系(中文)">
-          <el-input v-model="formData.morphZh" placeholder="選填"/>
         </el-form-item>
         <el-form-item label="品系(英文)">
           <el-input v-model="formData.morphEn" placeholder="選填"/>
+        </el-form-item>
+        <el-form-item label="品系(中文)">
+          <el-input v-model="formData.morphZh" placeholder="選填"/>
         </el-form-item>
         <el-form-item label="性別" prop="gender" required>
           <el-radio-group v-model="formData.gender" @change="generateSnakeCode">
@@ -180,6 +184,16 @@
               style="width: 100%"
           />
         </el-form-item>
+        <el-form-item label="耗材更新日期">
+          <el-date-picker
+              v-model="formData.lastSupplyDate"
+              type="date"
+              placeholder="選填"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+          />
+        </el-form-item>
         <el-form-item label="目前狀態" prop="status" required>
           <el-select v-model="formData.status" placeholder="請選擇">
             <el-option label="在庫" value="IN_STOCK"/>
@@ -215,6 +229,7 @@ import {useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import type {FormInstance, FormRules} from 'element-plus'
 import {snakeApi, type SnakeData} from '@/api/snakeApi'
+import {speciesApi, type SpeciesData} from '@/api/speciesApi'
 
 const router = useRouter()
 
@@ -265,29 +280,9 @@ const formRules: FormRules = {
   ]
 }
 
-// 列舉對照表
-const growthStageLabel: Record<string, string> = {
-  JUVENILE: '幼體',
-  SUB_ADULT: '亞成',
-  ADULT: '成體',
-  BREEDER: '繁殖'
-}
-const statusLabel: Record<string, string> = {
-  IN_STOCK: '在庫',
-  DEAD: '死亡',
-  SICK: '生病',
-  SOLD: '售出'
-}
-const sourceLabel: Record<string, string> = {
-  SELF_BRED: '自繁',
-  VENDOR: '廠商',
-  EXCHANGE: '交換'
-}
 
-const speciesOptions = [
-  {id: 1, name: '豬鼻蛇'},
-  {id: 2, name: '球蟒'}
-]
+// 品種選項（從後端動態載入）
+const speciesOptions = ref<SpeciesData[]>([])
 
 const getStatusType = (status: string) => {
   const map: Record<string, string> = {
@@ -297,6 +292,25 @@ const getStatusType = (status: string) => {
     SOLD: 'info'
   }
   return map[status] || ''
+}
+
+const getGrowthStageType = (stage: string) => {
+  const map: Record<string, string> = {
+    JUVENILE: 'info',
+    SUB_ADULT: '',
+    ADULT: 'warning',
+    BREEDER: 'danger'
+  }
+  return map[stage] || ''
+}
+
+const getSourceType = (source: string) => {
+  const map: Record<string, string> = {
+    SELF_BRED: 'success',
+    VENDOR: '',
+    EXCHANGE: 'warning'
+  }
+  return map[source] || ''
 }
 
 // 表格資料
@@ -334,8 +348,25 @@ const loadSnakes = async (silent = false) => {
   }
 }
 
+// 載入品種資料
+const loadSpecies = async () => {
+  try {
+    const response = await speciesApi.getAllSpecies()
+    if (response.code === 200) {
+      speciesOptions.value = response.data
+      console.log('品種資料載入成功:', speciesOptions.value)
+    } else {
+      ElMessage.error('載入品種資料失敗')
+    }
+  } catch (error) {
+    console.error('載入品種資料失敗:', error)
+    ElMessage.error('無法載入品種資料')
+  }
+}
+
 onMounted(() => {
   loadSnakes()
+  loadSpecies()
 })
 
 // 篩選後的資料
@@ -410,16 +441,14 @@ const generateSnakeCode = async () => {
   const gender = formData.value.gender === 'M' ? 'M' : 'F'
   const year = formData.value.birthYear
 
-  let speciesCode = ''
-  if (formData.value.speciesId === 1) {
-    speciesCode = 'HS'
-  } else if (formData.value.speciesId === 2) {
-    speciesCode = 'BP'
-  } else {
+  // 從品種選項中找到對應的品種代碼
+  const selectedSpecies = speciesOptions.value.find(s => s.id === formData.value.speciesId)
+  if (!selectedSpecies) {
     formData.value.code = ''
     return
   }
 
+  const speciesCode = selectedSpecies.code
   const prefix = `${gender}${speciesCode}${year}`
   const searchPrefix = `${speciesCode}${year}`
 
