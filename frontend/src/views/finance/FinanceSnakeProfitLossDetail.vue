@@ -195,7 +195,13 @@ const loadData = async () => {
     }
     selectedSnake.value = snakeRes.data
 
-    const plRes = await financeApi.getSnakeProfitLoss(snakeRes.data.id!)
+    if (!snakeRes.data.id) {
+      ElMessage.error('蛇隻資料異常：缺少 ID')
+      router.push('/finance')
+      return
+    }
+
+    const plRes = await financeApi.getSnakeProfitLoss(snakeRes.data.id)
     if (plRes.code === 200) {
       profitLossData.value = plRes.data
     }
