@@ -30,7 +30,7 @@ fi
 echo "[replica-setup] 同步 Primary 資料到 Replica..."
 mysqldump -h "${MYSQL_PRIMARY_HOST}" -u root -p"${MYSQL_ROOT_PASSWORD}" \
     --all-databases \
-    --master-data=2 \
+    --source-data=2 \
     --single-transaction \
     --flush-privileges \
     | mysql -h "${MYSQL_REPLICA_HOST}" -u root -p"${MYSQL_ROOT_PASSWORD}"
