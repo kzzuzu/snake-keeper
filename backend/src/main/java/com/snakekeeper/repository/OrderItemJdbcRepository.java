@@ -166,4 +166,30 @@ public class OrderItemJdbcRepository {
         log.info("刪除訂單品項，ID: {}", id);
     }
 
+    /**
+     * 依蛇隻 ID 尋找有效的銷售記錄（含訂單和客戶資訊）
+     */
+    public Optional<SaleResult> findSaleBySnakeId(Long snakeId) {
+        String sql = "SELECT oi.actual_price, o.id AS order_id, c.name AS customer_name " +
+                     "FROM order_items oi " +
+                     "JOIN orders o ON oi.order_id = o.id " +
+                     "JOIN customers c ON o.customer_id = c.id " +
+                     "WHERE oi.snake_id = ? AND oi.status = 'ACTIVE' AND o.deleted_at IS NULL " +
+                     "LIMIT 1";
+        List<SaleResult> results = jdbcTemplate.query(sql, (rs, rowNum) -> {
+            SaleResult r = new SaleResult();
+            r.actualPrice = rs.getBigDecimal("actual_price");
+            r.orderId = rs.getLong("order_id");
+            r.customerName = rs.getString("customer_name");
+            return r;
+        }, snakeId);
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
+    }
+
+    public static class SaleResult {
+        public BigDecimal actualPrice;
+        public Long orderId;
+        public String customerName;
+    }
+
 }
