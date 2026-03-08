@@ -1,6 +1,7 @@
 package com.snakekeeper.controller;
 
 import com.snakekeeper.dto.ApiResponse;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.dto.SnakeDTO;
 import com.snakekeeper.service.SnakeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -32,11 +34,13 @@ public class SnakeController {
 
     private final SnakeService snakeService;
 
-    @Operation(summary = "查詢所有蛇隻", description = "回傳所有在庫蛇隻清單")
+    @Operation(summary = "查詢蛇隻列表（分頁）", description = "回傳分頁蛇隻清單")
     @GetMapping
-    public ApiResponse<List<SnakeDTO>> getAllSnakes() {
-        log.info("API: 查詢所有蛇隻");
-        return ApiResponse.success(snakeService.getAllSnakes());
+    public ApiResponse<PageResponse<SnakeDTO>> getAllSnakes(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        log.info("API: 查詢蛇隻列表，page={}, size={}", page, size);
+        return ApiResponse.success(snakeService.getAllSnakes(page, size));
     }
 
     @Operation(summary = "查詢所有蛇隻代號", description = "包含已離場的蛇隻代號，供表單下拉選用")

@@ -2,6 +2,7 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.CreateFeedingRecordRequest;
 import com.snakekeeper.dto.FeedingRecordDTO;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.entity.FeedingRecord;
 import com.snakekeeper.exception.BusinessException;
 import com.snakekeeper.repository.FeederProductJdbcRepository;
@@ -91,14 +92,16 @@ public class FeedingRecordService {
     }
 
     /**
-     * 查詢所有餵食記錄（所有蛇隻）
+     * 查詢所有餵食記錄（分頁）
      */
     @Transactional(readOnly = true)
-    public List<FeedingRecordDTO> getAllRecords() {
-        log.info("查詢所有餵食記錄");
-        List<FeedingRecord> records = feedingRecordRepository.findAll();
-        log.info("查詢到 {} 筆餵食記錄", records.size());
-        return records.stream().map(this::convertToDTO).collect(Collectors.toList());
+    public PageResponse<FeedingRecordDTO> getAllRecords(int page, int size) {
+        log.info("查詢所有餵食記錄，page={}, size={}", page, size);
+        int offset = page * size;
+        List<FeedingRecordDTO> content = feedingRecordRepository.findPage(offset, size)
+                .stream().map(this::convertToDTO).collect(Collectors.toList());
+        long total = feedingRecordRepository.count();
+        return new PageResponse<>(content, page, size, total);
     }
 
     /**

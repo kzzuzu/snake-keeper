@@ -1,6 +1,7 @@
 package com.snakekeeper.service;
 
 import com.snakekeeper.dto.CustomerDTO;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.entity.Customer;
 import com.snakekeeper.exception.DuplicateResourceException;
 import com.snakekeeper.exception.ResourceNotFoundException;
@@ -26,16 +27,16 @@ public class CustomerService {
     private final CustomerJdbcRepository customerRepository;
 
     /**
-     * 查詢所有客戶
+     * 查詢客戶（分頁）
      */
-    @Cacheable(value = "customers", key = "'all'")
     @Transactional(readOnly = true)
-    public List<CustomerDTO> getAllCustomers() {
-        log.info("查詢所有客戶");
-        return customerRepository.findAll()
-                .stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
+    public PageResponse<CustomerDTO> getAllCustomers(int page, int size) {
+        log.info("查詢客戶，page={}, size={}", page, size);
+        int offset = page * size;
+        List<CustomerDTO> content = customerRepository.findPage(offset, size)
+                .stream().map(this::toDTO).collect(Collectors.toList());
+        long total = customerRepository.count();
+        return new PageResponse<>(content, page, size, total);
     }
 
     /**
@@ -53,7 +54,6 @@ public class CustomerService {
     /**
      * 新增客戶
      */
-    @CacheEvict(value = "customers", allEntries = true)
     @Transactional
     public CustomerDTO createCustomer(CustomerDTO dto) {
         log.info("新增客戶: {}", dto.getName());
@@ -70,7 +70,7 @@ public class CustomerService {
     /**
      * 更新客戶
      */
-    @CacheEvict(value = "customers", allEntries = true)
+    @CacheEvict(value = "customers", key = "'id:' + #id")
     @Transactional
     public CustomerDTO updateCustomer(Long id, CustomerDTO dto) {
         log.info("更新客戶 ID={}", id);
@@ -90,7 +90,7 @@ public class CustomerService {
     /**
      * 刪除客戶（軟刪除）
      */
-    @CacheEvict(value = "customers", allEntries = true)
+    @CacheEvict(value = "customers", key = "'id:' + #id")
     @Transactional
     public void deleteCustomer(Long id) {
         log.info("刪除客戶 ID={}", id);

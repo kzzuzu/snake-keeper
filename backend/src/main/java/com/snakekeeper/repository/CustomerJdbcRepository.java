@@ -67,6 +67,17 @@ public class CustomerJdbcRepository {
         return jdbcTemplate.query(sql, rowMapper);
     }
 
+    public List<Customer> findPage(int offset, int size) {
+        String sql = "SELECT * FROM customers WHERE deleted_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?";
+        return jdbcTemplate.query(sql, rowMapper, size, offset);
+    }
+
+    public long count() {
+        String sql = "SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL";
+        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+        return count != null ? count : 0L;
+    }
+
     /**
      * 根據 ID 查詢客戶
      */

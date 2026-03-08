@@ -114,6 +114,20 @@ public class FeedingRecordJdbcRepository {
         return jdbcTemplate.query(sql, feedingRecordRowMapper);
     }
 
+    public List<FeedingRecord> findPage(int offset, int size) {
+        String sql = BASE_SELECT +
+                     "WHERE fr.deleted_at IS NULL " +
+                     "ORDER BY fr.fed_date DESC, fr.created_at DESC, fri.id ASC " +
+                     "LIMIT ? OFFSET ?";
+        return jdbcTemplate.query(sql, feedingRecordRowMapper, size, offset);
+    }
+
+    public long count() {
+        String sql = "SELECT COUNT(*) FROM feeding_records WHERE deleted_at IS NULL";
+        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+        return count != null ? count : 0L;
+    }
+
     /**
      * 新增餵食記錄主檔，回傳產生的 ID
      */

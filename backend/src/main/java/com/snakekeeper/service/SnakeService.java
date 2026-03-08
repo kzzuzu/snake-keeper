@@ -1,5 +1,6 @@
 package com.snakekeeper.service;
 
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.dto.SnakeDTO;
 import com.snakekeeper.entity.Snake;
 import com.snakekeeper.exception.BusinessException;
@@ -27,13 +28,14 @@ public class SnakeService {
 
     private final SnakeJdbcRepository snakeRepository;
 
-    @Cacheable(value = "snakes", key = "'all'")
     @Transactional(readOnly = true)
-    public List<SnakeDTO> getAllSnakes() {
-        log.info("查詢所有蛇隻資料");
-        List<Snake> snakes = snakeRepository.findAll();
-        log.info("查詢到的蛇隻數量: {}", snakes.size());
-        return snakes.stream().map(this::convertToDTO).collect(Collectors.toList());
+    public PageResponse<SnakeDTO> getAllSnakes(int page, int size) {
+        log.info("查詢蛇隻資料，page={}, size={}", page, size);
+        int offset = page * size;
+        List<SnakeDTO> content = snakeRepository.findPage(offset, size)
+                .stream().map(this::convertToDTO).collect(Collectors.toList());
+        long total = snakeRepository.count();
+        return new PageResponse<>(content, page, size, total);
     }
 
     /**

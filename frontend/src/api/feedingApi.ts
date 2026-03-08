@@ -1,7 +1,7 @@
 import http from './http'
-import type { ApiResponse } from './authApi'
+import type { ApiResponse, PageResponse } from './authApi'
 
-export type { ApiResponse }
+export type { ApiResponse, PageResponse }
 
 export interface FeedingRecordItem {
   id: number
@@ -64,8 +64,8 @@ export const feedingApi = {
   },
 
   // 查詢所有餵食記錄（所有蛇隻）
-  getAllRecords(): Promise<ApiResponse<FeedingRecordDetail[]>> {
-    return http.get('/feeding-records')
+  getAllRecords(page = 0, size = 20): Promise<ApiResponse<PageResponse<FeedingRecordDetail>>> {
+    return http.get(`/feeding-records?page=${page}&size=${size}`)
   },
 
   // 更新餵食記錄

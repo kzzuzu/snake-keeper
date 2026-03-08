@@ -1,7 +1,7 @@
 import http from './http'
-import type { ApiResponse } from './authApi'
+import type { ApiResponse, PageResponse } from './authApi'
 
-export type { ApiResponse }
+export type { ApiResponse, PageResponse }
 
 export interface SnakeData {
   id?: number
@@ -43,8 +43,8 @@ export interface SnakeData {
 }
 
 export const snakeApi = {
-  getAllSnakes(): Promise<ApiResponse<SnakeData[]>> {
-    return http.get('/snakes')
+  getAllSnakes(page = 0, size = 20): Promise<ApiResponse<PageResponse<SnakeData>>> {
+    return http.get(`/snakes?page=${page}&size=${size}`)
   },
 
   getSnakeByCode(code: string): Promise<ApiResponse<SnakeData>> {
