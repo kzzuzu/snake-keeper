@@ -7,11 +7,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 品種 Controller
@@ -27,9 +30,11 @@ public class SpeciesController {
 
     @Operation(summary = "查詢所有品種")
     @GetMapping
-    public ApiResponse<List<SpeciesDTO>> getAllSpecies() {
+    public ResponseEntity<ApiResponse<List<SpeciesDTO>>> getAllSpecies() {
         log.info("API: 查詢所有品種");
-        return ApiResponse.success(speciesService.getAllSpecies());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(24, TimeUnit.HOURS))
+                .body(ApiResponse.success(speciesService.getAllSpecies()));
     }
 
 }
