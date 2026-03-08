@@ -7,6 +7,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS customers;
+DROP TABLE IF EXISTS expenses;
 DROP TABLE IF EXISTS health_records;
 DROP TABLE IF EXISTS shedding_records;
 DROP TABLE IF EXISTS weight_records;
@@ -212,23 +213,45 @@ CREATE TABLE IF NOT EXISTS shedding_records (
 -- Fix: 加上 snake_id、deleted_at index（BASE_SELECT 子查詢使用）
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS health_records (
-    id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    snake_id    BIGINT UNSIGNED                                             NOT NULL COMMENT '蛇 FK',
-    record_date DATE                                                        NOT NULL COMMENT '記錄日期',
-    type        ENUM('ILLNESS', 'INJURY', 'PARASITE', 'CHECKUP', 'OTHER')  NOT NULL COMMENT '類型:疾病/受傷/寄生蟲/健康檢查/其他',
-    description TEXT                                                        NOT NULL COMMENT '描述',
-    treatment   TEXT                                                        NULL     COMMENT '處理方式',
-    vet_notes   TEXT                                                        NULL     COMMENT '獸醫建議',
-    status      ENUM('ONGOING', 'RESOLVED') DEFAULT 'ONGOING'              NOT NULL COMMENT '處理中/已解決',
-    notes       TEXT                                                        NULL     COMMENT '備註',
-    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP                          NOT NULL,
-    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP                          NOT NULL ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at  DATETIME                                                    NULL     COMMENT '軟刪除時間，NULL代表未刪除',
+    id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    snake_id       BIGINT UNSIGNED                                             NOT NULL COMMENT '蛇 FK',
+    record_date    DATE                                                        NOT NULL COMMENT '記錄日期',
+    type           ENUM('ILLNESS', 'INJURY', 'PARASITE', 'CHECKUP', 'OTHER')  NOT NULL COMMENT '類型:疾病/受傷/寄生蟲/健康檢查/其他',
+    description    TEXT                                                        NOT NULL COMMENT '描述',
+    treatment      TEXT                                                        NULL     COMMENT '處理方式',
+    has_vet_visit  BOOLEAN DEFAULT FALSE                                       NOT NULL COMMENT '是否就醫',
+    vet_notes      TEXT                                                        NULL     COMMENT '獸醫建議',
+    status         ENUM('ONGOING', 'RESOLVED') DEFAULT 'ONGOING'              NOT NULL COMMENT '處理中/已解決',
+    notes          TEXT                                                        NULL     COMMENT '備註',
+    created_at     DATETIME DEFAULT CURRENT_TIMESTAMP                          NOT NULL,
+    updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP                          NOT NULL ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at     DATETIME                                                    NULL     COMMENT '軟刪除時間，NULL代表未刪除',
     INDEX idx_health_records_snake_id   (snake_id),
     INDEX idx_health_records_deleted_at (deleted_at),
     CONSTRAINT fk_health_snake FOREIGN KEY (snake_id) REFERENCES snakes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     COMMENT='健康記錄表';
+
+-- ----------------------------------------------------------------
+-- 支出記錄表
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS expenses (
+    id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    expense_date     DATE                                                                                                   NOT NULL COMMENT '支出日期',
+    category         ENUM('FEED', 'EQUIPMENT', 'MEDICAL', 'WATER', 'ELECTRICITY', 'CONSUMABLE', 'SNAKE_PURCHASE', 'OTHER') NOT NULL COMMENT '支出類別(FEED=飼料, EQUIPMENT=設備, MEDICAL=醫療, WATER=水費, ELECTRICITY=電費, CONSUMABLE=耗材, SNAKE_PURCHASE=蛇隻採購, OTHER=其他)',
+    amount           DECIMAL(10, 2)                                                                                         NOT NULL COMMENT '金額',
+    description      VARCHAR(200)                                                                                           NOT NULL COMMENT '說明',
+    health_record_id BIGINT UNSIGNED                                                                                        NULL     COMMENT '關聯健康記錄（醫療費用專用）',
+    notes            TEXT                                                                                                   NULL     COMMENT '備註',
+    created_at       DATETIME DEFAULT CURRENT_TIMESTAMP                                                                     NOT NULL,
+    updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP                                                                     NOT NULL ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at       DATETIME                                                                                               NULL     COMMENT '軟刪除時間，NULL代表未刪除',
+    INDEX idx_expenses_expense_date  (expense_date),
+    INDEX idx_expenses_category      (category),
+    INDEX idx_expenses_deleted_at    (deleted_at),
+    CONSTRAINT fk_expenses_health_record FOREIGN KEY (health_record_id) REFERENCES health_records (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    COMMENT='支出記錄表';
 
 -- ----------------------------------------------------------------
 -- 交配紀錄表
@@ -480,12 +503,90 @@ INSERT INTO shedding_records (snake_id, shed_date, blue_phase_start_date, status
 -- ----------------------------------------------------------------
 -- MBP230001 (id=5) 健康記錄
 -- ----------------------------------------------------------------
-INSERT INTO health_records (snake_id, record_date, type, description, treatment, vet_notes, status) VALUES
-    (5, '2024-02-10', 'ILLNESS',  '食慾不振，糞便異常',         '調高環境溫度，觀察一週',   NULL,                          'RESOLVED'),
-    (5, '2024-04-20', 'PARASITE', '發現體表有蟎',              '藥浴處理，清潔飼育箱',      NULL,                          'RESOLVED'),
-    (5, '2024-07-15', 'INJURY',   '換箱時不慎造成吻部輕微擦傷', '碘酒消毒，每日觀察',        NULL,                          'RESOLVED'),
-    (5, '2024-10-05', 'CHECKUP',  '定期健檢，狀態良好',         NULL,                       '體重正常，繼續維持現有飼養方式', 'RESOLVED'),
-    (5, '2024-12-20', 'ILLNESS',  '呼吸有異音，疑似呼吸道感染', '就醫取得抗生素，每日給藥',  '確認輕微肺炎，開立抗生素療程',  'ONGOING');
+INSERT INTO health_records (snake_id, record_date, type, description, treatment, has_vet_visit, vet_notes, status) VALUES
+    (5, '2024-02-10', 'ILLNESS',  '食慾不振，糞便異常',         '調高環境溫度，觀察一週',   false, NULL,                          'RESOLVED'),
+    (5, '2024-04-20', 'PARASITE', '發現體表有蟎',              '藥浴處理，清潔飼育箱',      false, NULL,                          'RESOLVED'),
+    (5, '2024-07-15', 'INJURY',   '換箱時不慎造成吻部輕微擦傷', '碘酒消毒，每日觀察',        false, NULL,                          'RESOLVED'),
+    (5, '2024-10-05', 'CHECKUP',  '定期健檢，狀態良好',         NULL,                        true,  '體重正常，繼續維持現有飼養方式', 'RESOLVED'),
+    (5, '2024-12-20', 'ILLNESS',  '呼吸有異音，疑似呼吸道感染', '就醫取得抗生素，每日給藥',  true,  '確認輕微肺炎，開立抗生素療程',  'ONGOING');
+
+-- ----------------------------------------------------------------
+-- 支出記錄測試資料
+-- ----------------------------------------------------------------
+
+-- 蛇隻採購（對應 vendor/exchange 來源蛇隻的入手成本）
+INSERT INTO expenses (expense_date, category, amount, description, notes) VALUES
+    ('2022-05-08', 'SNAKE_PURCHASE', 19000.00, '採購 FHS220001 豬鼻蛇低黑品系', '廠商：台北爬蟲專賣'),
+    ('2022-06-15', 'SNAKE_PURCHASE',  9000.00, '採購 FBP220002 球蟒蜘蛛品系',   '廠商：南部爬蟲進口商'),
+    ('2022-07-15', 'SNAKE_PURCHASE',  8500.00, '採購 FBP220001 球蟒黑帕斯品系', '廠商：南部爬蟲進口商'),
+    ('2022-09-10', 'SNAKE_PURCHASE',  7500.00, '採購 MBP220002 球蟒奶油品系',   '廠商：台中爬蟲批發'),
+    ('2023-06-30', 'SNAKE_PURCHASE', 25000.00, '採購 FBP230001 球蟒 BEL 品系',  '高品系，廠商：台北爬蟲專賣'),
+    ('2023-07-12', 'SNAKE_PURCHASE', 18000.00, '採購 FBP230002 球蟒花斑品系',   '廠商：台北爬蟲專賣'),
+    ('2023-08-30', 'SNAKE_PURCHASE', 22000.00, '採購 MHS230001 豬鼻蛇白化品系', '稀有品系，廠商：專業進口商');
+
+-- 設備採購
+INSERT INTO expenses (expense_date, category, amount, description, notes) VALUES
+    ('2022-01-15', 'EQUIPMENT',  3500.00, '購入爬蟲飼育箱 ×5（塑膠整理箱大號）', NULL),
+    ('2022-08-20', 'EQUIPMENT',  8800.00, '購入溫控箱體系統一組（加熱板＋恆溫器）', '品牌：Herpstat'),
+    ('2023-03-10', 'EQUIPMENT',  2200.00, '購入新型爬蟲飼育箱 ×4',               NULL),
+    ('2024-02-01', 'EQUIPMENT',  1500.00, '購入備用恆溫器 ×2',                   '舊恆溫器老化備用');
+
+-- 飼料採購（按季度）
+INSERT INTO expenses (expense_date, category, amount, description, notes) VALUES
+    ('2024-01-05', 'FEED',  2250.00, '採購飼料：無毛鼠 ×100、日齡鼠 ×50',     '正常補貨'),
+    ('2024-04-03', 'FEED',  2750.00, '採購飼料：跳跳鼠 ×50、無毛鼠 ×100、微毛鼠 ×25', NULL),
+    ('2024-07-08', 'FEED',  3000.00, '採購飼料：亞成鼠 ×30、成體鼠 ×20、無毛鼠 ×100', NULL),
+    ('2024-10-02', 'FEED',  2500.00, '採購飼料：日齡鼠 ×100、跳跳鼠 ×50',     '繁殖季前備貨'),
+    ('2025-01-06', 'FEED',  2750.00, '採購飼料：無毛鼠 ×100、跳跳鼠 ×50、微毛鼠 ×25', NULL),
+    ('2025-04-07', 'FEED',  3200.00, '採購飼料：各規格補貨',                   '庫存較低，大量補充'),
+    ('2025-07-05', 'FEED',  2500.00, '採購飼料：無毛鼠 ×100、亞成鼠 ×30',     NULL),
+    ('2025-10-03', 'FEED',  2800.00, '採購飼料：繁殖季補貨',                   '母蛇繁殖期加強餵食');
+
+-- 耗材採購（底材、紙巾、消毒液等）
+INSERT INTO expenses (expense_date, category, amount, description, notes) VALUES
+    ('2024-01-20', 'CONSUMABLE',  650.00, '購入爬蟲底材（椰纖土）×10包',      NULL),
+    ('2024-04-15', 'CONSUMABLE',  420.00, '購入廚房紙巾 ×30捲、消毒液 ×2瓶', NULL),
+    ('2024-07-22', 'CONSUMABLE',  580.00, '購入椰纖土 ×8包、紙巾 ×20捲',     NULL),
+    ('2024-10-18', 'CONSUMABLE',  390.00, '購入消毒液 ×3瓶、棉手套 ×5雙',    NULL),
+    ('2025-01-25', 'CONSUMABLE',  720.00, '購入椰纖土 ×10包、紙巾 ×30捲',    '年初大補貨'),
+    ('2025-05-10', 'CONSUMABLE',  460.00, '購入消毒液、棉手套、鑷子等耗材',   NULL);
+
+-- 水費（每季）
+INSERT INTO expenses (expense_date, category, amount, description, notes) VALUES
+    ('2024-03-15', 'WATER',  350.00, '2024 Q1 水費', NULL),
+    ('2024-06-15', 'WATER',  420.00, '2024 Q2 水費', '夏季用水量增加'),
+    ('2024-09-15', 'WATER',  390.00, '2024 Q3 水費', NULL),
+    ('2024-12-15', 'WATER',  310.00, '2024 Q4 水費', NULL),
+    ('2025-03-15', 'WATER',  360.00, '2025 Q1 水費', NULL),
+    ('2025-06-15', 'WATER',  440.00, '2025 Q2 水費', NULL),
+    ('2025-09-15', 'WATER',  400.00, '2025 Q3 水費', NULL),
+    ('2025-12-15', 'WATER',  320.00, '2025 Q4 水費', NULL);
+
+-- 電費（每季）
+INSERT INTO expenses (expense_date, category, amount, description, notes) VALUES
+    ('2024-03-15', 'ELECTRICITY',  1800.00, '2024 Q1 電費（加熱設備）', NULL),
+    ('2024-06-15', 'ELECTRICITY',  2200.00, '2024 Q2 電費', '夏季冷氣與加熱並用'),
+    ('2024-09-15', 'ELECTRICITY',  2000.00, '2024 Q3 電費', NULL),
+    ('2024-12-15', 'ELECTRICITY',  2100.00, '2024 Q4 電費', '冬季加熱設備用電增加'),
+    ('2025-03-15', 'ELECTRICITY',  1900.00, '2025 Q1 電費', NULL),
+    ('2025-06-15', 'ELECTRICITY',  2350.00, '2025 Q2 電費', NULL),
+    ('2025-09-15', 'ELECTRICITY',  2050.00, '2025 Q3 電費', NULL),
+    ('2025-12-15', 'ELECTRICITY',  2200.00, '2025 Q4 電費', NULL);
+
+-- 醫療費用（關聯 health_records，health_record id 1~5 為 MBP230001 的記錄）
+INSERT INTO expenses (expense_date, category, amount, description, health_record_id, notes) VALUES
+    ('2024-02-12', 'MEDICAL',  500.00, 'MBP230001 食慾不振就診掛號費',           1, '自行調整環境後改善'),
+    ('2024-04-22', 'MEDICAL',  280.00, 'MBP230001 蟎蟲藥浴藥劑費用',             2, '購入爬蟲專用蟎蟲藥'),
+    ('2024-07-16', 'MEDICAL',   80.00, 'MBP230001 吻部擦傷碘酒消毒用品',         3, NULL),
+    ('2024-10-06', 'MEDICAL',  800.00, 'MBP230001 定期健康檢查費用',             4, '獸醫院：XX動物醫院爬蟲科'),
+    ('2024-12-22', 'MEDICAL', 2400.00, 'MBP230001 呼吸道感染抗生素療程（7天）',  5, '獸醫開立處方，療程中持續觀察'),
+    ('2025-01-05', 'MEDICAL', 1200.00, 'MBP230001 追蹤複診及後續用藥',           5, '病情趨於穩定，繼續追蹤');
+
+-- 其他支出
+INSERT INTO expenses (expense_date, category, amount, description, notes) VALUES
+    ('2024-05-20', 'OTHER',  800.00, '爬蟲展覽攤位費（台北場）', '展售兩隻幼蛇'),
+    ('2024-11-10', 'OTHER',  600.00, '爬蟲展覽攤位費（台中場）', NULL),
+    ('2025-05-18', 'OTHER',  850.00, '爬蟲展覽攤位費（台北場）', NULL);
 
 -- ----------------------------------------------------------------
 -- 豬鼻交配記錄測試資料（MHS230001 白化 × FHS220001 低黑）
