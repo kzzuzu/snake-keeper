@@ -86,21 +86,123 @@ public class OrderService {
     }
 
     /**
-     * 更新訂單
+     * 更新訂單（部分更新）- 保留作為通用方法
      */
     @Transactional
     public OrderDTO updateOrder(Long id, OrderDTO dto) {
         log.info("更新訂單 ID={}", id);
-        orderRepository.findById(id)
+        Order existingOrder = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+
+        // 驗證客戶是否存在
         if (dto.getCustomerId() != null) {
             customerRepository.findById(dto.getCustomerId())
                     .orElseThrow(() -> new ResourceNotFoundException("找不到客戶，ID: " + dto.getCustomerId()));
+            existingOrder.setCustomerId(dto.getCustomerId());
         }
-        Order order = toEntity(dto);
-        order.setId(id);
-        orderRepository.save(order);
-        recalculateTotals(id);
+
+        // 只更新非 null 的欄位
+        if (dto.getOrderDate() != null) existingOrder.setOrderDate(dto.getOrderDate());
+        if (dto.getDeliveryMethod() != null) existingOrder.setDeliveryMethod(dto.getDeliveryMethod());
+        if (dto.getOrderStatus() != null) existingOrder.setOrderStatus(dto.getOrderStatus());
+        if (dto.getPaymentStatus() != null) existingOrder.setPaymentStatus(dto.getPaymentStatus());
+        if (dto.getPaymentMethod() != null) existingOrder.setPaymentMethod(dto.getPaymentMethod());
+        if (dto.getSubtotal() != null) existingOrder.setSubtotal(dto.getSubtotal());
+        if (dto.getDiscountAmount() != null) existingOrder.setDiscountAmount(dto.getDiscountAmount());
+        if (dto.getDiscountNotes() != null) existingOrder.setDiscountNotes(dto.getDiscountNotes());
+        if (dto.getTotalAmount() != null) existingOrder.setTotalAmount(dto.getTotalAmount());
+        if (dto.getDepositAmount() != null) existingOrder.setDepositAmount(dto.getDepositAmount());
+        if (dto.getDepositPaidDate() != null) existingOrder.setDepositPaidDate(dto.getDepositPaidDate());
+        if (dto.getBalanceAmount() != null) existingOrder.setBalanceAmount(dto.getBalanceAmount());
+        if (dto.getBalancePaidDate() != null) existingOrder.setBalancePaidDate(dto.getBalancePaidDate());
+        if (dto.getTrackingNumber() != null) existingOrder.setTrackingNumber(dto.getTrackingNumber());
+        if (dto.getShippedDate() != null) existingOrder.setShippedDate(dto.getShippedDate());
+        if (dto.getDeliveredDate() != null) existingOrder.setDeliveredDate(dto.getDeliveredDate());
+        if (dto.getRefundAmount() != null) existingOrder.setRefundAmount(dto.getRefundAmount());
+        if (dto.getRefundDate() != null) existingOrder.setRefundDate(dto.getRefundDate());
+        if (dto.getRefundNotes() != null) existingOrder.setRefundNotes(dto.getRefundNotes());
+        if (dto.getPaymentNotes() != null) existingOrder.setPaymentNotes(dto.getPaymentNotes());
+        if (dto.getNotes() != null) existingOrder.setNotes(dto.getNotes());
+
+        orderRepository.save(existingOrder);
+        return getOrderById(id);
+    }
+
+    /**
+     * 更新訂單基本資訊
+     */
+    @Transactional
+    public OrderDTO updateBasicInfo(Long id, OrderDTO dto) {
+        log.info("更新訂單基本資訊 ID={}", id);
+        Order existingOrder = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+
+        if (dto.getOrderDate() != null) existingOrder.setOrderDate(dto.getOrderDate());
+        if (dto.getDeliveryMethod() != null) existingOrder.setDeliveryMethod(dto.getDeliveryMethod());
+        if (dto.getOrderStatus() != null) existingOrder.setOrderStatus(dto.getOrderStatus());
+        if (dto.getNotes() != null) existingOrder.setNotes(dto.getNotes());
+
+        orderRepository.save(existingOrder);
+        return getOrderById(id);
+    }
+
+    /**
+     * 更新訂單付款資訊
+     */
+    @Transactional
+    public OrderDTO updatePaymentInfo(Long id, OrderDTO dto) {
+        log.info("更新訂單付款資訊 ID={}", id);
+        Order existingOrder = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+
+        if (dto.getPaymentStatus() != null) existingOrder.setPaymentStatus(dto.getPaymentStatus());
+        if (dto.getPaymentMethod() != null) existingOrder.setPaymentMethod(dto.getPaymentMethod());
+        if (dto.getSubtotal() != null) existingOrder.setSubtotal(dto.getSubtotal());
+        if (dto.getDiscountAmount() != null) existingOrder.setDiscountAmount(dto.getDiscountAmount());
+        if (dto.getDiscountNotes() != null) existingOrder.setDiscountNotes(dto.getDiscountNotes());
+        if (dto.getTotalAmount() != null) existingOrder.setTotalAmount(dto.getTotalAmount());
+        if (dto.getDepositAmount() != null) existingOrder.setDepositAmount(dto.getDepositAmount());
+        if (dto.getDepositPaidDate() != null) existingOrder.setDepositPaidDate(dto.getDepositPaidDate());
+        if (dto.getBalanceAmount() != null) existingOrder.setBalanceAmount(dto.getBalanceAmount());
+        if (dto.getBalancePaidDate() != null) existingOrder.setBalancePaidDate(dto.getBalancePaidDate());
+        if (dto.getPaymentNotes() != null) existingOrder.setPaymentNotes(dto.getPaymentNotes());
+
+        orderRepository.save(existingOrder);
+        return getOrderById(id);
+    }
+
+    /**
+     * 更新訂單物流資訊
+     */
+    @Transactional
+    public OrderDTO updateLogisticsInfo(Long id, OrderDTO dto) {
+        log.info("更新訂單物流資訊 ID={}", id);
+        Order existingOrder = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+
+        if (dto.getDeliveryMethod() != null) existingOrder.setDeliveryMethod(dto.getDeliveryMethod());
+        if (dto.getTrackingNumber() != null) existingOrder.setTrackingNumber(dto.getTrackingNumber());
+        if (dto.getShippedDate() != null) existingOrder.setShippedDate(dto.getShippedDate());
+        if (dto.getDeliveredDate() != null) existingOrder.setDeliveredDate(dto.getDeliveredDate());
+
+        orderRepository.save(existingOrder);
+        return getOrderById(id);
+    }
+
+    /**
+     * 更新訂單退款資訊
+     */
+    @Transactional
+    public OrderDTO updateRefundInfo(Long id, OrderDTO dto) {
+        log.info("更新訂單退款資訊 ID={}", id);
+        Order existingOrder = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+
+        if (dto.getRefundAmount() != null) existingOrder.setRefundAmount(dto.getRefundAmount());
+        if (dto.getRefundDate() != null) existingOrder.setRefundDate(dto.getRefundDate());
+        if (dto.getRefundNotes() != null) existingOrder.setRefundNotes(dto.getRefundNotes());
+
+        orderRepository.save(existingOrder);
         return getOrderById(id);
     }
 
@@ -179,25 +281,61 @@ public class OrderService {
     }
 
     /**
-     * 換貨：舊蛇改回 IN_STOCK，新蛇改為 SOLD，品項更新為新蛇並標記 EXCHANGED
+     * 換貨：舊品項保留 snake_id 並標 EXCHANGED（歷史記錄），新建 ACTIVE 品項含新蛇與新價格
      */
     @Transactional
-    public void exchangeOrderItem(Long orderId, Long itemId, Long newSnakeId) {
+    public void exchangeOrderItem(Long orderId, Long itemId, OrderItemDTO dto) {
+        Long newSnakeId = dto.getSnakeId();
         log.info("換貨 品項 ID={} (訂單 ID={})，新蛇 ID={}", itemId, orderId, newSnakeId);
         OrderItem item = orderItemRepository.findById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
+        orderItemRepository.markExchangedById(itemId);
         snakeRepository.updateStatus(item.getSnakeId(), "IN_STOCK");
         snakeRepository.updateStatus(newSnakeId, "SOLD");
-        orderItemRepository.exchangeById(itemId, newSnakeId);
+
+        OrderItem newItem = new OrderItem();
+        newItem.setOrderId(orderId);
+        newItem.setSnakeId(newSnakeId);
+        newItem.setOriginalPrice(dto.getOriginalPrice());
+        newItem.setDiscountAmount(dto.getDiscountAmount() != null ? dto.getDiscountAmount() : BigDecimal.ZERO);
+        newItem.setDiscountNotes(dto.getDiscountNotes());
+        newItem.setActualPrice(dto.getActualPrice());
+        orderItemRepository.save(newItem);
+
         recalculateTotals(orderId);
     }
 
     /**
-     * 重新計算訂單 subtotal 與 total_amount（只計算 ACTIVE 品項）
+     * 更新訂單品項價格資訊（蛇隻不可更改），並重新計算訂單金額
+     */
+    @Transactional
+    public void updateOrderItem(Long orderId, Long itemId, OrderItemDTO dto) {
+        log.info("更新訂單品項 ID={} (訂單 ID={})", itemId, orderId);
+        OrderItem item = orderItemRepository.findById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
+        item.setOriginalPrice(dto.getOriginalPrice());
+        item.setDiscountAmount(dto.getDiscountAmount() != null ? dto.getDiscountAmount() : BigDecimal.ZERO);
+        item.setDiscountNotes(dto.getDiscountNotes());
+        item.setActualPrice(dto.getActualPrice());
+        orderItemRepository.save(item);
+        recalculateTotals(orderId);
+    }
+
+    /**
+     * 重新計算訂單 subtotal 與 total_amount（只計算 ACTIVE 品項）。
+     * 若已無 ACTIVE 品項且訂單尚未取消，自動將訂單狀態改為 CANCELLED。
      */
     private void recalculateTotals(Long orderId) {
         List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
+
+        // 計算原價合計（所有 ACTIVE 品項的原價相加）
         BigDecimal subtotal = items.stream()
+                .filter(i -> "ACTIVE".equals(i.getStatus()))
+                .map(OrderItem::getOriginalPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // 計算實際售價合計（所有 ACTIVE 品項的實際售價相加）
+        BigDecimal itemsTotal = items.stream()
                 .filter(i -> "ACTIVE".equals(i.getStatus()))
                 .map(OrderItem::getActualPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -205,12 +343,21 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + orderId));
 
+        // 總金額 = 品項實際售價合計 - 整筆折扣
         BigDecimal discount = order.getDiscountAmount() != null ? order.getDiscountAmount() : BigDecimal.ZERO;
-        BigDecimal total = subtotal.subtract(discount);
+        BigDecimal total = itemsTotal.subtract(discount);
         if (total.compareTo(BigDecimal.ZERO) < 0) total = BigDecimal.ZERO;
 
         order.setSubtotal(subtotal);
         order.setTotalAmount(total);
+
+        // 無 ACTIVE 品項時自動取消訂單
+        boolean hasActiveItem = items.stream().anyMatch(i -> "ACTIVE".equals(i.getStatus()));
+        if (!hasActiveItem && !"CANCELLED".equals(order.getOrderStatus())) {
+            order.setOrderStatus("CANCELLED");
+            log.info("訂單 ID={} 已無有效品項，自動取消", orderId);
+        }
+
         orderRepository.save(order);
     }
 
@@ -225,6 +372,35 @@ public class OrderService {
             case "CREDIT_CARD"    -> "信用卡";
             case "MOBILE_PAYMENT" -> "行動支付";
             default               -> method;
+        };
+    }
+
+    /**
+     * 訂單狀態代碼轉中文
+     */
+    private String orderStatusLabel(String status) {
+        if (status == null) return null;
+        return switch (status) {
+            case "PENDING"   -> "待確認";
+            case "CONFIRMED" -> "已確認";
+            case "SHIPPED"   -> "已出貨";
+            case "COMPLETED" -> "已完成";
+            case "CANCELLED" -> "已取消";
+            default          -> status;
+        };
+    }
+
+    /**
+     * 付款狀態代碼轉中文
+     */
+    private String paymentStatusLabel(String status) {
+        if (status == null) return null;
+        return switch (status) {
+            case "UNPAID"        -> "未付款";
+            case "DEPOSIT_PAID"  -> "訂金已付";
+            case "FULLY_PAID"    -> "全額已付";
+            case "REFUNDED"      -> "已退款";
+            default              -> status;
         };
     }
 
@@ -284,7 +460,9 @@ public class OrderService {
         dto.setDeliveryMethod(o.getDeliveryMethod());
         dto.setDeliveryMethodLabel(deliveryMethodLabel(o.getDeliveryMethod()));
         dto.setOrderStatus(o.getOrderStatus());
+        dto.setOrderStatusLabel(orderStatusLabel(o.getOrderStatus()));
         dto.setPaymentStatus(o.getPaymentStatus());
+        dto.setPaymentStatusLabel(paymentStatusLabel(o.getPaymentStatus()));
         dto.setPaymentMethod(o.getPaymentMethod());
         dto.setPaymentMethodLabel(paymentMethodLabel(o.getPaymentMethod()));
         dto.setSubtotal(o.getSubtotal());

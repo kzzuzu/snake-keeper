@@ -140,12 +140,12 @@ public class OrderItemJdbcRepository {
     }
 
     /**
-     * 標記品項為換貨（更新為新蛇）
+     * 標記品項為已換貨（只改 status，保留原 snake_id 作為歷史記錄）
      */
-    public void exchangeById(Long id, Long newSnakeId) {
-        String sql = "UPDATE order_items SET status = 'EXCHANGED', snake_id = ?, updated_at = NOW() WHERE id = ?";
-        jdbcTemplate.update(sql, newSnakeId, id);
-        log.info("標記訂單品項換貨，ID: {}，新蛇 ID: {}", id, newSnakeId);
+    public void markExchangedById(Long id) {
+        String sql = "UPDATE order_items SET status = 'EXCHANGED', updated_at = NOW() WHERE id = ?";
+        jdbcTemplate.update(sql, id);
+        log.info("標記訂單品項換貨，ID: {}", id);
     }
 
     /**
