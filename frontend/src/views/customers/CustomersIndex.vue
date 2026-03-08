@@ -74,10 +74,12 @@
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
-        :total="filteredTotal"
+        :total="total"
         :page-sizes="[10, 20, 50, 100]"
         layout="total, sizes, prev, pager, next, jumper"
         class="pagination"
+        @current-change="() => loadCustomers(true)"
+        @size-change="() => { currentPage = 1; loadCustomers(true) }"
       />
     </el-card>
 
@@ -124,8 +126,10 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { customerApi, type CustomerData } from '@/api/customerApi'
+import { useCustomerStore } from '@/stores/customerStore'
 
 const router = useRouter()
+const customerStore = useCustomerStore()
 
 const formRef = ref<FormInstance>()
 
@@ -140,26 +144,30 @@ const formRules: FormRules = {
 
 // 表格資料
 const tableData = ref<CustomerData[]>([])
+const total = ref(0)
 const loading = ref(false)
 const searchKeyword = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
 
-const loadCustomers = async () => {
+const loadCustomers = async (silent = false) => {
   loading.value = true
   try {
-    const response = await customerApi.getAllCustomers()
+    const response = await customerApi.getAllCustomers(currentPage.value - 1, pageSize.value)
     if (response.code === 200) {
-      tableData.value = response.data
+      tableData.value = response.data.content
+      total.value = response.data.total
     } else {
       ElMessage.error(response.message || '載入失敗')
     }
   } catch (error: any) {
-    console.error('載入客戶資料失敗:', error)
-    if (error.response) {
-      ElMessage.error(`載入失敗：${error.response.data?.message || error.response.status}`)
-    } else {
-      ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
+    if (!silent) {
+      console.error('載入客戶資料失敗:', error)
+      if (error.response) {
+        ElMessage.error(`載入失敗：${error.response.data?.message || error.response.status}`)
+      } else {
+        ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
+      }
     }
   } finally {
     loading.value = false
@@ -170,21 +178,14 @@ onMounted(() => {
   loadCustomers()
 })
 
-// 篩選
-const filteredData = computed(() => {
+// 篩選（僅篩選目前頁面資料）
+const filteredTableData = computed(() => {
   if (!searchKeyword.value) return tableData.value
   const kw = searchKeyword.value.toLowerCase()
   return tableData.value.filter(item =>
     item.name.toLowerCase().includes(kw) ||
     item.phone.toLowerCase().includes(kw)
   )
-})
-
-const filteredTotal = computed(() => filteredData.value.length)
-
-const filteredTableData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  return filteredData.value.slice(start, start + pageSize.value)
 })
 
 const indexMethod = (index: number) => {
@@ -239,6 +240,7 @@ const handleDelete = async (row: CustomerData) => {
     const response = await customerApi.deleteCustomer(row.id!)
     if (response.code === 200) {
       ElMessage.success('刪除成功')
+      customerStore.invalidate()
       await loadCustomers()
     } else {
       ElMessage.error(response.message || '刪除失敗')
@@ -271,6 +273,7 @@ const handleSave = async () => {
 
     if (response.code === 200) {
       ElMessage.success(response.message || '儲存成功')
+      customerStore.invalidate()
       dialogVisible.value = false
       await loadCustomers()
     } else {

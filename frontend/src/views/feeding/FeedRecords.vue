@@ -93,9 +93,11 @@
             v-model:current-page="currentPage"
             v-model:page-size="pageSize"
             :page-sizes="[20, 50, 100]"
-            :total="filteredRecords.length"
+            :total="total"
             layout="total, sizes, prev, pager, next"
             background
+            @current-change="() => loadRecords(true)"
+            @size-change="() => { currentPage = 1; loadRecords(true) }"
         />
       </div>
     </el-card>
@@ -194,6 +196,7 @@ const router = useRouter()
 const loading = ref(false)
 
 const allRecords = ref<FeedRecord[]>([])
+const total = ref(0)
 const feederProducts = ref<any[]>([])
 
 // ── 載入資料 ──────────────────────────────────────────
@@ -208,12 +211,13 @@ const loadFeederProducts = async () => {
   }
 }
 
-const loadRecords = async () => {
+const loadRecords = async (silent = false) => {
   loading.value = true
   try {
-    const res = await feedingApi.getAllRecords()
+    const res = await feedingApi.getAllRecords(currentPage.value - 1, pageSize.value)
     if (res.code === 200 && res.data) {
-      allRecords.value = res.data.map((item: any) => ({
+      total.value = res.data.total
+      allRecords.value = res.data.content.map((item: any) => ({
         id: item.id,
         feedingRecordItemId: item.feedingRecordItemId,
         feederProductId: item.feederProductId,
@@ -268,10 +272,7 @@ const filteredRecords = computed(() => {
 const currentPage = ref(1)
 const pageSize = ref(20)
 
-const pagedRecords = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  return filteredRecords.value.slice(start, start + pageSize.value)
-})
+const pagedRecords = computed(() => filteredRecords.value)
 
 // ── Label 映射 ────────────────────────────────────────
 type TagType = '' | 'success' | 'info' | 'warning' | 'danger'

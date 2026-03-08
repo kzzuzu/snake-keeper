@@ -104,10 +104,12 @@
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
-        :total="filteredTotal"
+        :total="total"
         :page-sizes="[10, 20, 50]"
         layout="total, sizes, prev, pager, next, jumper"
         class="pagination"
+        @current-change="() => loadOrders(true)"
+        @size-change="() => { currentPage = 1; loadOrders(true) }"
       />
     </el-card>
 
@@ -262,9 +264,10 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { orderApi, type OrderData } from '@/api/orderApi'
-import { customerApi, type CustomerData } from '@/api/customerApi'
+import { useCustomerStore } from '@/stores/customerStore'
 
 const router = useRouter()
+const customerStore = useCustomerStore()
 const formRef = ref<FormInstance>()
 const editDialogVisible = ref(false)
 const editFormData = ref<OrderData>({} as OrderData)
@@ -277,60 +280,45 @@ const formRules: FormRules = {
 }
 
 const tableData = ref<OrderData[]>([])
-const customers = ref<CustomerData[]>([])
+const total = ref(0)
+const customers = computed(() => customerStore.customers)
 const loading = ref(false)
 const filterStatus = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
 
-const loadOrders = async () => {
+const loadOrders = async (silent = false) => {
   loading.value = true
   try {
-    const res = await orderApi.getAllOrders()
+    const res = await orderApi.getAllOrders(currentPage.value - 1, pageSize.value)
     if (res.code === 200) {
-      tableData.value = res.data
+      tableData.value = res.data.content
+      total.value = res.data.total
     } else {
       ElMessage.error(res.message || '載入失敗')
     }
   } catch (error: any) {
-    console.error('載入訂單資料失敗:', error)
-    ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
+    if (!silent) {
+      console.error('載入訂單資料失敗:', error)
+      ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
+    }
   } finally {
     loading.value = false
   }
 }
 
-const loadCustomers = async () => {
-  try {
-    const res = await customerApi.getAllCustomers()
-    if (res.code === 200) {
-      customers.value = res.data
-    }
-  } catch (error) {
-    console.error('載入客戶資料失敗:', error)
-  }
-}
-
 onMounted(() => {
   loadOrders()
-  loadCustomers()
+  customerStore.loadAll()
 })
 
-// 篩選
-const filteredData = computed(() => {
+// 篩選（僅篩選目前頁面資料）
+const filteredTableData = computed(() => {
   let data = tableData.value
   if (filterStatus.value) {
     data = data.filter(item => item.orderStatus === filterStatus.value)
   }
-  // 依訂單編號由小到大排序
   return data.sort((a, b) => (a.id || 0) - (b.id || 0))
-})
-
-const filteredTotal = computed(() => filteredData.value.length)
-
-const filteredTableData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  return filteredData.value.slice(start, start + pageSize.value)
 })
 
 const indexMethod = (index: number) => {
