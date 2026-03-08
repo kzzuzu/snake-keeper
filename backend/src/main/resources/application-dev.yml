@@ -12,6 +12,7 @@ spring:
         maximum-pool-size: 10
         minimum-idle: 5
         connection-timeout: 30000
+        keepalive-time: 60000
     replica:
       # dev 預設指向同一個 DB（單機開發不需要真正的主從複製）
       # 若要使用 docker-compose 的從庫，設定 DB_REPLICA_HOST=localhost DB_REPLICA_PORT=3308
@@ -23,15 +24,7 @@ spring:
         maximum-pool-size: 5
         minimum-idle: 2
         connection-timeout: 30000
-
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
-        use_sql_comments: true
+        keepalive-time: 60000
 
   data:
     redis:
