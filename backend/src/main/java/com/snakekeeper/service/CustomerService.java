@@ -7,6 +7,8 @@ import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.CustomerJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,7 @@ public class CustomerService {
     /**
      * 查詢所有客戶
      */
+    @Cacheable(value = "customers", key = "'all'")
     @Transactional(readOnly = true)
     public List<CustomerDTO> getAllCustomers() {
         log.info("查詢所有客戶");
@@ -38,6 +41,7 @@ public class CustomerService {
     /**
      * 根據 ID 查詢客戶
      */
+    @Cacheable(value = "customers", key = "'id:' + #id")
     @Transactional(readOnly = true)
     public CustomerDTO getCustomerById(Long id) {
         log.info("查詢客戶 ID={}", id);
@@ -49,6 +53,7 @@ public class CustomerService {
     /**
      * 新增客戶
      */
+    @CacheEvict(value = "customers", allEntries = true)
     @Transactional
     public CustomerDTO createCustomer(CustomerDTO dto) {
         log.info("新增客戶: {}", dto.getName());
@@ -65,6 +70,7 @@ public class CustomerService {
     /**
      * 更新客戶
      */
+    @CacheEvict(value = "customers", allEntries = true)
     @Transactional
     public CustomerDTO updateCustomer(Long id, CustomerDTO dto) {
         log.info("更新客戶 ID={}", id);
@@ -84,6 +90,7 @@ public class CustomerService {
     /**
      * 刪除客戶（軟刪除）
      */
+    @CacheEvict(value = "customers", allEntries = true)
     @Transactional
     public void deleteCustomer(Long id) {
         log.info("刪除客戶 ID={}", id);
