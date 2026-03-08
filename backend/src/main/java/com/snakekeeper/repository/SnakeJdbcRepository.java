@@ -112,9 +112,40 @@ public class SnakeJdbcRepository {
         "  AND (fr_rule.gender = s.gender OR fr_rule.gender = 'BOTH') " +
         "LEFT JOIN feeder_products fp ON fr_rule.feeder_product_id = fp.id ";
 
+    /**
+     * 依年月查詢有入手成本的蛇隻（for 財務計算）
+     */
+    public List<Snake> findArrivalsByYearMonth(String yearMonth) {
+        String sql = BASE_SELECT +
+                     "WHERE s.deleted_at IS NULL AND s.acquisition_cost IS NOT NULL " +
+                     "AND DATE_FORMAT(s.arrival_date, '%Y-%m') = ?";
+        return jdbcTemplate.query(sql, snakeRowMapper, yearMonth);
+    }
+
+    /**
+     * 依年份查詢有入手成本的蛇隻（for 財務計算）
+     */
+    public List<Snake> findArrivalsByYear(String year) {
+        String sql = BASE_SELECT +
+                     "WHERE s.deleted_at IS NULL AND s.acquisition_cost IS NOT NULL " +
+                     "AND YEAR(s.arrival_date) = ?";
+        return jdbcTemplate.query(sql, snakeRowMapper, Integer.parseInt(year));
+    }
+
     public List<Snake> findAll() {
         String sql = BASE_SELECT + "WHERE s.deleted_at IS NULL ORDER BY s.created_at DESC";
         return jdbcTemplate.query(sql, snakeRowMapper);
+    }
+
+    public List<Snake> findPage(int offset, int size) {
+        String sql = BASE_SELECT + "WHERE s.deleted_at IS NULL ORDER BY s.created_at DESC LIMIT ? OFFSET ?";
+        return jdbcTemplate.query(sql, snakeRowMapper, size, offset);
+    }
+
+    public long count() {
+        String sql = "SELECT COUNT(*) FROM snakes WHERE deleted_at IS NULL";
+        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+        return count != null ? count : 0L;
     }
 
     /**

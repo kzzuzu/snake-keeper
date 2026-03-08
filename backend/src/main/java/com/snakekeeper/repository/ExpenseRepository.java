@@ -53,6 +53,26 @@ public class ExpenseRepository {
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 
+    public List<Expense> findByYearMonth(String yearMonth) {
+        String sql = "SELECT * FROM expenses WHERE deleted_at IS NULL " +
+                     "AND DATE_FORMAT(expense_date, '%Y-%m') = ? ORDER BY expense_date ASC";
+        return jdbcTemplate.query(sql, rowMapper, yearMonth);
+    }
+
+    public List<Expense> findByYear(String year) {
+        String sql = "SELECT * FROM expenses WHERE deleted_at IS NULL " +
+                     "AND YEAR(expense_date) = ? ORDER BY expense_date ASC";
+        return jdbcTemplate.query(sql, rowMapper, Integer.parseInt(year));
+    }
+
+    public List<Expense> findMedicalBySnakeId(Long snakeId) {
+        String sql = "SELECT e.* FROM expenses e " +
+                     "JOIN health_records hr ON e.health_record_id = hr.id " +
+                     "WHERE hr.snake_id = ? AND e.category = 'MEDICAL' AND e.deleted_at IS NULL " +
+                     "ORDER BY e.expense_date ASC";
+        return jdbcTemplate.query(sql, rowMapper, snakeId);
+    }
+
     public Expense create(Expense expense) {
         String sql = "INSERT INTO expenses (expense_date, category, amount, description, health_record_id, notes) " +
                      "VALUES (?, ?, ?, ?, ?, ?)";

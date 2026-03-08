@@ -82,12 +82,41 @@ public class OrderJdbcRepository {
         return jdbcTemplate.query(sql, rowMapper);
     }
 
+    public List<Order> findPage(int offset, int size) {
+        String sql = "SELECT * FROM orders WHERE deleted_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?";
+        return jdbcTemplate.query(sql, rowMapper, size, offset);
+    }
+
+    public long count() {
+        String sql = "SELECT COUNT(*) FROM orders WHERE deleted_at IS NULL";
+        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+        return count != null ? count : 0L;
+    }
+
     /**
      * 根據客戶 ID 查詢訂單
      */
     public List<Order> findByCustomerId(Long customerId) {
         String sql = "SELECT * FROM orders WHERE customer_id = ? AND deleted_at IS NULL ORDER BY id DESC";
         return jdbcTemplate.query(sql, rowMapper, customerId);
+    }
+
+    /**
+     * 依年月查詢非取消訂單（for 財務月報）
+     */
+    public List<Order> findByYearMonth(String yearMonth) {
+        String sql = "SELECT * FROM orders WHERE deleted_at IS NULL AND order_status != 'CANCELLED' " +
+                     "AND DATE_FORMAT(order_date, '%Y-%m') = ? ORDER BY id ASC";
+        return jdbcTemplate.query(sql, rowMapper, yearMonth);
+    }
+
+    /**
+     * 依年份查詢非取消訂單（for 財務年報）
+     */
+    public List<Order> findByYear(String year) {
+        String sql = "SELECT * FROM orders WHERE deleted_at IS NULL AND order_status != 'CANCELLED' " +
+                     "AND YEAR(order_date) = ? ORDER BY id ASC";
+        return jdbcTemplate.query(sql, rowMapper, Integer.parseInt(year));
     }
 
     /**
