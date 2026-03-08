@@ -105,10 +105,12 @@
       <el-pagination
           v-model:current-page="currentPage"
           v-model:page-size="pageSize"
-          :total="filteredTotal"
+          :total="total"
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           class="pagination"
+          @current-change="() => loadSnakes(true)"
+          @size-change="() => { currentPage = 1; loadSnakes(true) }"
       />
     </el-card>
 
@@ -230,8 +232,10 @@ import {ElMessage, ElMessageBox} from 'element-plus'
 import type {FormInstance, FormRules} from 'element-plus'
 import {snakeApi, type SnakeData} from '@/api/snakeApi'
 import {speciesApi, type SpeciesData} from '@/api/speciesApi'
+import {useSnakeStore} from '@/stores/snakeStore'
 
 const router = useRouter()
+const snakeStore = useSnakeStore()
 
 // 表單 ref
 const formRef = ref<FormInstance>()
@@ -315,6 +319,7 @@ const getSourceType = (source: string) => {
 
 // 表格資料
 const tableData = ref<SnakeData[]>([])
+const total = ref(0)
 const loading = ref(false)
 const searchKeyword = ref('')
 const searchMorph = ref('')
@@ -325,11 +330,12 @@ const pageSize = ref(10)
 const loadSnakes = async (silent = false) => {
   loading.value = true
   try {
-    const response = await snakeApi.getAllSnakes()
+    const response = await snakeApi.getAllSnakes(currentPage.value - 1, pageSize.value)
     if (response.code === 200) {
-      tableData.value = response.data
+      tableData.value = response.data.content
+      total.value = response.data.total
       if (!silent) {
-        ElMessage.success(`成功載入 ${response.data.length} 筆資料`)
+        ElMessage.success(`成功載入 ${response.data.total} 筆資料`)
       }
     } else {
       ElMessage.error(response.message || '載入失敗')
@@ -369,17 +375,15 @@ onMounted(() => {
   loadSpecies()
 })
 
-// 篩選後的資料
-const filteredData = computed(() => {
+// 篩選後的資料（僅篩選目前頁面資料）
+const filteredTableData = computed(() => {
   let data = tableData.value
 
-  // 蛇代號篩選
   if (searchKeyword.value) {
     const kw = searchKeyword.value.toLowerCase()
     data = data.filter(item => item.code.toLowerCase().includes(kw))
   }
 
-  // 品系篩選
   if (searchMorph.value) {
     const morph = searchMorph.value.toLowerCase()
     data = data.filter(item =>
@@ -389,13 +393,6 @@ const filteredData = computed(() => {
   }
 
   return data
-})
-
-const filteredTotal = computed(() => filteredData.value.length)
-
-const filteredTableData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  return filteredData.value.slice(start, start + pageSize.value)
 })
 
 // 索引方法（考慮分頁）
@@ -562,6 +559,7 @@ const handleDelete = async (row: SnakeData) => {
     const response = await snakeApi.deleteSnake(row.id!)
     if (response.code === 200) {
       ElMessage.success('刪除成功')
+      snakeStore.invalidate()
       await loadSnakes()
     } else {
       ElMessage.error(response.message || '刪除失敗')
@@ -657,6 +655,7 @@ const handleSave = async () => {
 
     if (response.code === 200) {
       ElMessage.success(response.message || '儲存成功')
+      snakeStore.invalidate()
       dialogVisible.value = false
       await loadSnakes()
     } else {
