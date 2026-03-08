@@ -472,7 +472,7 @@ import {ElMessage, ElMessageBox, ElNotification} from 'element-plus'
 import {ArrowLeft, Plus} from '@element-plus/icons-vue'
 import type {FormInstance, FormRules} from 'element-plus'
 import {orderApi, type OrderData, type OrderItemData} from '@/api/orderApi'
-import {snakeApi, type SnakeData} from '@/api/snakeApi'
+import {useSnakeStore} from '@/stores/snakeStore'
 
 const route = useRoute()
 const router = useRouter()
@@ -480,7 +480,8 @@ const router = useRouter()
 const orderId = Number(route.params.id)
 const order = ref<OrderData | null>(null)
 const loading = ref(false)
-const availableSnakes = ref<SnakeData[]>([])
+const snakeStore = useSnakeStore()
+const availableSnakes = computed(() => snakeStore.inStockSnakes)
 
 // --- 載入資料 ---
 
@@ -501,20 +502,9 @@ const loadOrder = async () => {
   }
 }
 
-const loadSnakes = async () => {
-  try {
-    const res = await snakeApi.getAllSnakes()
-    if (res.code === 200) {
-      availableSnakes.value = res.data.filter(s => s.status === 'IN_STOCK')
-    }
-  } catch (error) {
-    console.error('載入蛇隻資料失敗:', error)
-  }
-}
-
 onMounted(() => {
   loadOrder()
-  loadSnakes()
+  snakeStore.loadAll()
 })
 
 

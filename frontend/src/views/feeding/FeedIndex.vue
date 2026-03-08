@@ -247,8 +247,9 @@
 import {ref, computed, watch, onMounted} from 'vue'
 import {ElMessage} from 'element-plus'
 import {Warning} from '@element-plus/icons-vue'
-import {snakeApi, type SnakeData} from '@/api/snakeApi'
+import type {SnakeData} from '@/api/snakeApi'
 import {feedingApi, type FeederProduct} from '@/api/feedingApi'
+import {useSnakeStore} from '@/stores/snakeStore'
 
 // ── 常數 ──────────────────────────────────────────────
 const _now = new Date()
@@ -261,7 +262,10 @@ const TODAY: string = [
 // ── 資料 ──────────────────────────────────────────────
 const loading = ref(false)
 const submitting = ref(false)
-const snakes = ref<SnakeData[]>([])
+const snakeStore = useSnakeStore()
+const snakes = computed(() =>
+  snakeStore.snakes.filter(s => s.status === 'IN_STOCK' || s.status === 'SICK')
+)
 const feederProducts = ref<FeederProduct[]>([])
 const searchCode = ref('')
 const searchSpeciesMorph = ref('')
@@ -270,11 +274,10 @@ const searchSpeciesMorph = ref('')
 onMounted(async () => {
   loading.value = true
   try {
-    const [snakeRes, productRes] = await Promise.all([
-      snakeApi.getAllSnakes(),
+    const [productRes] = await Promise.all([
       feedingApi.getFeederProducts(),
+      snakeStore.loadAll(),
     ])
-    if (snakeRes.data) snakes.value = snakeRes.data.filter(s => s.status === 'IN_STOCK' || s.status === 'SICK')
     if (productRes.data) feederProducts.value = productRes.data
   } catch (e) {
     ElMessage.error('資料載入失敗')

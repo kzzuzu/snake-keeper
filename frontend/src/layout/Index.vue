@@ -76,15 +76,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { authApi } from '@/api/authApi'
 import { useAuthStore } from '@/stores/auth'
+import { useSnakeStore } from '@/stores/snakeStore'
+import { useCustomerStore } from '@/stores/customerStore'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const snakeStore = useSnakeStore()
+const customerStore = useCustomerStore()
+
+onMounted(() => {
+  snakeStore.loadAll()
+  customerStore.loadAll()
+})
 
 const activeMenu = computed(() => route.path)
 

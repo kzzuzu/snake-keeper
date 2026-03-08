@@ -252,14 +252,16 @@ import {ref, computed, onMounted} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {breedingApi, type BreedingRecord} from '@/api/breedingApi'
-import {snakeApi, type SnakeData} from '@/api/snakeApi'
+import type {SnakeData} from '@/api/snakeApi'
+import {useSnakeStore} from '@/stores/snakeStore'
 
 const router = useRouter()
 const loading = ref(false)
 const submitting = ref(false)
 
 const records = ref<BreedingRecord[]>([])
-const snakes = ref<SnakeData[]>([])
+const snakeStore = useSnakeStore()
+const snakes = computed(() => snakeStore.snakes)
 const searchBatch = ref('')
 const searchCode = ref('')
 const searchMorph = ref('')
@@ -269,12 +271,11 @@ const activeSpecies = ref('HS')
 onMounted(async () => {
   loading.value = true
   try {
-    const [recordRes, snakeRes] = await Promise.all([
+    const [recordRes] = await Promise.all([
       breedingApi.getAll(),
-      snakeApi.getAllSnakes(),
+      snakeStore.loadAll(),
     ])
     if (recordRes.data) records.value = recordRes.data
-    if (snakeRes.data) snakes.value = snakeRes.data
   } catch {
     ElMessage.error('資料載入失敗')
   } finally {

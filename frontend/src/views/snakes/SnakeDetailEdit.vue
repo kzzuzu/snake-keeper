@@ -286,9 +286,11 @@ import { ArrowLeft } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { snakeApi, type SnakeData } from '@/api/snakeApi'
 import { studioApi, type StudioData } from '@/api/studioApi'
+import { useSnakeStore } from '@/stores/snakeStore'
 
 const route = useRoute()
 const router = useRouter()
+const snakeStore = useSnakeStore()
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)
@@ -405,9 +407,9 @@ const loadSnakeData = async () => {
   originalCode.value = code
   loading.value = true
   try {
-    const [snakeRes, allSnakesRes, studiosRes] = await Promise.all([
+    const [snakeRes, , studiosRes] = await Promise.all([
       snakeApi.getSnakeByCode(code),
-      snakeApi.getAllSnakes(),
+      snakeStore.loadAll(),
       studioApi.getAllStudios()
     ])
     if (snakeRes.code === 200) {
@@ -445,9 +447,7 @@ const loadSnakeData = async () => {
       ElMessage.error('載入資料失敗：' + snakeRes.message)
       router.back()
     }
-    if (allSnakesRes.code === 200) {
-      allSnakes.value = allSnakesRes.data
-    }
+    allSnakes.value = snakeStore.snakes
     if (studiosRes.code === 200) {
       studioOptions.value = studiosRes.data
     }
@@ -539,6 +539,7 @@ const handleSave = async () => {
     const response = await snakeApi.updateSnake(snakeId.value, formData.value)
     if (response.code === 200) {
       ElMessage.success('儲存成功')
+      snakeStore.invalidate()
       // 使用新代號導回詳細頁
       router.push(`/snakes/detail/${response.data.code}`)
     } else {

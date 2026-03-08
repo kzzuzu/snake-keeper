@@ -500,6 +500,7 @@ import {useRoute, useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {feedingApi, type FeedingRecordItem} from '@/api/feedingApi'
 import {snakeApi} from '@/api/snakeApi'
+import {useSnakeStore} from '@/stores/snakeStore'
 import {breedingApi, type BreedingRecord} from '@/api/breedingApi'
 import {
   weightRecordApi, sheddingRecordApi, healthRecordApi,
@@ -509,6 +510,7 @@ import { expenseApi } from '@/api/expenseApi'
 
 const route = useRoute()
 const router = useRouter()
+const snakeStore = useSnakeStore()
 
 // 蛇隻基本資料
 const snakeId = ref<number>(0)
@@ -784,16 +786,14 @@ const handleEditBasic = () => {
 // 交配記錄操作
 const loadMaleSnakeOptions = async () => {
   try {
-    const res = await snakeApi.getAllSnakes()
-    if (res.code === 200) {
-      const currentSpecies = snakeData.value.species
-      maleSnakeOptions.value = res.data
-        .filter(s => s.gender === 'M' && s.speciesName === currentSpecies && s.status === 'IN_STOCK')
-        .map(s => ({
-          code: s.code,
-          label: s.morphEn ? `${s.code}（${s.morphEn}）` : s.code
-        }))
-    }
+    await snakeStore.loadAll()
+    const currentSpecies = snakeData.value.species
+    maleSnakeOptions.value = snakeStore.snakes
+      .filter(s => s.gender === 'M' && s.speciesName === currentSpecies && s.status === 'IN_STOCK')
+      .map(s => ({
+        code: s.code,
+        label: s.morphEn ? `${s.code}（${s.morphEn}）` : s.code
+      }))
   } catch (error) {
     console.error('載入公蛇列表失敗', error)
   }
