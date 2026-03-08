@@ -48,19 +48,19 @@ const router = createRouter({
                 {
                     path: 'finance',
                     name: 'Finance',
-                    component: () => import('../views/finance/SnakeProfitLossIndex.vue'),
+                    component: () => import('../views/finance/FinanceSnakeProfitLossIndex.vue'),
                     meta: {title: '單蛇損益表'}
                 },
                 {
                     path: 'finance/:code',
                     name: 'FinancePLDetail',
-                    component: () => import('../views/finance/SnakeProfitLossDetail.vue'),
+                    component: () => import('../views/finance/FinanceSnakeProfitLossDetail.vue'),
                     meta: {title: '單蛇損益明細'}
                 },
                 {
                     path: 'expenses',
                     name: 'Expenses',
-                    component: () => import('../views/finance/ExpensesIndex.vue'),
+                    component: () => import('../views/finance/FinanceExpensesIndex.vue'),
                     meta: {title: '支出記錄'}
                 },
                 {
