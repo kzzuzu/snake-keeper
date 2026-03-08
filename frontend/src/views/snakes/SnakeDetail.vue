@@ -95,11 +95,9 @@
       <el-table :data="breedingData" stripe v-loading="breedingLoading">
         <el-table-column prop="maleSnakeCode" label="公蛇" width="130">
           <template #default="{ row }">
-            <router-link v-if="row.maleSnakeCode" :to="`/snakes/detail/${row.maleSnakeCode}`">
-              <el-link type="primary">
-                {{ row.maleSnakeCode }}
-              </el-link>
-            </router-link>
+            <el-link v-if="row.maleSnakeCode" type="primary" @click="router.push(`/snakes/detail/${row.maleSnakeCode}`)">
+              {{ row.maleSnakeCode }}
+            </el-link>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -222,6 +220,13 @@
         <el-table-column prop="treatment" label="處理方式">
           <template #default="{ row }">
             {{ row.treatment || '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="有無就醫" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.hasVetVisit ? 'success' : 'info'" size="small">
+              {{ row.hasVetVisit ? '有' : '無' }}
+            </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="vetNotes" label="獸醫建議">
@@ -352,9 +357,44 @@
         <el-form-item label="處理方式">
           <el-input v-model="healthForm.treatment" type="textarea" :rows="3"/>
         </el-form-item>
-        <el-form-item label="獸醫建議">
-          <el-input v-model="healthForm.vetNotes" type="textarea" :rows="3" placeholder="若有就醫，請填寫獸醫建議"/>
+        <el-form-item label="有無就醫">
+          <el-radio-group v-model="healthForm.hasVetVisit">
+            <el-radio :label="true">有</el-radio>
+            <el-radio :label="false">無</el-radio>
+          </el-radio-group>
         </el-form-item>
+        <template v-if="healthForm.hasVetVisit">
+          <el-form-item label="看診日期" required>
+            <el-date-picker
+              v-model="healthForm.consultationDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              placeholder="選擇看診日期"
+              style="width: 100%;"
+            />
+          </el-form-item>
+          <el-form-item label="看診金額" required>
+            <el-input-number
+              v-model="healthForm.consultationCost"
+              :min="0"
+              :step="100"
+              :precision="0"
+              placeholder="輸入看診費用"
+              style="width: 100%;"
+            />
+          </el-form-item>
+          <el-form-item label="費用說明">
+            <el-input
+              v-model="healthForm.consultationNotes"
+              placeholder="例如：診察費、藥費、檢查費等"
+              type="textarea"
+              :rows="2"
+            />
+          </el-form-item>
+          <el-form-item label="獸醫建議">
+            <el-input v-model="healthForm.vetNotes" type="textarea" :rows="3" placeholder="請填寫獸醫建議"/>
+          </el-form-item>
+        </template>
 
         <el-form-item label="狀態">
           <el-select v-model="healthForm.status" style="width: 100%">
@@ -455,7 +495,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, onMounted, computed} from 'vue'
+import {ref, onMounted, computed, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {feedingApi, type FeedingRecordItem} from '@/api/feedingApi'
@@ -465,6 +505,7 @@ import {
   weightRecordApi, sheddingRecordApi, healthRecordApi,
   type WeightRecordItem, type SheddingRecordItem, type HealthRecordItem
 } from '@/api/recordApi'
+import { expenseApi } from '@/api/expenseApi'
 
 const route = useRoute()
 const router = useRouter()
@@ -571,6 +612,10 @@ const healthForm = ref({
   type: 'CHECKUP' as 'ILLNESS' | 'INJURY' | 'PARASITE' | 'CHECKUP' | 'OTHER',
   description: '',
   treatment: '',
+  hasVetVisit: false,
+  consultationDate: '',
+  consultationCost: 0,
+  consultationNotes: '',
   vetNotes: '',
   status: 'ONGOING' as 'ONGOING' | 'RESOLVED',
   notes: ''
@@ -1007,6 +1052,10 @@ const handleAddHealth = () => {
     type: 'CHECKUP',
     description: '',
     treatment: '',
+    hasVetVisit: false,
+    consultationDate: today || '',
+    consultationCost: 0,
+    consultationNotes: '',
     vetNotes: '',
     status: 'ONGOING',
     notes: ''
@@ -1014,24 +1063,59 @@ const handleAddHealth = () => {
   healthDialogVisible.value = true
 }
 
-const handleEditHealth = (row: HealthRecordItem) => {
+const handleEditHealth = async (row: HealthRecordItem) => {
   healthDialogTitle.value = '編輯健康記錄'
+  const today = new Date().toISOString().split('T')[0]
+
+  // 基本信息
   healthForm.value = {
     id: row.id,
     recordDate: row.recordDate,
     type: row.type,
     description: row.description || '',
     treatment: row.treatment || '',
+    hasVetVisit: row.hasVetVisit || false,
+    consultationDate: today || '',
+    consultationCost: 0,
+    consultationNotes: '',
     vetNotes: row.vetNotes || '',
     status: row.status,
     notes: row.notes || ''
   }
+
+  // 如果有就医记录，尝试加载关联的 expense 数据
+  if (row.hasVetVisit) {
+    try {
+      const expenseResponse = await expenseApi.getByHealthRecordId(row.id)
+      if (expenseResponse.code === 200 && expenseResponse.data) {
+        healthForm.value.consultationDate = expenseResponse.data.expenseDate
+        healthForm.value.consultationCost = expenseResponse.data.amount
+        healthForm.value.consultationNotes = expenseResponse.data.notes || ''
+      }
+    } catch (error) {
+      console.error('載入醫療費用記錄失敗', error)
+      // 如果加载失败，使用默认值
+    }
+  }
+
   healthDialogVisible.value = true
 }
 
 const handleDeleteHealth = async (row: HealthRecordItem) => {
   try {
-    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？', '警告', {type: 'warning'})
+    await ElMessageBox.confirm('確定要刪除這筆記錄嗎？關聯的醫療費用記錄也會一併刪除。', '警告', {type: 'warning'})
+
+    // 先尝试删除关联的expense记录
+    try {
+      const expenseResponse = await expenseApi.getByHealthRecordId(row.id)
+      if (expenseResponse.code === 200 && expenseResponse.data) {
+        await expenseApi.delete(expenseResponse.data.id)
+      }
+    } catch (error) {
+      console.error('刪除關聯費用記錄失敗', error)
+    }
+
+    // 删除健康记录
     const response = await healthRecordApi.delete(row.id)
     if (response.code === 200) {
       healthData.value = healthData.value.filter(item => item.id !== row.id)
@@ -1047,30 +1131,102 @@ const handleDeleteHealth = async (row: HealthRecordItem) => {
 const handleSaveHealth = async () => {
   try {
     const form = healthForm.value
+
+    // 验证：如果有就医，必须填写看诊日期和金额
+    if (form.hasVetVisit) {
+      if (!form.consultationDate) {
+        ElMessage.warning('請填寫看診日期')
+        return
+      }
+      if (!form.consultationCost || form.consultationCost <= 0) {
+        ElMessage.warning('請填寫看診金額')
+        return
+      }
+    }
+
     const payload = {
       snakeId: snakeId.value,
       recordDate: form.recordDate,
       type: form.type,
       description: form.description,
       treatment: form.treatment,
+      hasVetVisit: form.hasVetVisit,
       vetNotes: form.vetNotes,
       status: form.status,
       notes: form.notes
     }
+
     if (form.id === 0) {
+      // 新增健康记录
       const response = await healthRecordApi.create(payload as any)
       if (response.code === 200) {
         healthData.value.unshift(response.data)
+
+        // 如果有就医，创建expense记录
+        if (form.hasVetVisit && form.consultationCost > 0) {
+          const expensePayload = {
+            expenseDate: form.consultationDate,
+            category: 'MEDICAL' as const,
+            amount: form.consultationCost,
+            description: `${snakeData.value.code} 醫療費用`,
+            healthRecordId: response.data.id,
+            notes: form.consultationNotes || ''
+          }
+
+          const expenseResponse = await expenseApi.create(expensePayload)
+          if (expenseResponse.code !== 200) {
+            console.error('創建醫療費用記錄失敗', expenseResponse.message)
+            ElMessage.warning('健康記錄已保存，但醫療費用記錄創建失敗')
+          }
+        }
+
         ElMessage.success('新增成功')
       } else {
         ElMessage.error('新增失敗：' + response.message)
         return
       }
     } else {
+      // 更新健康记录
       const response = await healthRecordApi.update(form.id, payload as any)
       if (response.code === 200) {
         const index = healthData.value.findIndex(item => item.id === form.id)
         if (index !== -1) healthData.value[index] = response.data
+
+        // 如果有就医，更新或创建expense记录
+        if (form.hasVetVisit && form.consultationCost > 0) {
+          try {
+            // 先尝试获取已存在的expense记录
+            const existingExpenseResponse = await expenseApi.getByHealthRecordId(form.id)
+
+            if (existingExpenseResponse.code === 200 && existingExpenseResponse.data) {
+              // 更新现有记录 - 需要传递完整的数据
+              const expensePayload = {
+                expenseDate: form.consultationDate,
+                category: 'MEDICAL' as const,
+                amount: form.consultationCost,
+                description: `${snakeData.value.code} 醫療費用`,
+                healthRecordId: form.id,
+                notes: form.consultationNotes || ''
+              }
+              await expenseApi.update(existingExpenseResponse.data.id, expensePayload)
+            } else {
+              // 创建新记录
+              const expensePayload = {
+                expenseDate: form.consultationDate,
+                category: 'MEDICAL' as const,
+                amount: form.consultationCost,
+                description: `${snakeData.value.code} 醫療費用`,
+                healthRecordId: form.id,
+                notes: form.consultationNotes || ''
+              }
+              await expenseApi.create(expensePayload)
+            }
+          } catch (error) {
+            console.error('處理醫療費用記錄失敗', error)
+            ElMessage.warning('健康記錄已更新，但醫療費用記錄處理失敗')
+          }
+        }
+
         ElMessage.success('更新成功')
       } else {
         ElMessage.error('更新失敗：' + response.message)
@@ -1147,6 +1303,13 @@ const getResultType = (result: string) => {
 
 onMounted(() => {
   loadSnakeData()
+})
+
+// 監聽路由參數變化，當從一個蛇隻頁面跳轉到另一個蛇隻頁面時重新載入資料
+watch(() => route.params.code, (newCode, oldCode) => {
+  if (newCode && newCode !== oldCode) {
+    loadSnakeData()
+  }
 })
 </script>
 
