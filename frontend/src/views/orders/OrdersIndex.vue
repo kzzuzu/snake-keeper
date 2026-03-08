@@ -54,15 +54,15 @@
           </el-table-column>
           <el-table-column label="訂單狀態" width="100">
             <template #default="{ row }">
-              <el-tag :type="orderStatusType(row.orderStatus)" size="small">
-                {{ orderStatusLabel(row.orderStatus) }}
+              <el-tag :type="getOrderStatusType(row.orderStatus)" size="small">
+                {{ row.orderStatusLabel || row.orderStatus }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column label="付款狀態" width="110">
             <template #default="{ row }">
-              <el-tag :type="paymentStatusType(row.paymentStatus)" size="small">
-                {{ paymentStatusLabel(row.paymentStatus) }}
+              <el-tag :type="getPaymentStatusType(row.paymentStatus)" size="small">
+                {{ row.paymentStatusLabel || row.paymentStatus }}
               </el-tag>
             </template>
           </el-table-column>
@@ -73,7 +73,7 @@
           </el-table-column>
           <el-table-column label="整筆折扣" width="110" align="right">
             <template #default="{ row }">
-              {{ row.discountAmount && Number(row.discountAmount) > 0 ? `$${row.discountAmount}` : '-' }}
+              {{ row.discountAmount != null ? `$${row.discountAmount}` : '-' }}
             </template>
           </el-table-column>
           <el-table-column label="總金額" width="110" align="right">
@@ -83,7 +83,7 @@
           </el-table-column>
           <el-table-column label="訂金金額" width="110" align="right">
             <template #default="{ row }">
-              {{ row.depositAmount ? `$${row.depositAmount}` : '-' }}
+              {{ row.depositAmount != null ? `$${row.depositAmount}` : '-' }}
             </template>
           </el-table-column>
           <el-table-column label="訂金付款日期" width="120">
@@ -266,7 +266,6 @@ import { customerApi, type CustomerData } from '@/api/customerApi'
 
 const router = useRouter()
 const formRef = ref<FormInstance>()
-const editFormRef = ref<FormInstance>()
 const editDialogVisible = ref(false)
 const editFormData = ref<OrderData>({} as OrderData)
 
@@ -319,8 +318,12 @@ onMounted(() => {
 
 // 篩選
 const filteredData = computed(() => {
-  if (!filterStatus.value) return tableData.value
-  return tableData.value.filter(item => item.orderStatus === filterStatus.value)
+  let data = tableData.value
+  if (filterStatus.value) {
+    data = data.filter(item => item.orderStatus === filterStatus.value)
+  }
+  // 依訂單編號由小到大排序
+  return data.sort((a, b) => (a.id || 0) - (b.id || 0))
 })
 
 const filteredTotal = computed(() => filteredData.value.length)
@@ -334,17 +337,8 @@ const indexMethod = (index: number) => {
   return (currentPage.value - 1) * pageSize.value + index + 1
 }
 
-// Label / Tag helpers
-
-const orderStatusLabel = (v: string) => {
-  const map: Record<string, string> = {
-    PENDING: '待確認', CONFIRMED: '已確認', SHIPPED: '已出貨',
-    COMPLETED: '已完成', CANCELLED: '已取消'
-  }
-  return map[v] || v || '-'
-}
-
-const orderStatusType = (v: string): any => {
+// Tag 顏色類型映射（只負責顯示顏色，Label 由後端提供）
+const getOrderStatusType = (v: string) => {
   const map: Record<string, string> = {
     PENDING: 'warning', CONFIRMED: 'primary', SHIPPED: 'info',
     COMPLETED: 'success', CANCELLED: 'danger'
@@ -352,16 +346,8 @@ const orderStatusType = (v: string): any => {
   return map[v] || ''
 }
 
-const paymentStatusLabel = (v: string) => {
-  const map: Record<string, string> = {
-    UNPAID: '未付款', DEPOSIT_PAID: '訂金已付',
-    FULLY_PAID: '全額已付', REFUNDED: '已退款'
-  }
-  return map[v] || v || '-'
-}
 
-
-const paymentStatusType = (v: string): any => {
+const getPaymentStatusType = (v: string) => {
   const map: Record<string, string> = {
     UNPAID: 'danger', DEPOSIT_PAID: 'warning',
     FULLY_PAID: 'success', REFUNDED: 'info'
@@ -482,20 +468,12 @@ const handleSave = async () => {
   width: 200px;
 }
 
-.table-container {
-  margin-top: 20px;
-  width: 100%;
-}
-
-.order-table {
-  width: 100%;
-}
-
 .pagination {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
 }
+
 
 @media screen and (max-width: 768px) {
   .orders-page {

@@ -30,7 +30,9 @@ export interface OrderData {
   deliveryMethod: string
   deliveryMethodLabel?: string
   orderStatus?: string
+  orderStatusLabel?: string
   paymentStatus?: string
+  paymentStatusLabel?: string
   paymentMethod?: string
   paymentMethodLabel?: string
   subtotal?: number
@@ -75,6 +77,22 @@ export const orderApi = {
     return http.put(`/orders/${id}`, data)
   },
 
+  updateBasicInfo(id: number, data: Partial<OrderData>): Promise<ApiResponse<OrderData>> {
+    return http.put(`/orders/${id}/basic`, data)
+  },
+
+  updatePaymentInfo(id: number, data: Partial<OrderData>): Promise<ApiResponse<OrderData>> {
+    return http.put(`/orders/${id}/payment`, data)
+  },
+
+  updateLogisticsInfo(id: number, data: Partial<OrderData>): Promise<ApiResponse<OrderData>> {
+    return http.put(`/orders/${id}/logistics`, data)
+  },
+
+  updateRefundInfo(id: number, data: Partial<OrderData>): Promise<ApiResponse<OrderData>> {
+    return http.put(`/orders/${id}/refund`, data)
+  },
+
   deleteOrder(id: number): Promise<ApiResponse<void>> {
     return http.delete(`/orders/${id}`)
   },
@@ -87,8 +105,12 @@ export const orderApi = {
     return http.post(`/orders/${orderId}/items/${itemId}/return`, { returnReason, returnNotes })
   },
 
-  exchangeOrderItem(orderId: number, itemId: number, newSnakeId: number): Promise<ApiResponse<void>> {
-    return http.post(`/orders/${orderId}/items/${itemId}/exchange`, { snakeId: newSnakeId })
+  exchangeOrderItem(orderId: number, itemId: number, data: OrderItemData): Promise<ApiResponse<void>> {
+    return http.post(`/orders/${orderId}/items/${itemId}/exchange`, data)
+  },
+
+  updateOrderItem(orderId: number, itemId: number, data: Partial<OrderItemData>): Promise<ApiResponse<void>> {
+    return http.put(`/orders/${orderId}/items/${itemId}`, data)
   },
 
   deleteOrderItem(orderId: number, itemId: number): Promise<ApiResponse<void>> {
