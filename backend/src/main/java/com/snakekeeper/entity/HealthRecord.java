@@ -18,6 +18,7 @@ public class HealthRecord {
     private String type; // ILLNESS, INJURY, PARASITE, CHECKUP, OTHER
     private String description;
     private String treatment;
+    private Boolean hasVetVisit;
     private String vetNotes;
     private String status; // ONGOING, RESOLVED
     private String notes;
