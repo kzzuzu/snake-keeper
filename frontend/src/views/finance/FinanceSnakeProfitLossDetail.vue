@@ -36,7 +36,7 @@
       <el-descriptions :column="2" border>
         <el-descriptions-item label="來源">{{ selectedSnake?.sourceLabel || '-' }}</el-descriptions-item>
         <el-descriptions-item label="到場日期">{{ selectedSnake?.arrivalDate || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="入手成本" :span="2">NT$ {{ formatNum(acquisitionCost) }}</el-descriptions-item>
+        <el-descriptions-item label="入手成本" :span="2">NT$ {{ formatNum(profitLossData?.acquisitionCost ?? 0) }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
 
@@ -45,10 +45,10 @@
       <template #header>
         <div class="card-header">
           <span>飼料成本</span>
-          <span class="header-amount">NT$ {{ formatNum(feedCost) }}</span>
+          <span class="header-amount">NT$ {{ formatNum(profitLossData?.feedCost ?? 0) }}</span>
         </div>
       </template>
-      <el-table :data="feedingRecords" stripe v-loading="loading">
+      <el-table :data="profitLossData?.feedingRecords ?? []" stripe v-loading="loading">
         <el-table-column label="餵食日期" prop="fedDate" width="130" />
         <el-table-column label="飼料" prop="foodType" min-width="150">
           <template #default="{ row }">{{ row.foodType || '-' }}</template>
@@ -69,10 +69,10 @@
       <template #header>
         <div class="card-header">
           <span>醫療成本</span>
-          <span class="header-amount">NT$ {{ formatNum(medicalCost) }}</span>
+          <span class="header-amount">NT$ {{ formatNum(profitLossData?.medicalCost ?? 0) }}</span>
         </div>
       </template>
-      <el-table :data="medicalRecords" stripe v-loading="loading">
+      <el-table :data="profitLossData?.medicalRecords ?? []" stripe v-loading="loading">
         <el-table-column label="日期" prop="recordDate" width="130" />
         <el-table-column label="項目說明" prop="description" min-width="200" />
         <el-table-column label="費用" width="120" align="right">
@@ -90,24 +90,24 @@
       </template>
       <el-descriptions :column="2" border>
         <el-descriptions-item label="訂單編號">
-          <template v-if="orderInfo">
-            <el-link type="primary" @click="router.push(`/orders/${orderInfo.orderId}`)">
-              #{{ orderInfo.orderId }}
+          <template v-if="profitLossData?.orderId">
+            <el-link type="primary" @click="router.push(`/orders/${profitLossData.orderId}`)">
+              #{{ profitLossData.orderId }}
             </el-link>
-            <span v-if="orderInfo.customerName"> - {{ orderInfo.customerName }}</span>
+            <span v-if="profitLossData.customerName"> - {{ profitLossData.customerName }}</span>
           </template>
           <span v-else style="color: #909399; font-size: 13px;">
-            {{ salePrice > 0 ? '手動設定（無訂單記錄）' : '-' }}
+            {{ (profitLossData?.salePrice ?? 0) > 0 ? '手動設定（無訂單記錄）' : '-' }}
           </span>
         </el-descriptions-item>
         <el-descriptions-item label="售出狀態">
-          <el-tag :type="salePrice > 0 ? 'success' : 'info'" size="small">
-            {{ salePrice > 0 ? '已售出' : '未售出' }}
+          <el-tag :type="(profitLossData?.salePrice ?? 0) > 0 ? 'success' : 'info'" size="small">
+            {{ (profitLossData?.salePrice ?? 0) > 0 ? '已售出' : '未售出' }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="售出價格" :span="2">
-          <span :class="salePrice > 0 ? 'amount-positive' : ''">
-            NT$ {{ formatNum(salePrice) }}
+          <span :class="(profitLossData?.salePrice ?? 0) > 0 ? 'amount-positive' : ''">
+            NT$ {{ formatNum(profitLossData?.salePrice ?? 0) }}
           </span>
         </el-descriptions-item>
       </el-descriptions>
@@ -121,19 +121,19 @@
       <div class="summary-content">
         <div class="summary-row">
           <span class="summary-label">入手成本</span>
-          <span class="summary-value negative">NT$ {{ formatNum(acquisitionCost) }}</span>
+          <span class="summary-value negative">NT$ {{ formatNum(profitLossData?.acquisitionCost ?? 0) }}</span>
         </div>
         <div class="summary-row">
           <span class="summary-label">飼料成本</span>
-          <span class="summary-value negative">NT$ {{ formatNum(feedCost) }}</span>
+          <span class="summary-value negative">NT$ {{ formatNum(profitLossData?.feedCost ?? 0) }}</span>
         </div>
         <div class="summary-row">
           <span class="summary-label">醫療成本</span>
-          <span class="summary-value negative">NT$ {{ formatNum(medicalCost) }}</span>
+          <span class="summary-value negative">NT$ {{ formatNum(profitLossData?.medicalCost ?? 0) }}</span>
         </div>
         <div class="summary-row">
           <span class="summary-label">售出價格</span>
-          <span class="summary-value positive">NT$ {{ formatNum(salePrice) }}</span>
+          <span class="summary-value positive">NT$ {{ formatNum(profitLossData?.salePrice ?? 0) }}</span>
         </div>
         <div class="summary-divider"></div>
         <div class="summary-row summary-total">
@@ -154,48 +154,23 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { snakeApi, type SnakeData } from '@/api/snakeApi'
-import { feedingApi } from '@/api/feedingApi'
-import { orderApi } from '@/api/orderApi'
-import { expenseApi } from '@/api/expenseApi'
-
-interface FeedingRecord {
-  id: number
-  fedDate: string
-  foodType: string
-  result: string
-  cost: number
-  quantity?: number
-  notes?: string
-}
-
-interface MedicalRecord {
-  id?: number
-  recordDate: string
-  description: string
-  cost: number
-  notes?: string
-}
-
-interface OrderInfo {
-  orderId: number
-  customerName?: string
-}
+import { financeApi, type SnakeProfitLossData } from '@/api/financeApi'
 
 const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
 const selectedSnake = ref<SnakeData | null>(null)
 
-const acquisitionCost = ref(0)
-const feedCost = ref(0)
-const medicalCost = ref(0)
-const salePrice = ref(0)
-const feedingRecords = ref<FeedingRecord[]>([])
-const medicalRecords = ref<MedicalRecord[]>([])
-const orderInfo = ref<OrderInfo | null>(null)
+const profitLossData = ref<SnakeProfitLossData | null>(null)
 
-const totalCost = computed(() => acquisitionCost.value + feedCost.value + medicalCost.value)
-const grossProfit = computed(() => salePrice.value - totalCost.value)
+const totalCost = computed(() =>
+  (profitLossData.value?.acquisitionCost ?? 0) +
+  (profitLossData.value?.feedCost ?? 0) +
+  (profitLossData.value?.medicalCost ?? 0)
+)
+const grossProfit = computed(() =>
+  (profitLossData.value?.salePrice ?? 0) - totalCost.value
+)
 
 const getStatusTagType = (status: string) => {
   const map: Record<string, string> = {
@@ -205,45 +180,6 @@ const getStatusTagType = (status: string) => {
 }
 
 const formatNum = (n: number) => Math.round(n).toLocaleString()
-
-const loadFeedingRecords = async (snakeId: number) => {
-  const res = await feedingApi.getAllFeedingRecords(snakeId)
-  if (res.code !== 200) return
-  feedingRecords.value = res.data.filter((r: any) => r.result === '接受')
-  feedCost.value = feedingRecords.value.reduce((sum, r) => sum + (r.cost || 0), 0)
-}
-
-const loadMedicalRecords = async (snakeId: number) => {
-  const res = await expenseApi.getAll()
-  if (res.code !== 200) return
-  medicalRecords.value = res.data
-    .filter((e: any) => e.category === 'MEDICAL' && e.healthRecordId)
-    .map((e: any) => ({
-      id: e.id,
-      recordDate: e.expenseDate,
-      description: e.description,
-      cost: e.amount,
-      notes: e.notes || ''
-    }))
-  medicalCost.value = medicalRecords.value.reduce((sum, r) => sum + (r.cost || 0), 0)
-}
-
-const loadSaleInfo = async (snakeId: number, snakeSalePrice: number) => {
-  const res = await orderApi.getAllOrders()
-  if (res.code !== 200) {
-    salePrice.value = snakeSalePrice
-    return
-  }
-  for (const order of res.data) {
-    const item = (order.items || []).find((i: any) => i.snakeId === snakeId)
-    if (item) {
-      salePrice.value = item.actualPrice || 0
-      orderInfo.value = { orderId: order.id!, customerName: order.customerName }
-      return
-    }
-  }
-  salePrice.value = snakeSalePrice
-}
 
 const loadData = async () => {
   const code = route.params.code as string
@@ -257,16 +193,12 @@ const loadData = async () => {
       router.push('/finance')
       return
     }
+    selectedSnake.value = snakeRes.data
 
-    const snake = snakeRes.data
-    selectedSnake.value = snake
-    acquisitionCost.value = snake.acquisitionCost || 0
-
-    await Promise.all([
-      loadFeedingRecords(snake.id!),
-      loadMedicalRecords(snake.id!),
-      loadSaleInfo(snake.id!, snake.salePrice || 0)
-    ])
+    const plRes = await financeApi.getSnakeProfitLoss(snakeRes.data.id!)
+    if (plRes.code === 200) {
+      profitLossData.value = plRes.data
+    }
   } catch (err) {
     ElMessage.error('載入資料失敗')
   } finally {

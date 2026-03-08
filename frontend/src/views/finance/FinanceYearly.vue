@@ -24,22 +24,22 @@
       <el-row :gutter="20" class="stat-row">
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
-            <el-statistic title="年度總收入" :value="yearlySummary.totalRevenue" :precision="0" prefix="NT$" />
+            <el-statistic title="年度總收入" :value="financeData?.totalRevenue ?? 0" :precision="0" prefix="NT$" />
           </el-card>
         </el-col>
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
-            <el-statistic title="年度總支出" :value="yearlySummary.totalExpense" :precision="0" prefix="NT$" />
+            <el-statistic title="年度總支出" :value="financeData?.totalExpense ?? 0" :precision="0" prefix="NT$" />
           </el-card>
         </el-col>
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
-            <el-statistic title="年度淨利" :value="yearlySummary.netProfit" :precision="0" prefix="NT$" />
+            <el-statistic title="年度淨利" :value="financeData?.netProfit ?? 0" :precision="0" prefix="NT$" />
           </el-card>
         </el-col>
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
-            <el-statistic title="利潤率" :value="yearlySummary.profitMargin" suffix="%" :precision="1" />
+            <el-statistic title="利潤率" :value="financeData?.profitMargin ?? 0" suffix="%" :precision="1" />
           </el-card>
         </el-col>
       </el-row>
@@ -49,7 +49,7 @@
       <!-- 月度趨勢 -->
       <h3 class="section-title">月度趨勢</h3>
       <div class="table-scroll">
-        <el-table :data="monthlyTrend" stripe v-loading="loading" border show-summary :summary-method="getSummary">
+        <el-table :data="financeData?.monthlyTrend ?? []" stripe v-loading="loading" border show-summary :summary-method="getSummary">
           <el-table-column prop="month" label="月份" width="72" align="center" fixed />
           <el-table-column label="飼料" align="right" min-width="110">
             <template #default="{ row }">
@@ -129,21 +129,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import * as XLSX from 'xlsx'
-import { orderApi, type OrderData } from '@/api/orderApi'
-import { expenseApi, type ExpenseItem } from '@/api/expenseApi'
-import { snakeApi, type SnakeData } from '@/api/snakeApi'
+import { financeApi, type YearlyFinanceData } from '@/api/financeApi'
 
 const router = useRouter()
 const loading = ref(false)
 const selectedYear = ref(new Date().getFullYear().toString())
 
-const allOrders = ref<OrderData[]>([])
-const allExpenses = ref<ExpenseItem[]>([])
-const allSnakes = ref<SnakeData[]>([])
+const financeData = ref<YearlyFinanceData | null>(null)
 
 interface MonthRow {
   month: string
@@ -159,73 +155,9 @@ interface MonthRow {
   profit: number
 }
 
-const monthKey = (m: number) => `${selectedYear.value}-${String(m).padStart(2, '0')}`
-
-// 當年訂單收入（非取消）
-const yearOrders = computed(() =>
-  allOrders.value.filter(o =>
-    o.orderStatus !== 'CANCELLED' &&
-    o.orderDate?.startsWith(selectedYear.value)
-  )
-)
-
-// 當年費用
-const yearExpenses = computed(() =>
-  allExpenses.value.filter(e => e.expenseDate?.startsWith(selectedYear.value))
-)
-
-// 當年到場蛇隻入手成本（按月）
-const acquisitionByMonth = computed(() => {
-  const map = new Map<string, number>()
-  for (const s of allSnakes.value) {
-    if (!s.arrivalDate || !s.acquisitionCost) continue
-    if (!s.arrivalDate.startsWith(selectedYear.value)) continue
-    const mk = s.arrivalDate.slice(0, 7)
-    map.set(mk, (map.get(mk) || 0) + s.acquisitionCost)
-  }
-  return map
-})
-
-// 月度趨勢（1-12月）
-const monthlyTrend = computed<MonthRow[]>(() => {
-  return Array.from({ length: 12 }, (_, i) => {
-    const mk = monthKey(i + 1)
-    const me = yearExpenses.value.filter(e => e.expenseDate?.startsWith(mk))
-
-    const sumCat = (cat: string) => me.filter(e => e.category === cat).reduce((s, e) => s + e.amount, 0)
-
-    const feed = sumCat('FEED')
-    const equipment = sumCat('EQUIPMENT')
-    const medical = sumCat('MEDICAL')
-    const water = sumCat('WATER')
-    const electricity = sumCat('ELECTRICITY')
-    const consumable = sumCat('CONSUMABLE')
-    const snakeAcquisition = (acquisitionByMonth.value.get(mk) || 0) + sumCat('SNAKE_PURCHASE')
-    const other = sumCat('OTHER')
-    const revenue = yearOrders.value
-      .filter(o => o.orderDate?.startsWith(mk))
-      .reduce((sum, o) => sum + (o.totalAmount || 0), 0)
-    const totalExpense = feed + equipment + medical + water + electricity + consumable + snakeAcquisition + other
-    const profit = revenue - totalExpense
-
-    return { month: `${i + 1} 月`, feed, equipment, medical, water, electricity, consumable, snakeAcquisition, other, revenue, profit }
-  })
-})
-
-const yearlySummary = computed(() => {
-  const rows = monthlyTrend.value
-  const totalRevenue = rows.reduce((s, r) => s + r.revenue, 0)
-  const totalExpense = rows.reduce((s, r) => s + r.feed + r.equipment + r.medical + r.water + r.electricity + r.consumable + r.snakeAcquisition + r.other, 0)
-  const netProfit = totalRevenue - totalExpense
-  const profitMargin = totalRevenue > 0
-    ? Math.round((netProfit / totalRevenue) * 1000) / 10
-    : totalExpense > 0 ? -100 : 0
-  return { totalRevenue, totalExpense, netProfit, profitMargin }
-})
-
 // 合計列
 const getSummary = () => {
-  const rows = monthlyTrend.value
+  const rows = financeData.value?.monthlyTrend ?? []
   const sum = (key: keyof MonthRow) => rows.reduce((s, r) => s + (r[key] as number), 0)
   const totalRevenue = sum('revenue')
   const totalExpense = sum('feed') + sum('equipment') + sum('medical') + sum('water') + sum('electricity') + sum('consumable') + sum('snakeAcquisition') + sum('other')
@@ -250,14 +182,12 @@ const formatCurrency = (value: number) => `NT$ ${Math.round(value).toLocaleStrin
 const loadData = async () => {
   loading.value = true
   try {
-    const [ordersRes, expensesRes, snakesRes] = await Promise.all([
-      orderApi.getAllOrders(),
-      expenseApi.getAll(),
-      snakeApi.getAllSnakes(),
-    ])
-    if (ordersRes.code === 200) allOrders.value = ordersRes.data
-    if (expensesRes.code === 200) allExpenses.value = expensesRes.data
-    if (snakesRes.code === 200) allSnakes.value = snakesRes.data
+    const res = await financeApi.getYearly(selectedYear.value)
+    if (res.code === 200) {
+      financeData.value = res.data
+    } else {
+      ElMessage.error(res.message || '載入失敗')
+    }
   } catch {
     ElMessage.error('載入資料失敗')
   } finally {
@@ -269,7 +199,8 @@ const exportExcel = () => {
   const wb = XLSX.utils.book_new()
 
   // 工作表1：月度趨勢
-  const trendRows = monthlyTrend.value.map(r => ({
+  const trend = financeData.value?.monthlyTrend ?? []
+  const trendRows = trend.map(r => ({
     月份: r.month,
     飼料: r.feed,
     設備: r.equipment,
@@ -282,30 +213,28 @@ const exportExcel = () => {
     蛇隻銷售: r.revenue,
     當月淨利: r.profit,
   }))
-  const s = yearlySummary.value
-  const totalExpense = s.totalExpense
   trendRows.push({
     月份: '全年合計',
-    飼料: monthlyTrend.value.reduce((sum, r) => sum + r.feed, 0),
-    設備: monthlyTrend.value.reduce((sum, r) => sum + r.equipment, 0),
-    醫療: monthlyTrend.value.reduce((sum, r) => sum + r.medical, 0),
-    水費: monthlyTrend.value.reduce((sum, r) => sum + r.water, 0),
-    電費: monthlyTrend.value.reduce((sum, r) => sum + r.electricity, 0),
-    耗材: monthlyTrend.value.reduce((sum, r) => sum + r.consumable, 0),
-    蛇隻採購: monthlyTrend.value.reduce((sum, r) => sum + r.snakeAcquisition, 0),
-    其他支出: monthlyTrend.value.reduce((sum, r) => sum + r.other, 0),
-    蛇隻銷售: s.totalRevenue,
-    當月淨利: s.netProfit,
+    飼料: trend.reduce((sum, r) => sum + r.feed, 0),
+    設備: trend.reduce((sum, r) => sum + r.equipment, 0),
+    醫療: trend.reduce((sum, r) => sum + r.medical, 0),
+    水費: trend.reduce((sum, r) => sum + r.water, 0),
+    電費: trend.reduce((sum, r) => sum + r.electricity, 0),
+    耗材: trend.reduce((sum, r) => sum + r.consumable, 0),
+    蛇隻採購: trend.reduce((sum, r) => sum + r.snakeAcquisition, 0),
+    其他支出: trend.reduce((sum, r) => sum + r.other, 0),
+    蛇隻銷售: financeData.value?.totalRevenue ?? 0,
+    當月淨利: financeData.value?.netProfit ?? 0,
   })
   const ws1 = XLSX.utils.json_to_sheet(trendRows)
   XLSX.utils.book_append_sheet(wb, ws1, '月度趨勢')
 
   // 工作表2：年度總覽
   const summaryRows = [
-    { 項目: '年度總收入', 金額: s.totalRevenue },
-    { 項目: '年度總支出', 金額: totalExpense },
-    { 項目: '年度淨利',   金額: s.netProfit },
-    { 項目: '利潤率',     金額: `${s.profitMargin}%` },
+    { 項目: '年度總收入', 金額: financeData.value?.totalRevenue ?? 0 },
+    { 項目: '年度總支出', 金額: financeData.value?.totalExpense ?? 0 },
+    { 項目: '年度淨利',   金額: financeData.value?.netProfit ?? 0 },
+    { 項目: '利潤率',     金額: `${financeData.value?.profitMargin ?? 0}%` },
   ]
   const ws2 = XLSX.utils.json_to_sheet(summaryRows)
   XLSX.utils.book_append_sheet(wb, ws2, '年度總覽')
