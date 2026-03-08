@@ -29,6 +29,7 @@ public class HealthRecordJdbcRepository {
         r.setType(rs.getString("type"));
         r.setDescription(rs.getString("description"));
         r.setTreatment(rs.getString("treatment"));
+        r.setHasVetVisit(rs.getBoolean("has_vet_visit"));
         r.setVetNotes(rs.getString("vet_notes"));
         r.setStatus(rs.getString("status"));
         r.setNotes(rs.getString("notes"));
@@ -50,7 +51,7 @@ public class HealthRecordJdbcRepository {
     }
 
     public Long save(HealthRecord record) {
-        String sql = "INSERT INTO health_records (snake_id, record_date, type, description, treatment, vet_visited, vet_notes, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO health_records (snake_id, record_date, type, description, treatment, has_vet_visit, vet_notes, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
@@ -59,6 +60,7 @@ public class HealthRecordJdbcRepository {
             ps.setString(3, record.getType());
             ps.setString(4, record.getDescription());
             ps.setString(5, record.getTreatment());
+            ps.setBoolean(6, record.getHasVetVisit() != null ? record.getHasVetVisit() : false);
             ps.setString(7, record.getVetNotes());
             ps.setString(8, record.getStatus() != null ? record.getStatus() : "ONGOING");
             ps.setString(9, record.getNotes());
@@ -68,12 +70,13 @@ public class HealthRecordJdbcRepository {
     }
 
     public int update(HealthRecord record) {
-        String sql = "UPDATE health_records SET record_date = ?, type = ?, description = ?, treatment = ?, vet_visited = ?, vet_notes = ?, status = ?, notes = ? WHERE id = ? AND deleted_at IS NULL";
+        String sql = "UPDATE health_records SET record_date = ?, type = ?, description = ?, treatment = ?, has_vet_visit = ?, vet_notes = ?, status = ?, notes = ? WHERE id = ? AND deleted_at IS NULL";
         return jdbcTemplate.update(sql,
                 java.sql.Date.valueOf(record.getRecordDate()),
                 record.getType(),
                 record.getDescription(),
                 record.getTreatment(),
+                record.getHasVetVisit() != null ? record.getHasVetVisit() : false,
                 record.getVetNotes(),
                 record.getStatus() != null ? record.getStatus() : "ONGOING",
                 record.getNotes(),

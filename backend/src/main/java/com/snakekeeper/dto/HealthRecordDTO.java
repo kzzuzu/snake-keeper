@@ -35,7 +35,7 @@ public class HealthRecordDTO {
     private String treatment;
 
     @Schema(description = "是否就醫", example = "true")
-    private Boolean vetVisited;
+    private Boolean hasVetVisit;
 
     @Schema(description = "獸醫備註")
     private String vetNotes;
