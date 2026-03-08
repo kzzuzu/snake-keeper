@@ -64,6 +64,42 @@ public class OrderController {
         return ApiResponse.success("更新成功", orderService.updateOrder(id, dto));
     }
 
+    @Operation(summary = "更新訂單基本資訊")
+    @PutMapping("/{id}/basic")
+    public ApiResponse<OrderDTO> updateBasicInfo(
+            @Parameter(description = "訂單 ID") @PathVariable Long id,
+            @RequestBody OrderDTO dto) {
+        log.info("API: 更新訂單基本資訊，ID: {}", id);
+        return ApiResponse.success("更新成功", orderService.updateBasicInfo(id, dto));
+    }
+
+    @Operation(summary = "更新訂單付款資訊")
+    @PutMapping("/{id}/payment")
+    public ApiResponse<OrderDTO> updatePaymentInfo(
+            @Parameter(description = "訂單 ID") @PathVariable Long id,
+            @RequestBody OrderDTO dto) {
+        log.info("API: 更新訂單付款資訊，ID: {}", id);
+        return ApiResponse.success("更新成功", orderService.updatePaymentInfo(id, dto));
+    }
+
+    @Operation(summary = "更新訂單物流資訊")
+    @PutMapping("/{id}/logistics")
+    public ApiResponse<OrderDTO> updateLogisticsInfo(
+            @Parameter(description = "訂單 ID") @PathVariable Long id,
+            @RequestBody OrderDTO dto) {
+        log.info("API: 更新訂單物流資訊，ID: {}", id);
+        return ApiResponse.success("更新成功", orderService.updateLogisticsInfo(id, dto));
+    }
+
+    @Operation(summary = "更新訂單退款資訊")
+    @PutMapping("/{id}/refund")
+    public ApiResponse<OrderDTO> updateRefundInfo(
+            @Parameter(description = "訂單 ID") @PathVariable Long id,
+            @RequestBody OrderDTO dto) {
+        log.info("API: 更新訂單退款資訊，ID: {}", id);
+        return ApiResponse.success("更新成功", orderService.updateRefundInfo(id, dto));
+    }
+
     @Operation(summary = "刪除訂單")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> deleteOrder(
@@ -100,8 +136,19 @@ public class OrderController {
             @Parameter(description = "品項 ID") @PathVariable Long itemId,
             @RequestBody OrderItemDTO dto) {
         log.info("API: 換貨 品項 ID={}，新蛇 ID={}", itemId, dto.getSnakeId());
-        orderService.exchangeOrderItem(orderId, itemId, dto.getSnakeId());
+        orderService.exchangeOrderItem(orderId, itemId, dto);
         return ApiResponse.success("換貨成功", null);
+    }
+
+    @Operation(summary = "更新訂單品項")
+    @PutMapping("/{orderId}/items/{itemId}")
+    public ApiResponse<Void> updateOrderItem(
+            @Parameter(description = "訂單 ID") @PathVariable Long orderId,
+            @Parameter(description = "品項 ID") @PathVariable Long itemId,
+            @RequestBody OrderItemDTO dto) {
+        log.info("API: 更新訂單品項 ID={}", itemId);
+        orderService.updateOrderItem(orderId, itemId, dto);
+        return ApiResponse.success("更新成功", null);
     }
 
     @Operation(summary = "刪除訂單品項")

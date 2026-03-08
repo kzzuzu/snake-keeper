@@ -45,8 +45,14 @@ public class OrderDTO {
     @Schema(description = "訂單狀態 (PENDING/CONFIRMED/SHIPPED/COMPLETED/CANCELLED)")
     private String orderStatus;
 
+    @Schema(description = "訂單狀態中文標籤")
+    private String orderStatusLabel;
+
     @Schema(description = "付款狀態 (UNPAID/DEPOSIT_PAID/FULLY_PAID/REFUNDED)")
     private String paymentStatus;
+
+    @Schema(description = "付款狀態中文標籤")
+    private String paymentStatusLabel;
 
     @Schema(description = "付款方式 (BANK_TRANSFER/CASH/CREDIT_CARD/MOBILE_PAYMENT)")
     private String paymentMethod;
