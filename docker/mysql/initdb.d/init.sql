@@ -77,7 +77,6 @@ CREATE TABLE IF NOT EXISTS snakes (
     updated_at       DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
     deleted_at       DATETIME         NULL                                                    COMMENT '軟刪除時間',
 
-    INDEX idx_snakes_code        (code),
     INDEX idx_snakes_status      (status),
     INDEX idx_snakes_species_id  (species_id),
     INDEX idx_snakes_deleted_at  (deleted_at),
@@ -184,7 +183,7 @@ CREATE TABLE IF NOT EXISTS weight_records (
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP             NOT NULL,
     updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP             NOT NULL ON UPDATE CURRENT_TIMESTAMP,
     deleted_at   DATETIME                                       NULL     COMMENT '軟刪除時間，NULL代表未刪除',
-    INDEX idx_weight_records_snake_id (snake_id),
+    INDEX idx_weight_records_snake_deleted (snake_id, deleted_at),
     CONSTRAINT fk_weight_snake FOREIGN KEY (snake_id) REFERENCES snakes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     COMMENT='體重記錄表';
@@ -203,7 +202,7 @@ CREATE TABLE IF NOT EXISTS shedding_records (
     created_at            DATETIME DEFAULT CURRENT_TIMESTAMP        NOT NULL,
     updated_at            DATETIME DEFAULT CURRENT_TIMESTAMP        NOT NULL ON UPDATE CURRENT_TIMESTAMP,
     deleted_at            DATETIME                                  NULL     COMMENT '軟刪除時間，NULL代表未刪除',
-    INDEX idx_shedding_records_snake_id (snake_id),
+    INDEX idx_shedding_records_snake_deleted (snake_id, deleted_at),
     CONSTRAINT fk_shedding_snake FOREIGN KEY (snake_id) REFERENCES snakes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     COMMENT='蛻皮記錄表';
@@ -302,7 +301,7 @@ CREATE TABLE IF NOT EXISTS customers (
     created_at              DATETIME         DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at              DATETIME         DEFAULT CURRENT_TIMESTAMP NOT NULL         ON UPDATE CURRENT_TIMESTAMP,
     deleted_at              DATETIME                                   NULL             COMMENT '軟刪除時間，NULL代表未刪除',
-    CONSTRAINT uq_customers_phone UNIQUE (phone)
+    INDEX idx_customers_deleted_at (deleted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     COMMENT='客戶資料表';
 
