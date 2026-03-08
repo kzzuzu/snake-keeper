@@ -105,13 +105,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
-import { snakeApi, type SnakeData } from '@/api/snakeApi'
+import { type SnakeData } from '@/api/snakeApi'
+import { useSnakeStore } from '@/stores/snakeStore'
 
 const router = useRouter()
+const snakeStore = useSnakeStore()
 const loading = ref(false)
-const tableData = ref<SnakeData[]>([])
 const searchKeyword = ref('')
 const searchMorph = ref('')
 const filterStatus = ref('')
@@ -125,24 +125,8 @@ const getStatusTagType = (status: string) => {
   return map[status] || ''
 }
 
-const loadSnakes = async () => {
-  loading.value = true
-  try {
-    const res = await snakeApi.getAllSnakes()
-    if (res.code === 200) {
-      tableData.value = res.data
-    } else {
-      ElMessage.error(res.message || '載入失敗')
-    }
-  } catch {
-    ElMessage.error('無法連接到後端服務')
-  } finally {
-    loading.value = false
-  }
-}
-
 const filteredData = computed(() => {
-  let data = tableData.value
+  let data = snakeStore.snakes
   if (searchKeyword.value) {
     const kw = searchKeyword.value.toLowerCase()
     data = data.filter(s => s.code.toLowerCase().includes(kw))
@@ -173,7 +157,7 @@ const handleViewDetail = (row: SnakeData) => {
   router.push(`/finance/${row.code}`)
 }
 
-onMounted(loadSnakes)
+onMounted(() => snakeStore.loadAll())
 </script>
 
 <style scoped>

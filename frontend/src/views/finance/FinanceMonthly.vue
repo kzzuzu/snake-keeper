@@ -24,22 +24,22 @@
       <el-row :gutter="20" class="stat-row">
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
-            <el-statistic title="月度收入" :value="summary.totalRevenue" :precision="0" prefix="NT$" />
+            <el-statistic title="月度收入" :value="financeData?.totalRevenue ?? 0" :precision="0" prefix="NT$" />
           </el-card>
         </el-col>
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
-            <el-statistic title="月度支出" :value="summary.totalExpense" :precision="0" prefix="NT$" />
+            <el-statistic title="月度支出" :value="financeData?.totalExpense ?? 0" :precision="0" prefix="NT$" />
           </el-card>
         </el-col>
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
-            <el-statistic title="月度淨利" :value="summary.netProfit" :precision="0" prefix="NT$" />
+            <el-statistic title="月度淨利" :value="financeData?.netProfit ?? 0" :precision="0" prefix="NT$" />
           </el-card>
         </el-col>
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
-            <el-statistic title="利潤率" :value="summary.profitMargin" suffix="%" :precision="1" />
+            <el-statistic title="利潤率" :value="financeData?.profitMargin ?? 0" suffix="%" :precision="1" />
           </el-card>
         </el-col>
       </el-row>
@@ -48,7 +48,7 @@
 
       <!-- 訂單收入 -->
       <h3 class="section-title">蛇隻銷售收入</h3>
-      <el-table :data="revenueOrders" stripe v-loading="loading" border>
+      <el-table :data="financeData?.orders ?? []" stripe v-loading="loading" border>
         <el-table-column prop="id" label="訂單編號" width="100" align="center">
           <template #default="{ row }">
             <el-link type="primary" @click="router.push(`/orders/${row.id}`)">#{{ row.id }}</el-link>
@@ -70,15 +70,15 @@
         </el-table-column>
       </el-table>
       <div class="section-footer">
-        <span>共 {{ revenueOrders.length }} 筆</span>
-        <span>收入合計：<b class="amount-positive">{{ formatCurrency(summary.totalRevenue) }}</b></span>
+        <span>共 {{ (financeData?.orders ?? []).length }} 筆</span>
+        <span>收入合計：<b class="amount-positive">{{ formatCurrency(financeData?.totalRevenue ?? 0) }}</b></span>
       </div>
 
       <el-divider />
 
       <!-- 支出分類彙總 -->
       <h3 class="section-title">支出彙總</h3>
-      <el-table :data="expenseByCategory" stripe v-loading="loading" border>
+      <el-table :data="financeData?.expenseByCategory ?? []" stripe v-loading="loading" border>
         <el-table-column prop="categoryLabel" label="費用類別" />
         <el-table-column prop="count" label="筆數" width="80" align="center" />
         <el-table-column label="金額" width="160" align="right">
@@ -89,7 +89,7 @@
       </el-table>
       <div class="section-footer">
         <span></span>
-        <span>支出合計：<b class="amount-negative">{{ formatCurrency(summary.totalExpense) }}</b></span>
+        <span>支出合計：<b class="amount-negative">{{ formatCurrency(financeData?.totalExpense ?? 0) }}</b></span>
       </div>
 
     </el-card>
@@ -97,13 +97,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import * as XLSX from 'xlsx'
-import { orderApi, type OrderData } from '@/api/orderApi'
-import { expenseApi, type ExpenseItem } from '@/api/expenseApi'
-import { snakeApi, type SnakeData } from '@/api/snakeApi'
+import { financeApi, type MonthlyFinanceData } from '@/api/financeApi'
 
 const router = useRouter()
 const loading = ref(false)
@@ -111,86 +109,7 @@ const loading = ref(false)
 const now = new Date()
 const selectedMonth = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
 
-const allOrders = ref<OrderData[]>([])
-const allExpenses = ref<ExpenseItem[]>([])
-const allSnakes = ref<SnakeData[]>([])
-
-// 固定類別順序
-const EXPENSE_CATEGORIES = [
-  { key: 'FEED',              label: '飼料費' },
-  { key: 'EQUIPMENT',         label: '設備費' },
-  { key: 'MEDICAL',           label: '醫療費' },
-  { key: 'WATER',             label: '水費' },
-  { key: 'ELECTRICITY',       label: '電費' },
-  { key: 'CONSUMABLE',        label: '耗材費' },
-  { key: 'SNAKE_ACQUISITION', label: '蛇隻採購' },
-  { key: 'OTHER',             label: '其他支出' },
-]
-
-// 篩選當月訂單（非取消）
-const revenueOrders = computed(() => {
-  if (!selectedMonth.value) return []
-  return allOrders.value.filter(o =>
-    o.orderStatus !== 'CANCELLED' &&
-    o.orderDate?.startsWith(selectedMonth.value)
-  )
-})
-
-// 當月費用（expense 表）
-const monthExpenses = computed(() => {
-  if (!selectedMonth.value) return []
-  return allExpenses.value.filter(e => e.expenseDate?.startsWith(selectedMonth.value))
-})
-
-// 當月到場的蛇隻入手成本
-const monthAcquisitionCost = computed(() =>
-  allSnakes.value
-    .filter(s => s.arrivalDate?.startsWith(selectedMonth.value) && s.acquisitionCost)
-    .reduce((sum, s) => sum + (s.acquisitionCost || 0), 0)
-)
-
-const monthAcquisitionCount = computed(() =>
-  allSnakes.value.filter(s => s.arrivalDate?.startsWith(selectedMonth.value) && s.acquisitionCost).length
-)
-
-// 支出按固定類別分組（SNAKE_PURCHASE 歸入 SNAKE_ACQUISITION）
-const expenseByCategory = computed(() => {
-  const map = new Map<string, { count: number; amount: number }>()
-
-  for (const e of monthExpenses.value) {
-    const key = e.category === 'SNAKE_PURCHASE' ? 'SNAKE_ACQUISITION' : e.category
-    if (!map.has(key)) map.set(key, { count: 0, amount: 0 })
-    const entry = map.get(key)!
-    entry.count++
-    entry.amount += e.amount
-  }
-
-  // 加入蛇隻入手成本
-  if (monthAcquisitionCost.value > 0) {
-    if (!map.has('SNAKE_ACQUISITION')) map.set('SNAKE_ACQUISITION', { count: 0, amount: 0 })
-    const entry = map.get('SNAKE_ACQUISITION')!
-    entry.count += monthAcquisitionCount.value
-    entry.amount += monthAcquisitionCost.value
-  }
-
-  return EXPENSE_CATEGORIES
-    .map(c => ({
-      categoryLabel: c.label,
-      count: map.get(c.key)?.count || 0,
-      amount: map.get(c.key)?.amount || 0,
-    }))
-    .filter(c => c.amount > 0)
-})
-
-const summary = computed(() => {
-  const totalRevenue = revenueOrders.value.reduce((sum, o) => sum + (o.totalAmount || 0), 0)
-  const totalExpense = monthExpenses.value.reduce((sum, e) => sum + e.amount, 0) + monthAcquisitionCost.value
-  const netProfit = totalRevenue - totalExpense
-  const profitMargin = totalRevenue > 0
-    ? Math.round((netProfit / totalRevenue) * 1000) / 10
-    : totalExpense > 0 ? -100 : 0
-  return { totalRevenue, totalExpense, netProfit, profitMargin }
-})
+const financeData = ref<MonthlyFinanceData | null>(null)
 
 const getOrderStatusType = (status: string) => {
   const map: Record<string, string> = {
@@ -202,16 +121,15 @@ const getOrderStatusType = (status: string) => {
 const formatCurrency = (value: number) => `NT$ ${Math.round(value).toLocaleString()}`
 
 const loadData = async () => {
+  if (!selectedMonth.value) return
   loading.value = true
   try {
-    const [ordersRes, expensesRes, snakesRes] = await Promise.all([
-      orderApi.getAllOrders(),
-      expenseApi.getAll(),
-      snakeApi.getAllSnakes(),
-    ])
-    if (ordersRes.code === 200) allOrders.value = ordersRes.data
-    if (expensesRes.code === 200) allExpenses.value = expensesRes.data
-    if (snakesRes.code === 200) allSnakes.value = snakesRes.data
+    const res = await financeApi.getMonthly(selectedMonth.value)
+    if (res.code === 200) {
+      financeData.value = res.data
+    } else {
+      ElMessage.error(res.message || '載入失敗')
+    }
   } catch {
     ElMessage.error('載入資料失敗')
   } finally {
@@ -223,33 +141,33 @@ const exportExcel = () => {
   const wb = XLSX.utils.book_new()
 
   // 工作表1：蛇隻銷售收入
-  const revenueRows = revenueOrders.value.map(o => ({
+  const revenueRows = (financeData.value?.orders ?? []).map(o => ({
     訂單編號: o.id,
     訂單日期: o.orderDate,
     客戶: o.customerName || '',
     訂單狀態: o.orderStatusLabel || o.orderStatus,
     金額: o.totalAmount || 0,
   }))
-  revenueRows.push({ 訂單編號: '' as any, 訂單日期: '', 客戶: '合計', 訂單狀態: '', 金額: summary.value.totalRevenue })
+  revenueRows.push({ 訂單編號: '' as any, 訂單日期: '', 客戶: '合計', 訂單狀態: '', 金額: financeData.value?.totalRevenue ?? 0 })
   const ws1 = XLSX.utils.json_to_sheet(revenueRows)
   XLSX.utils.book_append_sheet(wb, ws1, '蛇隻銷售收入')
 
   // 工作表2：支出彙總
-  const expenseRows = expenseByCategory.value.map(e => ({
+  const expenseRows = (financeData.value?.expenseByCategory ?? []).map(e => ({
     費用類別: e.categoryLabel,
     筆數: e.count,
     金額: e.amount,
   }))
-  expenseRows.push({ 費用類別: '合計', 筆數: '' as any, 金額: summary.value.totalExpense })
+  expenseRows.push({ 費用類別: '合計', 筆數: '' as any, 金額: financeData.value?.totalExpense ?? 0 })
   const ws2 = XLSX.utils.json_to_sheet(expenseRows)
   XLSX.utils.book_append_sheet(wb, ws2, '支出彙總')
 
   // 工作表3：總覽
   const summaryRows = [
-    { 項目: '月度收入', 金額: summary.value.totalRevenue },
-    { 項目: '月度支出', 金額: summary.value.totalExpense },
-    { 項目: '月度淨利', 金額: summary.value.netProfit },
-    { 項目: '利潤率',   金額: `${summary.value.profitMargin}%` },
+    { 項目: '月度收入', 金額: financeData.value?.totalRevenue ?? 0 },
+    { 項目: '月度支出', 金額: financeData.value?.totalExpense ?? 0 },
+    { 項目: '月度淨利', 金額: financeData.value?.netProfit ?? 0 },
+    { 項目: '利潤率',   金額: `${financeData.value?.profitMargin ?? 0}%` },
   ]
   const ws3 = XLSX.utils.json_to_sheet(summaryRows)
   XLSX.utils.book_append_sheet(wb, ws3, '總覽')
