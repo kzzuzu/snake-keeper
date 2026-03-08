@@ -2,7 +2,6 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.LoginRequest;
 import com.snakekeeper.dto.LoginResponse;
-import com.snakekeeper.entity.User;
 import com.snakekeeper.repository.UserJdbcRepository;
 import com.snakekeeper.util.JwtUtils;
 import org.junit.jupiter.api.Test;
@@ -12,10 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -39,18 +35,12 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Test
-    void login_whenValidCredentials_shouldReturnToken() {
-        User user = new User();
-        user.setUsername("admin");
-        user.setPassword("hashed");
-        user.setRole("ADMIN");
-
+    void login_shouldReturnToken() {
+        // 目前 AuthService 為測試模式，跳過帳號密碼驗證，直接以 ADMIN 角色發 token
         LoginRequest request = new LoginRequest();
         request.setUsername("admin");
         request.setPassword("password");
 
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
         when(jwtUtils.generateToken("admin", "ADMIN")).thenReturn("jwt-token");
         when(jwtUtils.getRemainingExpiration("jwt-token")).thenReturn(86400000L);
 
@@ -62,35 +52,19 @@ class AuthServiceTest {
     }
 
     @Test
-    void login_whenUserNotFound_shouldThrow() {
+    void login_bypassMode_shouldSucceedEvenWithUnknownUser() {
+        // 測試模式下，任何帳號都能登入
         LoginRequest request = new LoginRequest();
         request.setUsername("unknown");
-        request.setPassword("password");
+        request.setPassword("anything");
 
-        when(userRepository.findByUsername("unknown")).thenReturn(Optional.empty());
+        when(jwtUtils.generateToken("unknown", "ADMIN")).thenReturn("some-token");
+        when(jwtUtils.getRemainingExpiration("some-token")).thenReturn(86400000L);
 
-        assertThatThrownBy(() -> authService.login(request))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("帳號或密碼錯誤");
-    }
+        LoginResponse response = authService.login(request);
 
-    @Test
-    void login_whenWrongPassword_shouldThrow() {
-        User user = new User();
-        user.setUsername("admin");
-        user.setPassword("hashed");
-        user.setRole("ADMIN");
-
-        LoginRequest request = new LoginRequest();
-        request.setUsername("admin");
-        request.setPassword("wrong");
-
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
-
-        assertThatThrownBy(() -> authService.login(request))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("帳號或密碼錯誤");
+        assertThat(response.getToken()).isEqualTo("some-token");
+        assertThat(response.getRole()).isEqualTo("ADMIN");
     }
 
     @Test
