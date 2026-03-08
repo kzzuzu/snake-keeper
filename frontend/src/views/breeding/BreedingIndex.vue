@@ -248,7 +248,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, watch, onMounted} from 'vue'
+import {ref, computed, onMounted} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {breedingApi, type BreedingRecord} from '@/api/breedingApi'
@@ -286,12 +286,16 @@ onMounted(async () => {
 const activeSnakes = computed(() =>
     snakes.value.filter(s => s.status === 'IN_STOCK' || s.status === 'SICK')
 )
-const maleSnakes = computed(() =>
-    activeSnakes.value.filter(s => s.gender === 'M' && s.speciesCode === activeSpecies.value)
-)
-const femaleSnakes = computed(() =>
-    activeSnakes.value.filter(s => s.gender === 'F' && s.speciesCode === activeSpecies.value)
-)
+const maleSnakes = computed(() => {
+  const filtered = activeSnakes.value.filter(s => s.gender === 'M' && s.speciesCode === activeSpecies.value)
+  console.log('🔍 [maleSnakes] activeSpecies:', activeSpecies.value, 'filtered:', filtered.map(s => ({code: s.code, speciesCode: s.speciesCode})))
+  return filtered
+})
+const femaleSnakes = computed(() => {
+  const filtered = activeSnakes.value.filter(s => s.gender === 'F' && s.speciesCode === activeSpecies.value)
+  console.log('🔍 [femaleSnakes] activeSpecies:', activeSpecies.value, 'filtered:', filtered.map(s => ({code: s.code, speciesCode: s.speciesCode})))
+  return filtered
+})
 
 // ── 品系對照 ──────────────────────────────────────────
 const snakeCodeToMorph = computed(() => {
@@ -333,9 +337,19 @@ const filteredRecords = computed(() => {
     }
     return true
   }).sort((a, b) => {
+    // 先按交配開始日期降序，如果都沒有日期則按 ID 降序
     const da = a.breedingStartDate ?? ''
     const db = b.breedingStartDate ?? ''
-    return db.localeCompare(da)
+    if (da && db) {
+      return db.localeCompare(da)
+    } else if (da && !db) {
+      return 1 // 有日期的排在後面
+    } else if (!da && db) {
+      return -1 // 沒日期的排在前面
+    } else {
+      // 都沒日期，按 ID 降序（新的在前）
+      return (b.id ?? 0) - (a.id ?? 0)
+    }
   })
 })
 
