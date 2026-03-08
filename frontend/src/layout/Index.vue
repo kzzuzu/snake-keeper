@@ -41,7 +41,8 @@
             <span>財務管理</span>
           </template>
           <el-menu-item index="/finance">單蛇損益表</el-menu-item>
-          <el-menu-item index="/finance-summary">月度財務報表</el-menu-item>
+          <el-menu-item index="/expenses">支出記錄</el-menu-item>
+          <el-menu-item index="/finance-monthly">月度財務報表</el-menu-item>
           <el-menu-item index="/finance-yearly">年度財務報表</el-menu-item>
         </el-sub-menu>
 

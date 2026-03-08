@@ -10,7 +10,7 @@ export interface FeedingRecordItem {
   quantity: number
   cost: number
   result: string
-  notes: string
+  notes?: string
 }
 
 export interface FeederProduct {

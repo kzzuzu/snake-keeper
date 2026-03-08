@@ -28,7 +28,7 @@ export interface HealthRecordItem {
   type: 'ILLNESS' | 'INJURY' | 'PARASITE' | 'CHECKUP' | 'OTHER'
   description: string
   treatment: string
-  vetVisited: boolean
+  hasVetVisit: boolean
   vetNotes: string
   status: 'ONGOING' | 'RESOLVED'
   notes: string
