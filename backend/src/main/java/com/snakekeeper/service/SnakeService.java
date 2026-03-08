@@ -9,6 +9,8 @@ import com.snakekeeper.repository.SnakeJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +27,7 @@ public class SnakeService {
 
     private final SnakeJdbcRepository snakeRepository;
 
+    @Cacheable(value = "snakes", key = "'all'")
     @Transactional(readOnly = true)
     public List<SnakeDTO> getAllSnakes() {
         log.info("查詢所有蛇隻資料");
@@ -36,6 +39,7 @@ public class SnakeService {
     /**
      * 查詢所有蛇隻代號（包含已刪除的）
      */
+    @Cacheable(value = "snakes", key = "'codes'")
     @Transactional(readOnly = true)
     public List<String> getAllCodes() {
         log.info("查詢所有蛇隻代號（包含已刪除的）");
@@ -44,6 +48,7 @@ public class SnakeService {
         return codes;
     }
 
+    @Cacheable(value = "snakes", key = "'id:' + #id")
     @Transactional(readOnly = true)
     public SnakeDTO getSnakeById(Long id) {
         Snake snake = snakeRepository.findById(id)
@@ -51,6 +56,7 @@ public class SnakeService {
         return convertToDTO(snake);
     }
 
+    @Cacheable(value = "snakes", key = "'code:' + #code")
     @Transactional(readOnly = true)
     public SnakeDTO getSnakeByCode(String code) {
         Snake snake = snakeRepository.findByCode(code)
@@ -58,6 +64,7 @@ public class SnakeService {
         return convertToDTO(snake);
     }
 
+    @CacheEvict(value = "snakes", allEntries = true)
     @Transactional
     public SnakeDTO createSnake(SnakeDTO snakeDTO) {
         log.info("新增蛇隻: {}", snakeDTO.getCode());
@@ -74,6 +81,7 @@ public class SnakeService {
         return result;
     }
 
+    @CacheEvict(value = "snakes", allEntries = true)
     @Transactional
     public SnakeDTO updateSnake(Long id, SnakeDTO snakeDTO) {
         log.info("更新蛇隻，ID: {}", id);
@@ -128,6 +136,7 @@ public class SnakeService {
         }
     }
 
+    @CacheEvict(value = "snakes", allEntries = true)
     @Transactional
     public void deleteSnake(Long id) {
         log.info("刪除蛇隻，ID: {}", id);

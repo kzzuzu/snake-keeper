@@ -6,6 +6,7 @@ import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.SpeciesJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ public class SpeciesService {
     /**
      * 查詢所有品種
      */
+    @Cacheable(value = "species", key = "'all'")
     @Transactional(readOnly = true)
     public List<SpeciesDTO> getAllSpecies() {
         log.info("查詢所有品種");
@@ -37,6 +39,7 @@ public class SpeciesService {
     /**
      * 根據 ID 查詢品種
      */
+    @Cacheable(value = "species", key = "'id:' + #id")
     @Transactional(readOnly = true)
     public SpeciesDTO getSpeciesById(Integer id) {
         log.info("查詢品種 ID={}", id);

@@ -8,6 +8,7 @@ import com.snakekeeper.repository.FeederProductJdbcRepository;
 import com.snakekeeper.repository.FeedingRecordJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +52,7 @@ public class FeedingRecordService {
     /**
      * 建立餵食記錄
      */
+    @CacheEvict(value = "snakes", allEntries = true)
     @Transactional
     public void createFeedingRecord(CreateFeedingRecordRequest request) {
         if (request.getSnakeId() == null) throw new BusinessException("snakeId 不能為空");
