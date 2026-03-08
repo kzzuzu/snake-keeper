@@ -3,6 +3,7 @@ package com.snakekeeper.controller;
 import com.snakekeeper.dto.ApiResponse;
 import com.snakekeeper.dto.CreateFeedingRecordRequest;
 import com.snakekeeper.dto.FeedingRecordDTO;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.service.FeedingRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -50,11 +51,13 @@ public class FeedingRecordController {
         return ApiResponse.success("餵食記錄新增成功", null);
     }
 
-    @Operation(summary = "查詢所有餵食記錄", description = "查詢系統中所有蛇隻的餵食記錄")
+    @Operation(summary = "查詢所有餵食記錄（分頁）", description = "查詢系統中所有蛇隻的餵食記錄")
     @GetMapping
-    public ApiResponse<List<FeedingRecordDTO>> getAllRecords() {
-        log.info("API: 查詢所有餵食記錄");
-        return ApiResponse.success(feedingRecordService.getAllRecords());
+    public ApiResponse<PageResponse<FeedingRecordDTO>> getAllRecords(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        log.info("API: 查詢所有餵食記錄，page={}, size={}", page, size);
+        return ApiResponse.success(feedingRecordService.getAllRecords(page, size));
     }
 
     @Operation(summary = "更新餵食記錄", description = "修改指定的餵食記錄")

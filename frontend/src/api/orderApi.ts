@@ -1,7 +1,7 @@
 import http from './http'
-import type { ApiResponse } from './authApi'
+import type { ApiResponse, PageResponse } from './authApi'
 
-export type { ApiResponse }
+export type { ApiResponse, PageResponse }
 
 export interface OrderItemData {
   id?: number
@@ -57,8 +57,8 @@ export interface OrderData {
 }
 
 export const orderApi = {
-  getAllOrders(): Promise<ApiResponse<OrderData[]>> {
-    return http.get('/orders')
+  getAllOrders(page = 0, size = 20): Promise<ApiResponse<PageResponse<OrderData>>> {
+    return http.get(`/orders?page=${page}&size=${size}`)
   },
 
   getOrdersByCustomerId(customerId: number): Promise<ApiResponse<OrderData[]>> {

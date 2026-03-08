@@ -2,6 +2,7 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.OrderDTO;
 import com.snakekeeper.dto.OrderItemDTO;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.entity.Order;
 import com.snakekeeper.entity.OrderItem;
 import com.snakekeeper.exception.BusinessException;
@@ -33,14 +34,17 @@ public class OrderService {
     private final SnakeJdbcRepository snakeRepository;
 
     /**
-     * 查詢所有訂單（不含品項，用於列表頁）
+     * 查詢所有訂單（分頁，不含品項，用於列表頁）
      */
     @Transactional(readOnly = true)
-    public List<OrderDTO> getAllOrders() {
-        log.info("查詢所有訂單");
-        return orderRepository.findAll().stream()
+    public PageResponse<OrderDTO> getAllOrders(int page, int size) {
+        log.info("查詢所有訂單，page={}, size={}", page, size);
+        int offset = page * size;
+        List<OrderDTO> content = orderRepository.findPage(offset, size).stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
+        long total = orderRepository.count();
+        return new PageResponse<>(content, page, size, total);
     }
 
     /**

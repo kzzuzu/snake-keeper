@@ -3,6 +3,7 @@ package com.snakekeeper.controller;
 import com.snakekeeper.dto.ApiResponse;
 import com.snakekeeper.dto.OrderDTO;
 import com.snakekeeper.dto.OrderItemDTO;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -33,11 +35,13 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    @Operation(summary = "查詢所有訂單", description = "回傳所有訂單清單（不含品項）")
+    @Operation(summary = "查詢訂單列表（分頁）", description = "回傳分頁訂單清單（不含品項）")
     @GetMapping
-    public ApiResponse<List<OrderDTO>> getAllOrders() {
-        log.info("API: 查詢所有訂單");
-        return ApiResponse.success(orderService.getAllOrders());
+    public ApiResponse<PageResponse<OrderDTO>> getAllOrders(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        log.info("API: 查詢訂單列表，page={}, size={}", page, size);
+        return ApiResponse.success(orderService.getAllOrders(page, size));
     }
 
     @Operation(summary = "查詢訂單詳情（含品項）")
