@@ -6,7 +6,7 @@
 
 - **後端**: Spring Boot 3.2.1 + Java 21 + Maven
 - **前端**: Vue 3 + TypeScript + Vite + Element Plus
-- **資料庫**: MySQL 8.0（測試環境使用 H2 記憶體資料庫）
+- **資料庫**: MySQL 8.0（主從架構）
 - **快取**: Redis 7
 - **反向代理**: Nginx
 
@@ -15,14 +15,15 @@
 ### 使用 Docker（推薦）
 
 ```bash
+cp backend/.env.example backend/.env.production  # 填入生產環境設定
 docker compose up -d
 ```
 
 服務將在以下位置運行：
 - **前端**: http://localhost
 - **後端 API**: http://localhost/api
-- **MySQL**: localhost:3306
-- **Redis**: localhost:6379
+- **MySQL Primary**: localhost:3307
+- **MySQL Replica**: localhost:3308
 
 管理指令：
 ```bash
@@ -37,7 +38,8 @@ docker compose logs -f     # 查看日誌
 **後端：**
 ```bash
 cd backend
-cp .env.example .env       # 設定環境變數
+cp .env.example .env       # 複製設定檔並填入實際值
+# 啟動 Redis：docker run -d --name redis -p 6379:6379 redis:latest
 mvn spring-boot:run
 ```
 
@@ -48,7 +50,7 @@ npm install
 npm run dev
 ```
 
-> 本地開發需要自行啟動 MySQL 和 Redis，或使用 `docker compose up mysql redis -d` 只啟動資料庫服務。
+> 本地開發需要自行啟動 MySQL 和 Redis。MySQL 可使用 `docker compose up mysql-primary -d` 單獨啟動。
 
 ## 文件
 
@@ -56,7 +58,6 @@ npm run dev
 |------|------|
 | [配置與部署](docs/CONFIGURATION.md) | 設定檔總覽、環境配置、Docker 部署、日誌設定 |
 | [開發規範](docs/CONTRIBUTING.md) | Git 提交規範、專案結構、測試、Code Review |
-| [Jenkins CI/CD](docs/JENKINS.md) | Jenkins Pipeline 設定與使用 |
 
 ## 授權
 
