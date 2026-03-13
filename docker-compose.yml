@@ -125,7 +125,7 @@ services:
     working_dir: /app
     command: sh -c "java $$JAVA_OPTS -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar snake-keeper.jar"
     env_file:
-      - backend/.env
+      - backend/.env.production
     depends_on:
       mysql-primary:
         condition: service_healthy
@@ -135,15 +135,6 @@ services:
         condition: service_started
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - DB_HOST=${DB_HOST:-mysql-primary}
-      - DB_PORT=${DB_PORT:-3306}
-      - DB_NAME=${DB_NAME:-snakekeeper_dev}
-      - DB_USERNAME=${DB_USERNAME:-snakekeeper}
-      - DB_PASSWORD=${DB_PASSWORD:-snakekeeper}
-      - DB_REPLICA_HOST=${DB_REPLICA_HOST:-mysql-replica}
-      - DB_REPLICA_PORT=${DB_REPLICA_PORT:-3306}
-      - REDIS_HOST=${REDIS_HOST:-snake-keeper-redis}
-      - LOG_PATH=${LOG_PATH:-/app/logs}
     volumes:
       - ./deploy/snake-keeper.jar:/app/snake-keeper.jar
       - ./logs:/app/logs
