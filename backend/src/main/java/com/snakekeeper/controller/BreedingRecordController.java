@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -38,7 +39,7 @@ public class BreedingRecordController {
 
     @Operation(summary = "新增交配紀錄")
     @PostMapping
-    public ApiResponse<BreedingRecordDTO> create(@RequestBody BreedingRecordDTO dto) {
+    public ApiResponse<BreedingRecordDTO> create(@Valid @RequestBody BreedingRecordDTO dto) {
         log.info("API: 新增交配紀錄，公蛇 ID={}, 母蛇 ID={}", dto.getMaleSnakeId(), dto.getFemaleSnakeId());
         return ApiResponse.success(breedingRecordService.create(dto));
     }
@@ -47,7 +48,7 @@ public class BreedingRecordController {
     @PutMapping("/{id}")
     public ApiResponse<BreedingRecordDTO> update(
             @Parameter(description = "紀錄 ID") @PathVariable Long id,
-            @RequestBody BreedingRecordDTO dto) {
+            @Valid @RequestBody BreedingRecordDTO dto) {
         log.info("API: 更新交配紀錄 ID={}", id);
         return ApiResponse.success(breedingRecordService.update(id, dto));
     }

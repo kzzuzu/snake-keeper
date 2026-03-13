@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,7 +46,7 @@ public class FeedingRecordController {
 
     @Operation(summary = "建立餵食記錄", description = "新增餵食記錄並更新蛇隻的餵食日期")
     @PostMapping
-    public ApiResponse<Void> createFeedingRecord(@RequestBody CreateFeedingRecordRequest request) {
+    public ApiResponse<Void> createFeedingRecord(@Valid @RequestBody CreateFeedingRecordRequest request) {
         log.info("API: 建立餵食記錄，snakeId={}, result={}", request.getSnakeId(), request.getResult());
         feedingRecordService.createFeedingRecord(request);
         return ApiResponse.success("餵食記錄新增成功", null);
@@ -64,7 +65,7 @@ public class FeedingRecordController {
     @PutMapping("/{id}")
     public ApiResponse<Void> updateFeedingRecord(
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id,
-            @RequestBody CreateFeedingRecordRequest request) {
+            @Valid @RequestBody CreateFeedingRecordRequest request) {
         log.info("API: 更新餵食記錄，id={}", id);
         feedingRecordService.updateFeedingRecord(id, request);
         return ApiResponse.success("餵食記錄更新成功", null);

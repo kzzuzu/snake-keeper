@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,7 +32,7 @@ public class HealthRecordController {
 
     @Operation(summary = "新增健康記錄")
     @PostMapping
-    public ApiResponse<HealthRecordDTO> create(@RequestBody HealthRecordDTO dto) {
+    public ApiResponse<HealthRecordDTO> create(@Valid @RequestBody HealthRecordDTO dto) {
         log.info("API: 新增健康記錄，蛇隻 ID={}", dto.getSnakeId());
         return ApiResponse.success(healthRecordService.create(dto));
     }
@@ -40,7 +41,7 @@ public class HealthRecordController {
     @PutMapping("/{id}")
     public ApiResponse<HealthRecordDTO> update(
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id,
-            @RequestBody HealthRecordDTO dto) {
+            @Valid @RequestBody HealthRecordDTO dto) {
         log.info("API: 更新健康記錄 ID={}", id);
         return ApiResponse.success(healthRecordService.update(id, dto));
     }

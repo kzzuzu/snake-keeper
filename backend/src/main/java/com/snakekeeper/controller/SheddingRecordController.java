@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,7 +32,7 @@ public class SheddingRecordController {
 
     @Operation(summary = "新增蛻皮記錄")
     @PostMapping
-    public ApiResponse<SheddingRecordDTO> create(@RequestBody SheddingRecordDTO dto) {
+    public ApiResponse<SheddingRecordDTO> create(@Valid @RequestBody SheddingRecordDTO dto) {
         log.info("API: 新增蛻皮記錄，蛇隻 ID={}", dto.getSnakeId());
         return ApiResponse.success(sheddingRecordService.create(dto));
     }
@@ -40,7 +41,7 @@ public class SheddingRecordController {
     @PutMapping("/{id}")
     public ApiResponse<SheddingRecordDTO> update(
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id,
-            @RequestBody SheddingRecordDTO dto) {
+            @Valid @RequestBody SheddingRecordDTO dto) {
         log.info("API: 更新蛻皮記錄 ID={}", id);
         return ApiResponse.success(sheddingRecordService.update(id, dto));
     }
