@@ -74,7 +74,7 @@ public class SnakeService {
             throw new DuplicateResourceException("蛇代號已存在: " + snakeDTO.getCode());
         }
         validateDates(snakeDTO);
-        snakeDTO.setStudioId(1); // 暫時寫死，之後改成從登入使用者取得
+        snakeDTO.setStudioId(1); // 暫時寫死，目前只有一間工作室
         Snake snake = convertToEntity(snakeDTO);
         Snake saved = snakeRepository.save(snake);
         SnakeDTO result = snakeRepository.findById(saved.getId())
@@ -121,8 +121,8 @@ public class SnakeService {
                     .orElseThrow(() -> new ResourceNotFoundException("找不到父代蛇隻，ID: " + dto.getFatherId()));
             if (father.getBirthDate() != null && !father.getBirthDate().isBefore(dto.getBirthDate())) {
                 throw new BusinessException(
-                    "父代（" + father.getCode() + "）出生日期（" + father.getBirthDate() +
-                    "）必須早於當前蛇隻出生日期（" + dto.getBirthDate() + "）");
+                        "父代（" + father.getCode() + "）出生日期（" + father.getBirthDate() +
+                                "）必須早於當前蛇隻出生日期（" + dto.getBirthDate() + "）");
             }
         }
 
@@ -132,8 +132,8 @@ public class SnakeService {
                     .orElseThrow(() -> new ResourceNotFoundException("找不到母代蛇隻，ID: " + dto.getMotherId()));
             if (mother.getBirthDate() != null && !mother.getBirthDate().isBefore(dto.getBirthDate())) {
                 throw new BusinessException(
-                    "母代（" + mother.getCode() + "）出生日期（" + mother.getBirthDate() +
-                    "）必須早於當前蛇隻出生日期（" + dto.getBirthDate() + "）");
+                        "母代（" + mother.getCode() + "）出生日期（" + mother.getBirthDate() +
+                                "）必須早於當前蛇隻出生日期（" + dto.getBirthDate() + "）");
             }
         }
     }
@@ -142,8 +142,7 @@ public class SnakeService {
     @Transactional
     public void deleteSnake(Long id) {
         log.info("刪除蛇隻，ID: {}", id);
-        Snake existing = snakeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻資料，ID: " + id));
+        snakeRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻資料，ID: " + id));
         snakeRepository.deleteById(id);
     }
 
@@ -165,52 +164,43 @@ public class SnakeService {
      */
     private String convertGenderLabel(String gender) {
         if (gender == null) return "";
-        switch (gender) {
-            case "M": return "公";
-            case "F": return "母";
-            default: return gender;
-        }
+        return switch (gender) {
+            case "M" -> "公";
+            case "F" -> "母";
+            default -> gender;
+        };
     }
 
-    /**
-     * 生長階段轉換
-     */
     private String convertGrowthStageLabel(String growthStage) {
         if (growthStage == null) return "";
-        switch (growthStage) {
-            case "JUVENILE": return "幼體";
-            case "SUB_ADULT": return "亞成";
-            case "ADULT": return "成體";
-            case "BREEDER": return "繁殖";
-            default: return growthStage;
-        }
+        return switch (growthStage) {
+            case "JUVENILE"  -> "幼體";
+            case "SUB_ADULT" -> "亞成";
+            case "ADULT"     -> "成體";
+            case "BREEDER"   -> "繁殖";
+            default          -> growthStage;
+        };
     }
 
-    /**
-     * 來源轉換
-     */
     private String convertSourceLabel(String source) {
         if (source == null) return "";
-        switch (source) {
-            case "SELF_BRED": return "自繁";
-            case "VENDOR": return "廠商";
-            case "EXCHANGE": return "交換";
-            default: return source;
-        }
+        return switch (source) {
+            case "SELF_BRED" -> "自繁";
+            case "VENDOR"    -> "廠商";
+            case "EXCHANGE"  -> "交換";
+            default          -> source;
+        };
     }
 
-    /**
-     * 狀態轉換
-     */
     private String convertStatusLabel(String status) {
         if (status == null) return "";
-        switch (status) {
-            case "IN_STOCK": return "在庫";
-            case "DEAD": return "死亡";
-            case "SICK": return "生病";
-            case "SOLD": return "售出";
-            default: return status;
-        }
+        return switch (status) {
+            case "IN_STOCK" -> "在庫";
+            case "DEAD"     -> "死亡";
+            case "SICK"     -> "生病";
+            case "SOLD"     -> "售出";
+            default         -> status;
+        };
     }
 
     private Snake convertToEntity(SnakeDTO dto) {

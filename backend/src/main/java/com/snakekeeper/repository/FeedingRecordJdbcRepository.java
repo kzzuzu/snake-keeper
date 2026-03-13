@@ -26,6 +26,7 @@ public class FeedingRecordJdbcRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
+    // 將 ResultSet 對應到 FeedingRecord entity，包含 JOIN 帶入的蛇隻資訊、飼料品項與成本
     private final RowMapper<FeedingRecord> feedingRecordRowMapper = (rs, rowNum) -> {
         FeedingRecord record = new FeedingRecord();
         record.setId(rs.getLong("id"));
@@ -61,6 +62,7 @@ public class FeedingRecordJdbcRepository {
         return record;
     };
 
+    // 基礎查詢：JOIN snakes、species、feeding_record_items（明細）、feeder_products（飼料名稱與單價），成本由 quantity * unit_price 計算
     private static final String BASE_SELECT =
             "SELECT fr.id, fr.snake_id, fr.fed_date, fr.result, fr.notes, " +
             "fr.created_at, fr.updated_at, fr.deleted_at, " +

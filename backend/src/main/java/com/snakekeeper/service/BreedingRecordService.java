@@ -87,7 +87,6 @@ public class BreedingRecordService {
         dto.setNotes(r.getNotes());
         dto.setMaleSnakeCode(r.getMaleSnakeCode());
         dto.setFemaleSnakeCode(r.getFemaleSnakeCode());
-
         return dto;
     }
 
