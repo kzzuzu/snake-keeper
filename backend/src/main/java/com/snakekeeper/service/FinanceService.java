@@ -10,6 +10,7 @@ import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ public class FinanceService {
     private final FeedingRecordJdbcRepository feedingRecordRepository;
     private final OrderItemJdbcRepository orderItemRepository;
 
+    // 支出分類順序與中文標籤，用於月度/年度報表的分類匯總，順序即為前端顯示順序
     private static final List<String[]> EXPENSE_CATEGORIES = List.of(
         new String[]{"FEED",              "飼料費"},
         new String[]{"EQUIPMENT",         "設備費"},
@@ -40,6 +42,7 @@ public class FinanceService {
         new String[]{"OTHER",             "其他支出"}
     );
 
+    @Cacheable(value = "finance", key = "'monthly:' + #yearMonth")
     @Transactional(readOnly = true)
     public MonthlyFinanceDTO getMonthlyFinance(String yearMonth) {
         log.info("計算月度財務，月份: {}", yearMonth);
@@ -115,6 +118,7 @@ public class FinanceService {
         return dto;
     }
 
+    @Cacheable(value = "finance", key = "'yearly:' + #year")
     @Transactional(readOnly = true)
     public YearlyFinanceDTO getYearlyFinance(String year) {
         log.info("計算年度財務，年份: {}", year);
@@ -205,6 +209,7 @@ public class FinanceService {
         return dto;
     }
 
+    @Cacheable(value = "finance", key = "'snake:' + #snakeId")
     @Transactional(readOnly = true)
     public SnakeProfitLossDTO getSnakeProfitLoss(Long snakeId) {
         log.info("計算單蛇損益，蛇隻 ID: {}", snakeId);

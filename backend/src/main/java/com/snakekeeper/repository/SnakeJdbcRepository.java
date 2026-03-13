@@ -24,6 +24,7 @@ public class SnakeJdbcRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
+    // 將 ResultSet 對應到 Snake entity，包含 JOIN 帶入的 species、父母代代號、studio、最新獸醫備註、餵食規則
     private final RowMapper<Snake> snakeRowMapper = (rs, rowNum) -> {
         Snake snake = new Snake();
         snake.setId(rs.getLong("id"));
@@ -91,6 +92,7 @@ public class SnakeJdbcRepository {
         return snake;
     };
 
+    // 基礎查詢：JOIN species、父母代、studio、最新一筆健康記錄的獸醫備註（ROW_NUMBER 取最新）、餵食規則（依品種/階段/性別對應）
     private static final String BASE_SELECT =
         "SELECT s.*, sp.code AS species_code, sp.name_zh AS species_name, " +
         "f.code AS father_code, m.code AS mother_code, st.name AS studio_name, " +
