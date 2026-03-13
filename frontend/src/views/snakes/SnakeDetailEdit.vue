@@ -264,7 +264,8 @@
 
         <!-- 獸醫備註 -->
         <el-form-item label="獸醫備註">
-          <el-input v-model="formData.vetNotes" type="textarea" :rows="3" placeholder="輸入獸醫建議或備註"/>
+          <el-input v-model="formData.vetNotes" type="textarea" :rows="3" disabled/>
+          <div style="font-size:12px; color:#909399; margin-top:4px;">獸醫備註來自健康記錄，請至下方「健康記錄」區塊編輯。</div>
         </el-form-item>
 
       </el-form>

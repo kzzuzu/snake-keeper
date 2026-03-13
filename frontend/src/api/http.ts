@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { ElMessage } from 'element-plus'
 import router from '@/router'
 
 const http = axios.create({
@@ -34,6 +35,15 @@ http.interceptors.response.use(
             localStorage.removeItem('username')
             localStorage.removeItem('role')
             router.push({path: '/login', query: {redirect: router.currentRoute.value.fullPath}})
+        } else if (error.response?.status === 400) {
+            const body = error.response.data
+            const fieldErrors = body?.data
+            if (fieldErrors && typeof fieldErrors === 'object' && !Array.isArray(fieldErrors)) {
+                const messages = Object.values(fieldErrors as Record<string, string>).join('、')
+                ElMessage.error(messages)
+            } else if (body?.message) {
+                ElMessage.error(body.message)
+            }
         }
         return Promise.reject(error)
     }
