@@ -1,12 +1,20 @@
 # Snake Keeper 開發規範
 
+## 開發工具
+
+- **IDE**: IntelliJ IDEA（推薦）或 VS Code + Extension Pack for Java
+- **Java**: JDK 21
+- **Node.js**: 20.x 或 22.x
+
 ## 專案結構
 
 ```
 snake-keeper/
 ├── backend/                        # Spring Boot 後端
 │   ├── pom.xml                     # Maven 配置
-│   ├── .env / .env.example         # 環境變數（不進版控）
+│   ├── .env                        # 本機開發用環境變數（不進版控）
+│   ├── .env.production             # 生產環境變數（不進版控）
+│   ├── .env.example                # 環境變數範例（進版控）
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/snakekeeper/
@@ -18,27 +26,22 @@ snake-keeper/
 │       └── test/
 ├── frontend/                       # Vue 3 前端
 │   ├── package.json
-│   ├── nginx.conf                  # 前端容器內的 nginx 設定
 │   └── src/
-├── docker/                         # Dockerfile 與初始化腳本
-│   ├── backend.Dockerfile
-│   ├── frontend.Dockerfile
-│   ├── jenkins.Dockerfile
-│   └── mysql/init.sql
+├── docker/                         # 容器相關設定
+│   ├── jenkins/                    # Jenkins CI 容器
+│   │   ├── Dockerfile
+│   │   └── compose.yml
+│   └── mysql/                      # MySQL 初始化腳本
+│       ├── initdb.d/
+│       └── replica-setup.sh
 ├── nginx/                          # 反向代理設定
 │   └── nginx.conf
+├── deploy/                         # 部署產物放置目錄
 ├── docs/                           # 文件
 ├── docker-compose.yml              # 主要的容器編排
-├── docker-compose.jenkins.yml      # Jenkins CI 容器編排
 ├── Jenkinsfile                     # CI Pipeline 定義
 └── README.md
 ```
-
-## 開發工具
-
-- **IDE**: IntelliJ IDEA（推薦）或 VS Code + Extension Pack for Java
-- **Java**: JDK 21
-- **Node.js**: 20.x 或 22.x
 
 ## Git 提交規範
 
@@ -68,7 +71,7 @@ type(scope): subject
 
 **subject（必填）：** 簡短描述，使用中文，50 字以內，不用句號結尾
 
-**body（必填）：** 使用列表格式（`-` 開頭），每項說明一個具體變更
+**body（選填）：** 使用列表格式（`-` 開頭），說明具體變更或原因。簡單修正可省略，複雜變更建議填寫
 
 ### 提交範例
 
@@ -89,9 +92,19 @@ fix(ui): 修正蛇隻列表分頁顯示錯誤
 
 ### 提交原則
 
-- 一個提交只做一件事
-- 相關的變更放在同一個提交
-- 不相關的變更分開提交
+- 一個提交只做一件事，不相關的變更分開提交
+- subject 說明「做了什麼」，body 說明「為什麼這樣做」
+- body 視變更複雜度決定是否填寫，簡單修正可省略
+
+### Cherry-pick 到 master 分支
+
+feature 分支的提交合併到 master 分支時，使用 `-x` 保留來源 commit 參照：
+
+```bash
+git cherry-pick -x <commit-hash>
+```
+
+`-x` 會在提交訊息末尾自動附加 `(cherry picked from commit <hash>)`，方便日後追溯變更來源。
 
 ## 不要提交的檔案
 
@@ -102,12 +115,10 @@ fix(ui): 修正蛇隻列表分頁顯示錯誤
 | `backend/target/` | Maven 建置產物 |
 | `frontend/node_modules/` | npm 依賴 |
 | `frontend/dist/` | 前端建置產物 |
-| `installer-output/` | jpackage 打包產物 |
 | `logs/` | 日誌檔案 |
-| `*.db` / `data/` | 資料庫檔案 |
-| `.env` | 環境變數（機敏資訊） |
+| `.env` | 本機開發環境變數（機敏資訊） |
+| `.env.production` | 生產環境變數（機敏資訊） |
 | `.idea/` | IDE 設定 |
-| `.claude/` | Claude Code 設定 |
 
 ## AI 協助版控流程
 
@@ -129,39 +140,31 @@ fix(ui): 修正蛇隻列表分頁顯示錯誤
 | Spring Boot Test | Spring 測試支援 |
 | AssertJ | 流暢斷言 |
 | MockMvc | Web 層測試 |
-| TestRestTemplate | 整合測試 |
 | JaCoCo | 程式碼覆蓋率 |
 
 ### 測試類型
 
 - **單元測試**：使用 `@WebMvcTest` 測試 Controller 層，只載入特定 Controller，快速且隔離
-- **整合測試**：使用 `@SpringBootTest` 載入完整應用程式上下文，透過 TestRestTemplate 進行真實 HTTP 請求測試
+- **整合測試**：使用 `@SpringBootTest` 載入完整應用程式上下文，測試完整請求流程
 
 ### 執行測試
 
 ```bash
 cd backend
 mvn test                              # 執行所有測試
-mvn test -Dtest=HealthControllerTest  # 執行特定測試類別
+mvn test -Dtest=SnakeControllerTest   # 執行特定測試類別
 mvn clean test                        # 執行測試並生成覆蓋率報告
 ```
 
 覆蓋率報告：`backend/target/site/jacoco/index.html`
 
-專案設定最低 **50%** 的程式碼覆蓋率，低於此閾值 build 會失敗。可在 `pom.xml` 的 JaCoCo 配置中調整。
+專案設定最低 **50%** 的程式碼覆蓋率，低於此閾值 build 會失敗。
 
 ### 測試規範
 
 - **命名**：測試類別 `{ClassName}Test.java`，測試方法 `test{功能描述}()`
 - **結構**：遵循 AAA 模式（Arrange → Act → Assert）
 - **獨立性**：每個測試應獨立運行，不依賴其他測試的執行順序
-- **常用註解**：`@Test`、`@ActiveProfiles("test")`、`@WebMvcTest`、`@SpringBootTest`
-
-## 發現問題時
-
-1. 在本地確認問題可重現
-2. 查看日誌：`logs/snake-keeper.log` 或 `logs/snake-keeper-error.log`
-3. 建立 issue，包含：問題描述、重現步驟、預期行為、實際行為、環境資訊
 
 ## Code Review 重點
 
@@ -170,3 +173,9 @@ mvn clean test                        # 執行測試並生成覆蓋率報告
 - 遵循專案結構
 - 提交訊息符合規範
 - 沒有提交不該提交的檔案
+
+## 發現問題時
+
+1. 在本地確認問題可重現
+2. 查看日誌：`logs/snake-keeper.log` 或 `logs/snake-keeper-error.log`
+3. 建立 issue，包含：問題描述、重現步驟、預期行為、實際行為、環境資訊
