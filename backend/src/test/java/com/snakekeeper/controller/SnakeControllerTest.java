@@ -1,6 +1,7 @@
 package com.snakekeeper.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.dto.SnakeDTO;
 import com.snakekeeper.service.SnakeService;
 import com.snakekeeper.service.RedisService;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
@@ -51,12 +53,13 @@ class SnakeControllerTest {
         snake.setCode("BP001");
         snake.setGender("M");
         snake.setStatus("IN_STOCK");
-        when(snakeService.getAllSnakes()).thenReturn(List.of(snake));
+        PageResponse<SnakeDTO> page = new PageResponse<>(List.of(snake), 0, 20, 1);
+        when(snakeService.getAllSnakes(anyInt(), anyInt())).thenReturn(page);
 
         mockMvc.perform(get("/api/snakes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data[0].code").value("BP001"));
+                .andExpect(jsonPath("$.data.content[0].code").value("BP001"));
     }
 
     @Test

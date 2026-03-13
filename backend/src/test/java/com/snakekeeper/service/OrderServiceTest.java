@@ -46,6 +46,7 @@ class OrderServiceTest {
         item.setId(2L);
         item.setSnakeId(10L);
         item.setStatus("ACTIVE");
+        item.setOriginalPrice(BigDecimal.valueOf(5000));
         item.setActualPrice(BigDecimal.valueOf(5000));
 
         Order order = new Order();
@@ -77,6 +78,7 @@ class OrderServiceTest {
         item.setId(2L);
         item.setSnakeId(10L);
         item.setStatus("ACTIVE");
+        item.setOriginalPrice(BigDecimal.valueOf(3000));
         item.setActualPrice(BigDecimal.valueOf(3000));
 
         Order order = new Order();
@@ -101,6 +103,7 @@ class OrderServiceTest {
             item.setId(2L);
             item.setSnakeId(10L);
             item.setStatus("ACTIVE");
+            item.setOriginalPrice(BigDecimal.ZERO);
             item.setActualPrice(BigDecimal.ZERO);
 
             Order order = new Order();
