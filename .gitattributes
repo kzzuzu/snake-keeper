@@ -9,3 +9,6 @@
 
 # MySQL 設定檔強制 LF
 *.cnf text eol=lf
+
+# 環境變數檔強制 LF，避免 Docker 容器解析錯誤
+*.env text eol=lf
