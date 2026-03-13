@@ -2,8 +2,11 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.ExpenseDTO;
 import com.snakekeeper.entity.Expense;
+import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.ExpenseRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,13 +14,10 @@ import java.util.List;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class ExpenseService {
 
     private final ExpenseRepository expenseRepository;
-
-    public ExpenseService(ExpenseRepository expenseRepository) {
-        this.expenseRepository = expenseRepository;
-    }
 
     public List<ExpenseDTO> getAllExpenses() {
         log.info("查詢所有支出記錄");
@@ -27,34 +27,37 @@ public class ExpenseService {
     public ExpenseDTO getExpenseById(Long id) {
         log.info("查詢支出記錄 ID={}", id);
         return toDTO(expenseRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("支出記錄不存在")));
+            .orElseThrow(() -> new ResourceNotFoundException("支出記錄不存在")));
     }
 
     public ExpenseDTO getExpenseByHealthRecordId(Long healthRecordId) {
         log.info("查詢健康記錄關聯的支出記錄 healthRecordId={}", healthRecordId);
         return toDTO(expenseRepository.findByHealthRecordId(healthRecordId)
-            .orElseThrow(() -> new RuntimeException("找不到關聯的支出記錄")));
+            .orElseThrow(() -> new ResourceNotFoundException("找不到關聯的支出記錄")));
     }
 
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public ExpenseDTO createExpense(ExpenseDTO dto) {
         log.info("新增支出記錄: {}", dto.getDescription());
         return toDTO(expenseRepository.create(toEntity(dto)));
     }
 
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public ExpenseDTO updateExpense(Long id, ExpenseDTO dto) {
         log.info("更新支出記錄 ID={}", id);
         expenseRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("支出記錄不存在"));
+            .orElseThrow(() -> new ResourceNotFoundException("支出記錄不存在"));
         return toDTO(expenseRepository.update(id, toEntity(dto)));
     }
 
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public void deleteExpense(Long id) {
         log.info("刪除支出記錄 ID={}", id);
         expenseRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("支出記錄不存在"));
+            .orElseThrow(() -> new ResourceNotFoundException("支出記錄不存在"));
         expenseRepository.delete(id);
     }
 

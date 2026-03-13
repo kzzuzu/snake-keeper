@@ -24,6 +24,7 @@ import java.time.Duration;
  * studios      24 h   工作室（靜態查閱資料）
  * snakes       10 min 蛇隻列表 / 詳情
  * customers    10 min 客戶列表 / 詳情
+ * finance       1 h   財務報表（月報 / 年報 / 單蛇損益）
  * </pre>
  *
  * Redis 連線失敗時，由 {@link #errorHandler()} 靜默吞掉錯誤，請求自動 fallback 回 DB。
@@ -51,7 +52,8 @@ public class CacheConfig implements CachingConfigurer {
                 .withCacheConfiguration("species",  cacheConfig(Duration.ofHours(24)))
                 .withCacheConfiguration("studios",  cacheConfig(Duration.ofHours(24)))
                 .withCacheConfiguration("snakes",   cacheConfig(Duration.ofMinutes(10)))
-                .withCacheConfiguration("customers", cacheConfig(Duration.ofMinutes(10)));
+                .withCacheConfiguration("customers", cacheConfig(Duration.ofMinutes(10)))
+                .withCacheConfiguration("finance",  cacheConfig(Duration.ofHours(1)));
     }
 
     /**
