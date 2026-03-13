@@ -1,5 +1,6 @@
 package com.snakekeeper;
 
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.dto.SnakeDTO;
 import com.snakekeeper.entity.Snake;
 import com.snakekeeper.repository.SnakeJdbcRepository;
@@ -33,13 +34,14 @@ class SnakeKeeperApplicationTest {
         Snake snake = new Snake();
         snake.setId(1L);
         snake.setCode("BP001");
-        when(snakeRepository.findAll()).thenReturn(List.of(snake));
+        when(snakeRepository.findPage(0, 20)).thenReturn(List.of(snake));
+        when(snakeRepository.count()).thenReturn(1L);
 
-        List<SnakeDTO> result = snakeService.getAllSnakes();
+        PageResponse<SnakeDTO> result = snakeService.getAllSnakes(0, 20);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getCode()).isEqualTo("BP001");
-        verify(snakeRepository).findAll();
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getContent().get(0).getCode()).isEqualTo("BP001");
+        verify(snakeRepository).findPage(0, 20);
     }
 
     @Test

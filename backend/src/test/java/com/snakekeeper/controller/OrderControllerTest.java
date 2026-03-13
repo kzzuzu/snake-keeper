@@ -3,6 +3,7 @@ package com.snakekeeper.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.snakekeeper.dto.OrderDTO;
 import com.snakekeeper.dto.OrderItemDTO;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.service.OrderService;
 import com.snakekeeper.service.RedisService;
 import com.snakekeeper.util.JwtUtils;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
@@ -49,12 +51,13 @@ class OrderControllerTest {
         OrderDTO order = new OrderDTO();
         order.setId(1L);
         order.setCustomerId(1L);
-        when(orderService.getAllOrders()).thenReturn(List.of(order));
+        PageResponse<OrderDTO> page = new PageResponse<>(List.of(order), 0, 20, 1);
+        when(orderService.getAllOrders(anyInt(), anyInt())).thenReturn(page);
 
         mockMvc.perform(get("/api/orders"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data[0].customerId").value(1));
+                .andExpect(jsonPath("$.data.content[0].customerId").value(1));
     }
 
     @Test

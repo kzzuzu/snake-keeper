@@ -1,6 +1,7 @@
 package com.snakekeeper.service;
 
 import com.snakekeeper.dto.CustomerDTO;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.entity.Customer;
 import com.snakekeeper.exception.DuplicateResourceException;
 import com.snakekeeper.exception.ResourceNotFoundException;
@@ -37,13 +38,15 @@ class CustomerServiceTest {
         c.setName("王小明");
         c.setGender("MALE");
         c.setPhone("0912345678");
-        when(customerRepository.findAll()).thenReturn(List.of(c));
+        when(customerRepository.findPage(0, 20)).thenReturn(List.of(c));
+        when(customerRepository.count()).thenReturn(1L);
 
-        List<CustomerDTO> result = customerService.getAllCustomers();
+        PageResponse<CustomerDTO> result = customerService.getAllCustomers(0, 20);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getName()).isEqualTo("王小明");
-        assertThat(result.get(0).getGenderLabel()).isEqualTo("男");
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getContent().get(0).getName()).isEqualTo("王小明");
+        assertThat(result.getContent().get(0).getGenderLabel()).isEqualTo("男");
+        assertThat(result.getTotal()).isEqualTo(1L);
     }
 
     // ── getCustomerById ────────────────────────────────────────────
@@ -176,13 +179,14 @@ class CustomerServiceTest {
         unknown.setId(4L);
         unknown.setGender("UNKNOWN");
 
-        when(customerRepository.findAll()).thenReturn(List.of(male, female, other, unknown));
+        when(customerRepository.findPage(0, 20)).thenReturn(List.of(male, female, other, unknown));
+        when(customerRepository.count()).thenReturn(4L);
 
-        List<CustomerDTO> result = customerService.getAllCustomers();
+        PageResponse<CustomerDTO> result = customerService.getAllCustomers(0, 20);
 
-        assertThat(result.get(0).getGenderLabel()).isEqualTo("男");
-        assertThat(result.get(1).getGenderLabel()).isEqualTo("女");
-        assertThat(result.get(2).getGenderLabel()).isEqualTo("其他");
-        assertThat(result.get(3).getGenderLabel()).isEqualTo("UNKNOWN");
+        assertThat(result.getContent().get(0).getGenderLabel()).isEqualTo("男");
+        assertThat(result.getContent().get(1).getGenderLabel()).isEqualTo("女");
+        assertThat(result.getContent().get(2).getGenderLabel()).isEqualTo("其他");
+        assertThat(result.getContent().get(3).getGenderLabel()).isEqualTo("UNKNOWN");
     }
 }

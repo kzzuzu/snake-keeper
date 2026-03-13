@@ -3,6 +3,7 @@ package com.snakekeeper.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.snakekeeper.dto.CustomerDTO;
 import com.snakekeeper.dto.OrderDTO;
+import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.service.CustomerService;
 import com.snakekeeper.service.OrderService;
 import com.snakekeeper.service.RedisService;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
@@ -53,12 +55,13 @@ class CustomerControllerTest {
         c.setId(1L);
         c.setName("測試客戶");
         c.setPhone("0912345678");
-        when(customerService.getAllCustomers()).thenReturn(List.of(c));
+        PageResponse<CustomerDTO> page = new PageResponse<>(List.of(c), 0, 20, 1);
+        when(customerService.getAllCustomers(anyInt(), anyInt())).thenReturn(page);
 
         mockMvc.perform(get("/api/customers"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data[0].name").value("測試客戶"));
+                .andExpect(jsonPath("$.data.content[0].name").value("測試客戶"));
     }
 
     @Test
