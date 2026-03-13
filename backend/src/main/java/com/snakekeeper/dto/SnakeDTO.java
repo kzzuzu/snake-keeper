@@ -1,6 +1,9 @@
 package com.snakekeeper.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,9 +23,11 @@ public class SnakeDTO {
     @Schema(description = "蛇隻 ID", example = "1")
     private Long id;
 
+    @NotBlank(message = "蛇隻代號不得為空")
     @Schema(description = "蛇隻代號", example = "BP001")
     private String code;
 
+    @NotNull(message = "品種不得為空")
     @Schema(description = "品種 ID", example = "2")
     private Integer speciesId;
 
@@ -38,6 +43,7 @@ public class SnakeDTO {
     @Schema(description = "品相（英文）", example = "Banana")
     private String morphEn;
 
+    @NotBlank(message = "性別不得為空")
     @Schema(description = "性別（M=公 / F=母）", example = "M", allowableValues = {"M", "F"})
     private String gender;
 
@@ -70,6 +76,7 @@ public class SnakeDTO {
     @Schema(description = "離場日期", example = "2024-01-10")
     private LocalDate departureDate;
 
+    @NotBlank(message = "狀態不得為空")
     @Schema(description = "狀態", example = "IN_STOCK",
             allowableValues = {"IN_STOCK", "DEAD", "SICK", "SOLD"})
     private String status;
@@ -77,6 +84,7 @@ public class SnakeDTO {
     @Schema(description = "狀態中文標籤", example = "在庫")
     private String statusLabel;
 
+    @PositiveOrZero(message = "購入成本不得為負數")
     @Schema(description = "購入成本", example = "3000.00")
     private BigDecimal acquisitionCost;
 
@@ -127,6 +135,5 @@ public class SnakeDTO {
 
     @Schema(description = "建議飼料產品名稱（從 feeder_products 取得）", example = "小白鼠 M")
     private String recommendedFeederProductName;
-
 
 }
