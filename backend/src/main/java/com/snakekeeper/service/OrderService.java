@@ -13,6 +13,7 @@ import com.snakekeeper.repository.OrderJdbcRepository;
 import com.snakekeeper.repository.SnakeJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,6 +80,7 @@ public class OrderService {
     /**
      * 新增訂單
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public OrderDTO createOrder(OrderDTO dto) {
         log.info("新增訂單，客戶 ID: {}", dto.getCustomerId());
@@ -92,6 +94,7 @@ public class OrderService {
     /**
      * 更新訂單（部分更新）- 保留作為通用方法
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public OrderDTO updateOrder(Long id, OrderDTO dto) {
         log.info("更新訂單 ID={}", id);
@@ -135,6 +138,7 @@ public class OrderService {
     /**
      * 更新訂單基本資訊
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public OrderDTO updateBasicInfo(Long id, OrderDTO dto) {
         log.info("更新訂單基本資訊 ID={}", id);
@@ -153,6 +157,7 @@ public class OrderService {
     /**
      * 更新訂單付款資訊
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public OrderDTO updatePaymentInfo(Long id, OrderDTO dto) {
         log.info("更新訂單付款資訊 ID={}", id);
@@ -178,6 +183,7 @@ public class OrderService {
     /**
      * 更新訂單物流資訊
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public OrderDTO updateLogisticsInfo(Long id, OrderDTO dto) {
         log.info("更新訂單物流資訊 ID={}", id);
@@ -196,6 +202,7 @@ public class OrderService {
     /**
      * 更新訂單退款資訊
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public OrderDTO updateRefundInfo(Long id, OrderDTO dto) {
         log.info("更新訂單退款資訊 ID={}", id);
@@ -213,6 +220,7 @@ public class OrderService {
     /**
      * 刪除訂單（軟刪除）
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public void deleteOrder(Long id) {
         log.info("刪除訂單 ID={}", id);
@@ -224,6 +232,7 @@ public class OrderService {
     /**
      * 新增訂單品項，並重新計算訂單金額
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public OrderItemDTO addOrderItem(Long orderId, OrderItemDTO dto) {
         log.info("新增品項至訂單 ID={}", orderId);
@@ -251,6 +260,7 @@ public class OrderService {
      * 刪除訂單品項，並重新計算訂單金額
      * ACTIVE / EXCHANGED 品項刪除時，蛇隻狀態改回 IN_STOCK
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public void deleteOrderItem(Long orderId, Long itemId) {
         log.info("刪除訂單品項 ID={} (訂單 ID={})", itemId, orderId);
@@ -268,6 +278,7 @@ public class OrderService {
      */
     private static final java.util.Set<String> VALID_RETURN_REASONS = java.util.Set.of("DEATH", "ILLNESS", "OTHER");
 
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public void returnOrderItem(Long orderId, Long itemId, String returnReason, String returnNotes) {
         if (returnReason == null || returnReason.isBlank()) {
@@ -287,6 +298,7 @@ public class OrderService {
     /**
      * 換貨：舊品項保留 snake_id 並標 EXCHANGED（歷史記錄），新建 ACTIVE 品項含新蛇與新價格
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public void exchangeOrderItem(Long orderId, Long itemId, OrderItemDTO dto) {
         Long newSnakeId = dto.getSnakeId();
@@ -312,6 +324,7 @@ public class OrderService {
     /**
      * 更新訂單品項價格資訊（蛇隻不可更改），並重新計算訂單金額
      */
+    @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public void updateOrderItem(Long orderId, Long itemId, OrderItemDTO dto) {
         log.info("更新訂單品項 ID={} (訂單 ID={})", itemId, orderId);
