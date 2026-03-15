@@ -4,7 +4,7 @@
       <template #header>
         <div class="card-header">
           <span>支出記錄</span>
-          <el-button type="warning" plain @click="handleAdd">
+          <el-button size="small" type="warning" plain @click="handleAdd">
             <el-icon><Plus /></el-icon>
             新增支出
           </el-button>
