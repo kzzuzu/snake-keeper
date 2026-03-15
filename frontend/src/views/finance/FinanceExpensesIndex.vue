@@ -4,10 +4,7 @@
       <template #header>
         <div class="card-header">
           <span>支出記錄</span>
-          <el-button size="small" type="warning" plain @click="handleAdd">
-            <el-icon><Plus /></el-icon>
-            新增支出
-          </el-button>
+          <el-button size="small" type="warning" plain @click="handleAdd">新增支出</el-button>
         </div>
       </template>
 
@@ -132,7 +129,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { expenseApi, type ExpenseItem } from '@/api/expenseApi'
 
