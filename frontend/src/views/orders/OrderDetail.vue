@@ -391,7 +391,7 @@
               filterable
           >
             <el-option
-                v-for="s in availableSnakes"
+                v-for="s in exchangeableSnakes"
                 :key="s.id"
                 :label="`${s.code}${s.morphZh ? ' - ' + s.morphZh : ''}`"
                 :value="s.id"
@@ -506,6 +506,9 @@ const order = ref<OrderData | null>(null)
 const loading = ref(false)
 const snakeStore = useSnakeStore()
 const availableSnakes = computed(() => snakeStore.inStockSnakes)
+const exchangeableSnakes = computed(() =>
+  snakeStore.inStockSnakes.filter(s => s.id !== exchangeTargetItem.value?.snakeId)
+)
 
 // --- 載入資料 ---
 
@@ -792,8 +795,10 @@ const defaultItemForm = (): OrderItemData => ({
 
 const itemFormData = ref<OrderItemData>(defaultItemForm())
 
-const handleAddItem = () => {
+const handleAddItem = async () => {
   itemFormData.value = defaultItemForm()
+  snakeStore.invalidate()
+  await snakeStore.loadAll()
   itemDialogVisible.value = true
   setTimeout(() => itemFormRef.value?.clearValidate(), 0)
 }
@@ -888,9 +893,11 @@ const exchangeFormData = ref<OrderItemData>({
   actualPrice: 0
 })
 
-const handleExchangeItem = (row: OrderItemData) => {
+const handleExchangeItem = async (row: OrderItemData) => {
   exchangeTargetItem.value = row
   exchangeFormData.value = {snakeId: null, originalPrice: 0, discountAmount: 0, discountNotes: '', actualPrice: 0}
+  snakeStore.invalidate()
+  await snakeStore.loadAll()
   exchangeDialogVisible.value = true
 }
 

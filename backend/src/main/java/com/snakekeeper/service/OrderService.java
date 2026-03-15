@@ -261,6 +261,12 @@ public class OrderService {
         orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + orderId));
 
+        Snake snake = snakeRepository.findById(dto.getSnakeId())
+                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻，ID: " + dto.getSnakeId()));
+        if (!"IN_STOCK".equals(snake.getStatus())) {
+            throw new BusinessException("蛇隻目前不在庫存中，無法加入訂單");
+        }
+
         OrderItem item = new OrderItem();
         item.setOrderId(orderId);
         item.setSnakeId(dto.getSnakeId());
@@ -337,6 +343,16 @@ public class OrderService {
         log.info("換貨 品項 ID={} (訂單 ID={})，新蛇 ID={}", itemId, orderId, newSnakeId);
         OrderItem item = orderItemRepository.findById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
+
+        if (newSnakeId.equals(item.getSnakeId())) {
+            throw new BusinessException("不能換成同一隻蛇");
+        }
+        Snake newSnake = snakeRepository.findById(newSnakeId)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻，ID: " + newSnakeId));
+        if (!"IN_STOCK".equals(newSnake.getStatus())) {
+            throw new BusinessException("新蛇隻目前不在庫存中，無法換貨");
+        }
+
         orderItemRepository.markExchangedById(itemId);
         snakeRepository.updateStatus(item.getSnakeId(), "IN_STOCK");
         snakeRepository.updateStatus(newSnakeId, "SOLD");
