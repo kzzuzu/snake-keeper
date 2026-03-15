@@ -235,7 +235,10 @@ public class OrderService {
         orderRepository.save(order);
         orderItemRepository.cancelActiveByOrderId(id);
         if (snakeStatuses != null) {
-            snakeStatuses.forEach((snakeId, status) -> snakeRepository.updateStatus(snakeId, status));
+            snakeStatuses.forEach((snakeId, status) -> {
+                snakeRepository.updateStatus(snakeId, status);
+                snakeRepository.updateSalePrice(snakeId, null);
+            });
         }
     }
 
@@ -258,6 +261,7 @@ public class OrderService {
                         ? snakeStatuses.get(item.getSnakeId())
                         : "IN_STOCK";
                 snakeRepository.updateStatus(item.getSnakeId(), status);
+                snakeRepository.updateSalePrice(item.getSnakeId(), null);
             }
             orderItemRepository.cancelActiveByOrderId(id);
             log.warn("訂單 ID={} 刪除時發現 {} 筆殘留 ACTIVE 品項，已清理", id, activeItems.size());
@@ -291,6 +295,7 @@ public class OrderService {
 
         OrderItem saved = orderItemRepository.save(item);
         snakeRepository.updateStatus(item.getSnakeId(), "SOLD");
+        snakeRepository.updateSalePrice(item.getSnakeId(), item.getActualPrice());
         recalculateTotals(orderId);
 
         dto.setId(saved.getId());
@@ -315,6 +320,7 @@ public class OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
         if ("ACTIVE".equals(item.getStatus()) || "EXCHANGED".equals(item.getStatus())) {
             snakeRepository.updateStatus(item.getSnakeId(), "IN_STOCK");
+            snakeRepository.updateSalePrice(item.getSnakeId(), null);
         }
         orderItemRepository.deleteById(itemId);
         recalculateTotals(orderId);
@@ -344,6 +350,7 @@ public class OrderService {
             default         -> "IN_STOCK";
         };
         snakeRepository.updateStatus(item.getSnakeId(), snakeStatus);
+        snakeRepository.updateSalePrice(item.getSnakeId(), null);
         recalculateTotals(orderId);
     }
 
@@ -369,7 +376,9 @@ public class OrderService {
 
         orderItemRepository.markExchangedById(itemId);
         snakeRepository.updateStatus(item.getSnakeId(), "IN_STOCK");
+        snakeRepository.updateSalePrice(item.getSnakeId(), null);
         snakeRepository.updateStatus(newSnakeId, "SOLD");
+        snakeRepository.updateSalePrice(newSnakeId, dto.getActualPrice());
 
         OrderItem newItem = new OrderItem();
         newItem.setOrderId(orderId);
@@ -397,6 +406,7 @@ public class OrderService {
         item.setDiscountNotes(dto.getDiscountNotes());
         item.setActualPrice(dto.getActualPrice());
         orderItemRepository.save(item);
+        snakeRepository.updateSalePrice(item.getSnakeId(), dto.getActualPrice());
         recalculateTotals(orderId);
     }
 
