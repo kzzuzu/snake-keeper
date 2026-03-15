@@ -534,6 +534,7 @@ const snakeData = ref({
   birthYear: '',
   stage: '',
   status: '',
+  statusLabel: '',
   source: '',
   arrivalDate: '',
   departureDate: '',
@@ -655,6 +656,7 @@ const loadSnakeData = async () => {
           BREEDER: '繁殖'
         })[s.growthStage || ''] || s.growthStage || '',
         status: ({IN_STOCK: '在庫', DEAD: '死亡', SICK: '生病', SOLD: '售出'})[s.status || ''] || s.status || '',
+        statusLabel: s.statusLabel || '',
         source: ({SELF_BRED: '自繁', VENDOR: '廠商', EXCHANGE: '交換'})[s.source || ''] || s.source || '',
         arrivalDate: s.arrivalDate || '',
         departureDate: s.departureDate || '',
