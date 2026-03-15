@@ -321,6 +321,14 @@
 
     <!-- 編輯退款資訊 -->
     <el-dialog v-model="editRefundVisible" title="編輯退款資訊" width="500px">
+      <el-alert
+        v-if="order?.refundAmount && order.refundAmount > 0"
+        type="warning"
+        :closable="false"
+        style="margin-bottom: 16px;"
+      >
+        此訂單已有退款紀錄 <strong>${{ order.refundAmount }}</strong>，請確認本次金額是否需要合計前次退款。
+      </el-alert>
       <el-form :model="refundFormData" label-width="100px">
         <el-form-item label="退款金額">
           <el-input-number v-model="refundFormData.refundAmount" :min="0" :precision="0" style="width: 100%"/>
