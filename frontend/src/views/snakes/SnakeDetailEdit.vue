@@ -142,6 +142,7 @@
                 <el-option label="在庫" value="IN_STOCK"/>
                 <el-option label="死亡" value="DEAD"/>
                 <el-option label="生病" value="SICK"/>
+                <el-option v-if="formData.status === 'SOLD'" label="售出" value="SOLD" style="display:none"/>
               </el-select>
             </el-form-item>
           </el-col>
