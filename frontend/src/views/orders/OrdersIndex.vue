@@ -94,7 +94,10 @@
           <el-table-column label="操作" width="150" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="handleEditOrder(row)">編輯</el-button>
-              <el-button size="small" type="danger" @click="handleDelete(row)">刪除</el-button>
+              <el-tooltip v-if="row.orderStatus !== 'CANCELLED'" content="請先取消訂單再刪除" placement="top">
+                <el-button size="small" type="danger" disabled>刪除</el-button>
+              </el-tooltip>
+              <el-button v-else size="small" type="danger" @click="handleDelete(row)">刪除</el-button>
             </template>
           </el-table-column>
         </el-table>
