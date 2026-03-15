@@ -438,13 +438,37 @@
       </template>
     </el-dialog>
 
+    <!-- 取消訂單 - 蛇隻狀態選擇 -->
+    <el-dialog v-model="cancelOrderVisible" title="取消訂單" width="520px" :close-on-click-modal="false">
+      <p style="margin-bottom: 16px; color: #606266;">請為每條有效蛇隻選擇取消後的狀態：</p>
+      <el-table :data="activeItems" stripe>
+        <el-table-column prop="snakeCode" label="蛇代號" width="130" />
+        <el-table-column prop="snakeMorph" label="品系" min-width="120">
+          <template #default="{ row }">{{ row.snakeMorph || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="取消後狀態" width="160">
+          <template #default="{ row }">
+            <el-select v-model="cancelSnakeStatuses[row.snakeId]" style="width: 100%">
+              <el-option label="回到在庫" value="IN_STOCK" />
+              <el-option label="生病" value="SICK" />
+              <el-option label="死亡" value="DEAD" />
+            </el-select>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="cancelOrderVisible = false">返回</el-button>
+        <el-button type="danger" :loading="loading" @click="handleConfirmCancel">確認取消訂單</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 退貨對話框 -->
     <el-dialog v-model="returnDialogVisible" :title="`退貨 - ${returnTargetItem?.snakeCode}`" width="420px">
       <el-form :model="returnFormData" label-width="100px">
         <el-form-item label="退貨原因" required>
           <el-radio-group v-model="returnFormData.returnReason">
-            <el-radio value="DEATH">死亡</el-radio>
-            <el-radio value="ILLNESS">生病</el-radio>
+            <el-radio value="DEAD">死亡</el-radio>
+            <el-radio value="SICK">生病</el-radio>
             <el-radio value="OTHER">其他</el-radio>
           </el-radio-group>
         </el-form-item>
@@ -638,6 +662,14 @@ watch(() => basicFormData.value.deliveryMethod, (method) => {
 
 // 基本資訊保存
 const handleSaveBasic = async () => {
+  if (basicFormData.value.orderStatus === 'CANCELLED' && order.value?.orderStatus !== 'CANCELLED') {
+    editBasicVisible.value = false
+    const statuses: Record<number, string> = {}
+    activeItems.value.forEach(item => { if (item.snakeId) statuses[item.snakeId] = 'IN_STOCK' })
+    cancelSnakeStatuses.value = statuses
+    cancelOrderVisible.value = true
+    return
+  }
   loading.value = true
   try {
     const res = await orderApi.updateBasicInfo(orderId, basicFormData.value)
@@ -651,6 +683,29 @@ const handleSaveBasic = async () => {
   } catch (error: any) {
     console.error('更新訂單失敗:', error)
     ElMessage.error('更新失敗')
+  } finally {
+    loading.value = false
+  }
+}
+
+const cancelOrderVisible = ref(false)
+const cancelSnakeStatuses = ref<Record<number, string>>({})
+const activeItems = computed(() => (order.value?.items ?? []).filter(item => item.status === 'ACTIVE'))
+
+const handleConfirmCancel = async () => {
+  loading.value = true
+  try {
+    const res = await orderApi.cancelOrder(orderId, cancelSnakeStatuses.value)
+    if (res.code === 200) {
+      ElMessage.success('訂單已取消，蛇隻狀態已更新')
+      cancelOrderVisible.value = false
+      await loadOrder()
+    } else {
+      ElMessage.error(res.message || '取消失敗')
+    }
+  } catch (error: any) {
+    console.error('取消訂單失敗:', error)
+    ElMessage.error('取消失敗')
   } finally {
     loading.value = false
   }
@@ -728,7 +783,7 @@ const itemFormRules: FormRules = {
 }
 
 const defaultItemForm = (): OrderItemData => ({
-  snakeId: 0,
+  snakeId: null,
   originalPrice: 0,
   discountAmount: 0,
   discountNotes: '',
@@ -816,7 +871,7 @@ const handleSaveReturn = async () => {
 const exchangeDialogVisible = ref(false)
 const exchangeTargetItem = ref<OrderItemData | null>(null)
 const exchangeFormData = ref<OrderItemData>({
-  snakeId: 0,
+  snakeId: null,
   originalPrice: 0,
   discountAmount: 0,
   discountNotes: '',
@@ -825,19 +880,30 @@ const exchangeFormData = ref<OrderItemData>({
 
 const handleExchangeItem = (row: OrderItemData) => {
   exchangeTargetItem.value = row
-  exchangeFormData.value = {snakeId: 0, originalPrice: 0, discountAmount: 0, discountNotes: '', actualPrice: 0}
+  exchangeFormData.value = {snakeId: null, originalPrice: 0, discountAmount: 0, discountNotes: '', actualPrice: 0}
   exchangeDialogVisible.value = true
 }
 
 const handleSaveExchange = async () => {
   if (!exchangeFormData.value.snakeId || !exchangeTargetItem.value) return
+  const oldPrice = exchangeTargetItem.value.actualPrice
+  const newPrice = exchangeFormData.value.actualPrice
   loading.value = true
   try {
     const res = await orderApi.exchangeOrderItem(orderId, exchangeTargetItem.value.id!, exchangeFormData.value)
     if (res.code === 200) {
-      ElMessage.success('換貨成功，蛇隻狀態已更新')
       exchangeDialogVisible.value = false
       await loadOrder()
+      const diff = oldPrice - newPrice
+      if (diff > 0) {
+        refundFormData.value = { refundAmount: diff, refundDate: '', refundNotes: '' }
+        editRefundVisible.value = true
+        ElNotification({ title: '換貨成功', message: `新蛇售價較低，差額 $${diff}，請填寫退款資訊`, type: 'warning', duration: 0 })
+      } else if (diff < 0) {
+        ElNotification({ title: '換貨成功', message: `新蛇售價較高 $${-diff}，請向買家收取差額`, type: 'info', duration: 6000 })
+      } else {
+        ElMessage.success('換貨成功，蛇隻狀態已更新')
+      }
     } else {
       ElMessage.error(res.message || '換貨失敗')
     }
