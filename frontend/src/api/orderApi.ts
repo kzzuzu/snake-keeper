@@ -6,7 +6,7 @@ export type { ApiResponse, PageResponse }
 export interface OrderItemData {
   id?: number
   orderId?: number
-  snakeId: number
+  snakeId: number | null
   snakeCode?: string
   snakeMorph?: string
   originalPrice: number
@@ -24,7 +24,7 @@ export interface OrderItemData {
 
 export interface OrderData {
   id?: number
-  customerId: number
+  customerId: number | null
   customerName?: string
   orderDate: string
   deliveryMethod: string
@@ -91,6 +91,10 @@ export const orderApi = {
 
   updateRefundInfo(id: number, data: Partial<OrderData>): Promise<ApiResponse<OrderData>> {
     return http.put(`/orders/${id}/refund`, data)
+  },
+
+  cancelOrder(id: number, snakeStatuses: Record<number, string>): Promise<ApiResponse<void>> {
+    return http.post(`/orders/${id}/cancel`, snakeStatuses)
   },
 
   deleteOrder(id: number): Promise<ApiResponse<void>> {
