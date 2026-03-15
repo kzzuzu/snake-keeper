@@ -255,6 +255,30 @@
         <el-button type="primary" @click="handleSave">建立訂單</el-button>
       </template>
     </el-dialog>
+  <!-- 取消訂單 - 蛇隻狀態選擇 -->
+  <el-dialog v-model="cancelOrderVisible" title="取消訂單" width="520px" :close-on-click-modal="false">
+    <p style="margin-bottom: 16px; color: #606266;">請為每條有效蛇隻選擇取消後的狀態：</p>
+    <el-table :data="cancelActiveItems" stripe>
+      <el-table-column prop="snakeCode" label="蛇代號" width="130" />
+      <el-table-column prop="snakeMorph" label="品系" min-width="120">
+        <template #default="{ row }">{{ row.snakeMorph || '-' }}</template>
+      </el-table-column>
+      <el-table-column label="取消後狀態" width="160">
+        <template #default="{ row }">
+          <el-select v-model="cancelSnakeStatuses[row.snakeId]" style="width: 100%">
+            <el-option label="回到在庫" value="IN_STOCK" />
+            <el-option label="生病" value="SICK" />
+            <el-option label="死亡" value="DEAD" />
+          </el-select>
+        </template>
+      </el-table-column>
+    </el-table>
+    <template #footer>
+      <el-button @click="cancelOrderVisible = false">返回</el-button>
+      <el-button type="danger" :loading="loading" @click="handleConfirmCancel">確認取消訂單</el-button>
+    </template>
+  </el-dialog>
+
   </div>
 </template>
 
@@ -263,7 +287,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-import { orderApi, type OrderData } from '@/api/orderApi'
+import { orderApi, type OrderData, type OrderItemData } from '@/api/orderApi'
 import { useCustomerStore } from '@/stores/customerStore'
 
 const router = useRouter()
@@ -381,7 +405,35 @@ watch(() => editFormData.value.deliveryMethod, (method) => {
   }
 })
 
+const cancelOrderVisible = ref(false)
+const cancelSnakeStatuses = ref<Record<number, string>>({})
+const cancelActiveItems = ref<OrderItemData[]>([])
+
 const handleSaveEdit = async () => {
+  const originalStatus = tableData.value.find(o => o.id === editFormData.value.id)?.orderStatus
+  const isChangingToCancel = editFormData.value.orderStatus === 'CANCELLED' && originalStatus !== 'CANCELLED'
+
+  if (isChangingToCancel) {
+    loading.value = true
+    try {
+      const res = await orderApi.getOrderById(editFormData.value.id!)
+      if (res.code === 200) {
+        const activeItems = (res.data.items ?? []).filter(item => item.status === 'ACTIVE')
+        if (activeItems.length > 0) {
+          cancelActiveItems.value = activeItems
+          const statuses: Record<number, string> = {}
+          activeItems.forEach(item => { if (item.snakeId) statuses[item.snakeId] = 'IN_STOCK' })
+          cancelSnakeStatuses.value = statuses
+          editDialogVisible.value = false
+          cancelOrderVisible.value = true
+          return
+        }
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
   loading.value = true
   try {
     const res = await orderApi.updateOrder(editFormData.value.id!, editFormData.value)
@@ -395,6 +447,25 @@ const handleSaveEdit = async () => {
   } catch (error: any) {
     console.error('更新訂單失敗:', error)
     ElMessage.error(error.response?.data?.message || '更新失敗')
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleConfirmCancel = async () => {
+  loading.value = true
+  try {
+    const res = await orderApi.cancelOrder(editFormData.value.id!, cancelSnakeStatuses.value)
+    if (res.code === 200) {
+      ElMessage.success('訂單已取消，蛇隻狀態已更新')
+      cancelOrderVisible.value = false
+      await loadOrders()
+    } else {
+      ElMessage.error(res.message || '取消失敗')
+    }
+  } catch (error: any) {
+    console.error('取消訂單失敗:', error)
+    ElMessage.error('取消失敗')
   } finally {
     loading.value = false
   }
@@ -444,11 +515,8 @@ const handleSave = async () => {
           actualPrice: 0,
         })
         pendingSnakeId.value = null
-        router.push(`/orders/${newOrderId}`)
-      } else {
-        ElMessage.success('訂單建立成功')
-        await loadOrders()
       }
+      router.push(`/orders/${newOrderId}`)
     } else {
       ElMessage.error(res.message || '建立失敗')
     }
