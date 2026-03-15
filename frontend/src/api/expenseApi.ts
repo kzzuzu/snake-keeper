@@ -5,6 +5,7 @@ export interface ExpenseItem {
   id: number
   expenseDate: string
   category: 'FEED' | 'EQUIPMENT' | 'MEDICAL' | 'WATER' | 'ELECTRICITY' | 'CONSUMABLE' | 'SNAKE_PURCHASE' | 'OTHER'
+  categoryLabel?: string
   amount: number
   description: string
   healthRecordId?: number | null
