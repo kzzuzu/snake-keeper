@@ -260,14 +260,16 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { orderApi, type OrderData } from '@/api/orderApi'
 import { useCustomerStore } from '@/stores/customerStore'
 
 const router = useRouter()
+const route = useRoute()
 const customerStore = useCustomerStore()
+const pendingSnakeId = ref<number | null>(null)
 const formRef = ref<FormInstance>()
 const editDialogVisible = ref(false)
 const editFormData = ref<OrderData>({} as OrderData)
@@ -310,6 +312,12 @@ const loadOrders = async (silent = false) => {
 onMounted(() => {
   loadOrders()
   customerStore.loadAll()
+  const snakeIdParam = route.query.createWithSnake
+  if (snakeIdParam) {
+    pendingSnakeId.value = Number(snakeIdParam)
+    handleAdd()
+    router.replace({ path: route.path, query: { ...route.query, createWithSnake: undefined } })
+  }
 })
 
 // 篩選（僅篩選目前頁面資料）
@@ -347,7 +355,7 @@ const getPaymentStatusType = (v: string) => {
 const dialogVisible = ref(false)
 
 const defaultForm = (): OrderData => ({
-  customerId: 0,
+  customerId: null,
   orderDate: new Date().toISOString().slice(0, 10),
   deliveryMethod: '',
   paymentMethod: '',
@@ -425,9 +433,22 @@ const handleSave = async () => {
   try {
     const res = await orderApi.createOrder(formData.value)
     if (res.code === 200) {
-      ElMessage.success('訂單建立成功')
+      const newOrderId = res.data.id!
       dialogVisible.value = false
-      await loadOrders()
+      if (pendingSnakeId.value) {
+        await orderApi.addOrderItem(newOrderId, {
+          snakeId: pendingSnakeId.value,
+          originalPrice: 0,
+          discountAmount: 0,
+          discountNotes: '',
+          actualPrice: 0,
+        })
+        pendingSnakeId.value = null
+        router.push(`/orders/${newOrderId}`)
+      } else {
+        ElMessage.success('訂單建立成功')
+        await loadOrders()
+      }
     } else {
       ElMessage.error(res.message || '建立失敗')
     }
