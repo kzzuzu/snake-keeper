@@ -832,6 +832,14 @@ const handleReturnItem = (row: OrderItemData) => {
   returnTargetItem.value = row
   returnFormData.value = {returnReason: '', returnNotes: ''}
   returnDialogVisible.value = true
+  if (activeItems.value.length === 1) {
+    ElNotification({
+      title: '注意',
+      message: '此為訂單最後一筆有效品項，退貨後訂單狀態將自動變更為「已取消」',
+      type: 'warning',
+      duration: 8000
+    })
+  }
 }
 
 const handleSaveReturn = async () => {
@@ -851,9 +859,11 @@ const handleSaveReturn = async () => {
       returnDialogVisible.value = false
       const refundPrice = returnTargetItem.value?.actualPrice
       await loadOrder()
+      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDate: '', refundNotes: '' }
+      editRefundVisible.value = true
       ElNotification({
         title: '退貨成功',
-        message: `建議退款金額：$${refundPrice}，請至退款資訊區塊填寫`,
+        message: `建議退款金額：$${refundPrice}，請確認並填寫退款資訊`,
         type: 'success',
         duration: 6000
       })
