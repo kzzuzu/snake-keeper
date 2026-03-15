@@ -31,6 +31,9 @@ public class ExpenseDTO {
             allowableValues = {"FEED", "EQUIPMENT", "MEDICAL", "WATER", "ELECTRICITY", "CONSUMABLE", "SNAKE_PURCHASE", "OTHER"})
     private String category;
 
+    @Schema(description = "支出分類中文標籤", example = "飼料費")
+    private String categoryLabel;
+
     @NotNull(message = "金額不得為空")
     @Positive(message = "金額必須大於零")
     @Schema(description = "金額", example = "500.00")
