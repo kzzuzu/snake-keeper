@@ -98,7 +98,7 @@
                   <el-button size="small" type="warning" @click="handleReturnItem(row)">退貨</el-button>
                   <el-button size="small" type="info" @click="handleExchangeItem(row)">換貨</el-button>
                 </template>
-                <el-button size="small" type="danger" @click="handleDeleteItem(row)">刪除</el-button>
+                <el-button v-if="order?.orderStatus === 'PENDING'" size="small" type="danger" @click="handleDeleteItem(row)">刪除</el-button>
               </div>
             </template>
           </el-table-column>
