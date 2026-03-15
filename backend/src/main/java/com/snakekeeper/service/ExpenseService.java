@@ -66,11 +66,27 @@ public class ExpenseService {
         dto.setId(e.getId());
         dto.setExpenseDate(e.getExpenseDate());
         dto.setCategory(e.getCategory());
+        dto.setCategoryLabel(categoryLabel(e.getCategory()));
         dto.setAmount(e.getAmount());
         dto.setDescription(e.getDescription());
         dto.setHealthRecordId(e.getHealthRecordId());
         dto.setNotes(e.getNotes());
         return dto;
+    }
+
+    private String categoryLabel(String category) {
+        if (category == null) return null;
+        return switch (category) {
+            case "FEED"           -> "飼料費";
+            case "EQUIPMENT"      -> "設備費";
+            case "MEDICAL"        -> "醫療費";
+            case "WATER"          -> "水費";
+            case "ELECTRICITY"    -> "電費";
+            case "CONSUMABLE"     -> "耗材費";
+            case "SNAKE_PURCHASE" -> "蛇隻採購";
+            case "OTHER"          -> "其他";
+            default               -> category;
+        };
     }
 
     private Expense toEntity(ExpenseDTO dto) {

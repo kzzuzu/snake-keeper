@@ -1,10 +1,12 @@
 <template>
   <div class="finance-monthly-page">
-    <el-card>
+
+    <!-- 統計摘要 -->
+    <el-card class="info-card" v-loading="loading">
       <template #header>
         <div class="card-header">
-          <span class="title">月度財務總表</span>
-          <div class="header-right">
+          <span>月度財務總表</span>
+          <div class="header-actions">
             <el-button size="small" @click="router.push('/expenses')">新增支出</el-button>
             <el-button size="small" type="success" plain @click="exportExcel">匯出 Excel</el-button>
             <el-date-picker
@@ -19,8 +21,6 @@
           </div>
         </div>
       </template>
-
-      <!-- 統計卡片 -->
       <el-row :gutter="20" class="stat-row">
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
@@ -43,12 +43,20 @@
           </el-card>
         </el-col>
       </el-row>
+    </el-card>
 
-      <el-divider />
-
-      <!-- 訂單收入 -->
-      <h3 class="section-title">蛇隻銷售收入</h3>
-      <el-table :data="financeData?.orders ?? []" stripe v-loading="loading" border>
+    <!-- 蛇隻銷售收入 -->
+    <el-card class="info-card">
+      <template #header>
+        <div class="card-header">
+          <span>蛇隻銷售收入</span>
+          <span class="summary-text">
+            共 {{ (financeData?.orders ?? []).length }} 筆 ／
+            收入合計：<b class="amount-positive">{{ formatCurrency(financeData?.totalRevenue ?? 0) }}</b>
+          </span>
+        </div>
+      </template>
+      <el-table :data="financeData?.orders ?? []" stripe v-loading="loading">
         <el-table-column prop="id" label="訂單編號" width="100" align="center">
           <template #default="{ row }">
             <el-link type="primary" @click="router.push(`/orders/${row.id}`)">#{{ row.id }}</el-link>
@@ -69,16 +77,19 @@
           </template>
         </el-table-column>
       </el-table>
-      <div class="section-footer">
-        <span>共 {{ (financeData?.orders ?? []).length }} 筆</span>
-        <span>收入合計：<b class="amount-positive">{{ formatCurrency(financeData?.totalRevenue ?? 0) }}</b></span>
-      </div>
+    </el-card>
 
-      <el-divider />
-
-      <!-- 支出分類彙總 -->
-      <h3 class="section-title">支出彙總</h3>
-      <el-table :data="financeData?.expenseByCategory ?? []" stripe v-loading="loading" border>
+    <!-- 支出彙總 -->
+    <el-card class="info-card">
+      <template #header>
+        <div class="card-header">
+          <span>支出彙總</span>
+          <span class="summary-text">
+            支出合計：<b class="amount-negative">{{ formatCurrency(financeData?.totalExpense ?? 0) }}</b>
+          </span>
+        </div>
+      </template>
+      <el-table :data="financeData?.expenseByCategory ?? []" stripe v-loading="loading">
         <el-table-column prop="categoryLabel" label="費用類別" />
         <el-table-column prop="count" label="筆數" width="80" align="center" />
         <el-table-column label="金額" width="160" align="right">
@@ -87,12 +98,8 @@
           </template>
         </el-table-column>
       </el-table>
-      <div class="section-footer">
-        <span></span>
-        <span>支出合計：<b class="amount-negative">{{ formatCurrency(financeData?.totalExpense ?? 0) }}</b></span>
-      </div>
-
     </el-card>
+
   </div>
 </template>
 
@@ -140,7 +147,6 @@ const loadData = async () => {
 const exportExcel = () => {
   const wb = XLSX.utils.book_new()
 
-  // 工作表1：蛇隻銷售收入
   const revenueRows = (financeData.value?.orders ?? []).map(o => ({
     訂單編號: o.id,
     訂單日期: o.orderDate,
@@ -152,7 +158,6 @@ const exportExcel = () => {
   const ws1 = XLSX.utils.json_to_sheet(revenueRows)
   XLSX.utils.book_append_sheet(wb, ws1, '蛇隻銷售收入')
 
-  // 工作表2：支出彙總
   const expenseRows = (financeData.value?.expenseByCategory ?? []).map(e => ({
     費用類別: e.categoryLabel,
     筆數: e.count,
@@ -162,7 +167,6 @@ const exportExcel = () => {
   const ws2 = XLSX.utils.json_to_sheet(expenseRows)
   XLSX.utils.book_append_sheet(wb, ws2, '支出彙總')
 
-  // 工作表3：總覽
   const summaryRows = [
     { 項目: '月度收入', 金額: financeData.value?.totalRevenue ?? 0 },
     { 項目: '月度支出', 金額: financeData.value?.totalExpense ?? 0 },
@@ -183,44 +187,27 @@ onMounted(loadData)
   padding: 20px;
 }
 
+.info-card {
+  margin-bottom: 20px;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.header-right {
+.header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #303133;
-}
-
-.stat-row {
-  margin-bottom: 20px;
+  gap: 8px;
 }
 
 .stat-row .el-col {
   margin-bottom: 12px;
 }
 
-.section-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #303133;
-  margin: 0 0 14px 0;
-}
-
-.section-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 4px 0;
+.summary-text {
   font-size: 14px;
   color: #606266;
 }
@@ -248,6 +235,11 @@ onMounted(loadData)
 @media (max-width: 768px) {
   .finance-monthly-page {
     padding: 10px;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 }
 </style>

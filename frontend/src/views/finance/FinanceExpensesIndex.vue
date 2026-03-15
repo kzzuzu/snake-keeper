@@ -1,12 +1,18 @@
 <template>
   <div class="expenses-page">
     <el-card>
-      <!-- 操作列 -->
+      <template #header>
+        <div class="card-header">
+          <span>支出記錄</span>
+          <el-button type="primary" @click="handleAdd">
+            <el-icon><Plus /></el-icon>
+            新增支出
+          </el-button>
+        </div>
+      </template>
+
+      <!-- 篩選列 -->
       <div class="toolbar">
-        <el-button type="primary" @click="handleAdd">
-          <el-icon><Plus /></el-icon>
-          新增支出
-        </el-button>
         <el-date-picker
           v-model="filterMonth"
           type="month"
@@ -30,13 +36,13 @@
 
       <!-- 表格 -->
       <div class="table-container">
-        <el-table :data="pagedData" stripe v-loading="loading" border>
+        <el-table :data="pagedData" stripe v-loading="loading">
           <el-table-column type="index" label="序號" width="70" :index="indexMethod" />
           <el-table-column prop="expenseDate" label="日期" width="120" />
           <el-table-column label="類別" width="130">
             <template #default="{ row }">
               <el-tag :type="getCategoryTagType(row.category)" size="small">
-                {{ getCategoryLabel(row.category) }}
+                {{ row.categoryLabel || row.category }}
               </el-tag>
             </template>
           </el-table-column>
@@ -159,9 +165,6 @@ const CATEGORY_TAG_TYPES: Record<string, string> = {
   SNAKE_PURCHASE: 'warning', OTHER: 'info',
 }
 
-const getCategoryLabel = (cat: string) =>
-  CATEGORY_OPTIONS.find(c => c.value === cat)?.label || cat
-
 const getCategoryTagType = (cat: string) => CATEGORY_TAG_TYPES[cat] || ''
 
 const defaultForm = (): Omit<ExpenseItem, 'id'> => ({
@@ -182,7 +185,6 @@ const formRules: FormRules = {
   amount:      [{ required: true, type: 'number', min: 1, message: '金額需大於 0', trigger: 'blur' }],
 }
 
-// 篩選
 const filteredData = computed(() => {
   let data = tableData.value
   if (filterMonth.value) data = data.filter(e => e.expenseDate?.startsWith(filterMonth.value))
@@ -270,7 +272,7 @@ const handleSubmit = async () => {
 const handleDelete = async (row: ExpenseItem) => {
   try {
     await ElMessageBox.confirm(
-      `確定刪除「${getCategoryLabel(row.category)} - ${row.description}」？`,
+      `確定刪除「${row.categoryLabel || row.category} - ${row.description}」？`,
       '刪除確認',
       { type: 'warning', confirmButtonText: '刪除', confirmButtonClass: 'el-button--danger' }
     )
@@ -294,16 +296,21 @@ onMounted(loadData)
   padding: 20px;
 }
 
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .toolbar {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 4px;
 }
 
 .table-container {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .pagination-wrapper {

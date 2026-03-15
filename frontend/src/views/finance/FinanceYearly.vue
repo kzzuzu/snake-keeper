@@ -1,10 +1,12 @@
 <template>
   <div class="finance-yearly-page">
-    <el-card>
+
+    <!-- 統計摘要 -->
+    <el-card class="info-card" v-loading="loading">
       <template #header>
         <div class="card-header">
-          <span class="title">年度財務總表</span>
-          <div class="header-right">
+          <span>年度財務總表</span>
+          <div class="header-actions">
             <el-button size="small" @click="router.push('/expenses')">新增支出</el-button>
             <el-button size="small" type="success" plain @click="exportExcel">匯出 Excel</el-button>
             <el-date-picker
@@ -19,8 +21,6 @@
           </div>
         </div>
       </template>
-
-      <!-- 統計卡片 -->
       <el-row :gutter="20" class="stat-row">
         <el-col :xs="12" :sm="6">
           <el-card shadow="hover">
@@ -43,13 +43,17 @@
           </el-card>
         </el-col>
       </el-row>
+    </el-card>
 
-      <el-divider />
-
-      <!-- 月度趨勢 -->
-      <h3 class="section-title">月度趨勢</h3>
+    <!-- 月度趨勢 -->
+    <el-card class="info-card">
+      <template #header>
+        <div class="card-header">
+          <span>月度趨勢</span>
+        </div>
+      </template>
       <div class="table-scroll">
-        <el-table :data="financeData?.monthlyTrend ?? []" stripe v-loading="loading" border show-summary :summary-method="getSummary">
+        <el-table :data="financeData?.monthlyTrend ?? []" stripe v-loading="loading" show-summary :summary-method="getSummary">
           <el-table-column prop="month" label="月份" width="72" align="center" fixed />
           <el-table-column label="飼料" align="right" min-width="110">
             <template #default="{ row }">
@@ -123,8 +127,8 @@
           </el-table-column>
         </el-table>
       </div>
-
     </el-card>
+
   </div>
 </template>
 
@@ -155,7 +159,6 @@ interface MonthRow {
   profit: number
 }
 
-// 合計列
 const getSummary = () => {
   const rows = financeData.value?.monthlyTrend ?? []
   const sum = (key: keyof MonthRow) => rows.reduce((s, r) => s + (r[key] as number), 0)
@@ -198,7 +201,6 @@ const loadData = async () => {
 const exportExcel = () => {
   const wb = XLSX.utils.book_new()
 
-  // 工作表1：月度趨勢
   const trend = financeData.value?.monthlyTrend ?? []
   const trendRows = trend.map(r => ({
     月份: r.month,
@@ -229,7 +231,6 @@ const exportExcel = () => {
   const ws1 = XLSX.utils.json_to_sheet(trendRows)
   XLSX.utils.book_append_sheet(wb, ws1, '月度趨勢')
 
-  // 工作表2：年度總覽
   const summaryRows = [
     { 項目: '年度總收入', 金額: financeData.value?.totalRevenue ?? 0 },
     { 項目: '年度總支出', 金額: financeData.value?.totalExpense ?? 0 },
@@ -250,37 +251,24 @@ onMounted(loadData)
   padding: 20px;
 }
 
+.info-card {
+  margin-bottom: 20px;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.header-right {
+.header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #303133;
-}
-
-.stat-row {
-  margin-bottom: 20px;
+  gap: 8px;
 }
 
 .stat-row .el-col {
   margin-bottom: 12px;
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #303133;
-  margin: 0 0 14px 0;
 }
 
 .table-scroll {
@@ -314,6 +302,11 @@ onMounted(loadData)
 @media (max-width: 768px) {
   .finance-yearly-page {
     padding: 10px;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 }
 </style>
