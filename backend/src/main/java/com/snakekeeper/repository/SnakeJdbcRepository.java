@@ -241,6 +241,12 @@ public class SnakeJdbcRepository {
         log.info("更新蛇隻狀態，ID: {}，狀態: {}", id, status);
     }
 
+    public void updateSalePrice(Long id, java.math.BigDecimal salePrice) {
+        String sql = "UPDATE snakes SET sale_price = ?, updated_at = NOW() WHERE id = ?";
+        jdbcTemplate.update(sql, salePrice, id);
+        log.info("更新蛇隻售價，ID: {}，售價: {}", id, salePrice);
+    }
+
     public void deleteById(Long id) {
         String sql = "UPDATE snakes SET deleted_at = NOW(), updated_at = NOW() WHERE id = ?";
         jdbcTemplate.update(sql, id);
