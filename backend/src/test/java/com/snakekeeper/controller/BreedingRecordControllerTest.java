@@ -100,6 +100,9 @@ class BreedingRecordControllerTest {
     @WithMockUser
     void update_shouldReturnUpdated() throws Exception {
         BreedingRecordDTO input = new BreedingRecordDTO();
+        input.setMaleSnakeId(1L);
+        input.setFemaleSnakeId(2L);
+        input.setBreedingStartDate(LocalDate.of(2026, 1, 1));
         input.setEggCount(10);
 
         BreedingRecordDTO updated = new BreedingRecordDTO();

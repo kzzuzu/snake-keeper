@@ -86,6 +86,8 @@ class SheddingRecordControllerTest {
     @WithMockUser
     void update_shouldReturnUpdated() throws Exception {
         SheddingRecordDTO input = new SheddingRecordDTO();
+        input.setSnakeId(1L);
+        input.setShedDate(LocalDate.of(2026, 1, 1));
         input.setStatus("INCOMPLETE");
 
         SheddingRecordDTO updated = new SheddingRecordDTO();

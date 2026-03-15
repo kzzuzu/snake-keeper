@@ -111,7 +111,7 @@ class OrderControllerTest {
     @Test
     @WithMockUser
     void deleteOrder_shouldReturnSuccess() throws Exception {
-        doNothing().when(orderService).deleteOrder(1L);
+        doNothing().when(orderService).deleteOrder(eq(1L), any());
 
         mockMvc.perform(delete("/api/orders/1").with(csrf()))
                 .andExpect(status().isOk())

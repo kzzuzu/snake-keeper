@@ -94,6 +94,7 @@ class SnakeControllerTest {
     void updateSnake_shouldReturnUpdated() throws Exception {
         SnakeDTO input = new SnakeDTO();
         input.setCode("BP001");
+        input.setSpeciesId(1);
         input.setGender("F");
         input.setStatus("IN_STOCK");
 
