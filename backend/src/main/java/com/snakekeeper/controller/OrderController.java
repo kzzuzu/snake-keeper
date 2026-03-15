@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 訂單管理 Controller
@@ -120,6 +121,16 @@ public class OrderController {
             @RequestBody OrderItemDTO dto) {
         log.info("API: 新增品項至訂單 ID={}", orderId);
         return ApiResponse.success("新增成功", orderService.addOrderItem(orderId, dto));
+    }
+
+    @Operation(summary = "取消訂單並更新蛇隻狀態", description = "Request body 為 {snakeId: newStatus} 的 map，無品項時可傳空 {}")
+    @PostMapping("/{id}/cancel")
+    public ApiResponse<Void> cancelOrder(
+            @Parameter(description = "訂單 ID") @PathVariable Long id,
+            @RequestBody Map<Long, String> snakeStatuses) {
+        log.info("API: 取消訂單 ID={}", id);
+        orderService.cancelOrder(id, snakeStatuses);
+        return ApiResponse.success("訂單已取消", null);
     }
 
     @Operation(summary = "標記訂單品項退貨")

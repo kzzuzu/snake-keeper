@@ -50,7 +50,7 @@ public class OrderItemDTO {
     @Schema(description = "品項狀態（中文）")
     private String statusLabel;
 
-    @Schema(description = "退貨原因：DEATH/ILLNESS/OTHER")
+    @Schema(description = "退貨原因：DEAD/SICK/OTHER")
     private String returnReason;
 
     @Schema(description = "退貨原因（中文）")

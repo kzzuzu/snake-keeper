@@ -142,10 +142,10 @@ class OrderControllerTest {
     @WithMockUser
     void returnOrderItem_shouldAcceptReasonAndNotes() throws Exception {
         OrderItemDTO body = new OrderItemDTO();
-        body.setReturnReason("DEATH");
+        body.setReturnReason("DEAD");
         body.setReturnNotes("飼養兩週後死亡");
 
-        doNothing().when(orderService).returnOrderItem(eq(1L), eq(2L), eq("DEATH"), eq("飼養兩週後死亡"));
+        doNothing().when(orderService).returnOrderItem(eq(1L), eq(2L), eq("DEAD"), eq("飼養兩週後死亡"));
 
         mockMvc.perform(post("/api/orders/1/items/2/return")
                         .with(csrf())
