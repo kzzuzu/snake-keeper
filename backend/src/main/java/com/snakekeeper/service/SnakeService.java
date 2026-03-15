@@ -6,6 +6,7 @@ import com.snakekeeper.entity.Snake;
 import com.snakekeeper.exception.BusinessException;
 import com.snakekeeper.exception.DuplicateResourceException;
 import com.snakekeeper.exception.ResourceNotFoundException;
+import com.snakekeeper.repository.OrderItemJdbcRepository;
 import com.snakekeeper.repository.SnakeJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 public class SnakeService {
 
     private final SnakeJdbcRepository snakeRepository;
+    private final OrderItemJdbcRepository orderItemRepository;
 
     @Transactional(readOnly = true)
     public PageResponse<SnakeDTO> getAllSnakes(int page, int size) {
@@ -91,6 +93,12 @@ public class SnakeService {
                 .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻資料，ID: " + id));
         if (!existing.getCode().equals(snakeDTO.getCode()) && snakeRepository.existsByCode(snakeDTO.getCode())) {
             throw new DuplicateResourceException("蛇代號已存在: " + snakeDTO.getCode());
+        }
+        if ("SOLD".equals(existing.getStatus()) && !"SOLD".equals(snakeDTO.getStatus())) {
+            orderItemRepository.findSaleBySnakeId(id).ifPresent(sale ->  {
+                throw new BusinessException(
+                    "此蛇隻目前有有效訂單（訂單 #" + sale.orderId + "），請透過退貨或換貨流程處理，不可直接修改狀態");
+            });
         }
         validateDates(snakeDTO);
         BeanUtils.copyProperties(snakeDTO, existing, "id", "speciesName", "createdAt", "updatedAt", "deletedAt");
