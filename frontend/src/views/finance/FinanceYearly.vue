@@ -7,7 +7,7 @@
         <div class="card-header">
           <span>年度財務總表</span>
           <div class="header-actions">
-            <el-button size="small" @click="router.push('/expenses')">新增支出</el-button>
+            <el-button size="small" type="warning" plain @click="router.push('/expenses')">新增支出</el-button>
             <el-button size="small" type="success" plain @click="exportExcel">匯出 Excel</el-button>
             <el-date-picker
               v-model="selectedYear"
