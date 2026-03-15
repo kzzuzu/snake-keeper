@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -222,10 +223,29 @@ public class OrderService {
      */
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
+    public void cancelOrder(Long id, Map<Long, String> snakeStatuses) {
+        log.info("取消訂單 ID={}", id);
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+        if ("CANCELLED".equals(order.getOrderStatus())) {
+            throw new BusinessException("訂單已是取消狀態");
+        }
+        order.setOrderStatus("CANCELLED");
+        orderRepository.save(order);
+        if (snakeStatuses != null) {
+            snakeStatuses.forEach((snakeId, status) -> snakeRepository.updateStatus(snakeId, status));
+        }
+    }
+
+    @CacheEvict(value = "finance", allEntries = true)
+    @Transactional
     public void deleteOrder(Long id) {
         log.info("刪除訂單 ID={}", id);
-        orderRepository.findById(id)
+        Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+        if (!"CANCELLED".equals(order.getOrderStatus())) {
+            throw new BusinessException("只有已取消（CANCELLED）狀態的訂單才能刪除");
+        }
         orderRepository.deleteById(id);
     }
 
@@ -264,6 +284,11 @@ public class OrderService {
     @Transactional
     public void deleteOrderItem(Long orderId, Long itemId) {
         log.info("刪除訂單品項 ID={} (訂單 ID={})", itemId, orderId);
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + orderId));
+        if (!"PENDING".equals(order.getOrderStatus())) {
+            throw new BusinessException("只有待確認（PENDING）狀態的訂單才能刪除品項");
+        }
         OrderItem item = orderItemRepository.findById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
         if ("ACTIVE".equals(item.getStatus()) || "EXCHANGED".equals(item.getStatus())) {
@@ -276,7 +301,7 @@ public class OrderService {
     /**
      * 標記訂單品項為退貨，蛇隻狀態改回 IN_STOCK，並重新計算訂單金額
      */
-    private static final java.util.Set<String> VALID_RETURN_REASONS = java.util.Set.of("DEATH", "ILLNESS", "OTHER");
+    private static final java.util.Set<String> VALID_RETURN_REASONS = java.util.Set.of("DEAD", "SICK", "OTHER");
 
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
@@ -285,13 +310,18 @@ public class OrderService {
             throw new BusinessException("退貨原因不能為空");
         }
         if (!VALID_RETURN_REASONS.contains(returnReason)) {
-            throw new BusinessException("無效的退貨原因: " + returnReason + "，允許值為 DEATH / ILLNESS / OTHER");
+            throw new BusinessException("無效的退貨原因: " + returnReason + "，允許值為 DEAD / SICK / OTHER");
         }
         log.info("標記訂單品項退貨 ID={} (訂單 ID={})，原因: {}", itemId, orderId, returnReason);
         OrderItem item = orderItemRepository.findById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
         orderItemRepository.returnById(itemId, returnReason, returnNotes);
-        snakeRepository.updateStatus(item.getSnakeId(), "IN_STOCK");
+        String snakeStatus = switch (returnReason) {
+            case "DEAD" -> "DEAD";
+            case "SICK" -> "SICK";
+            default         -> "IN_STOCK";
+        };
+        snakeRepository.updateStatus(item.getSnakeId(), snakeStatus);
         recalculateTotals(orderId);
     }
 
@@ -441,8 +471,8 @@ public class OrderService {
     private String returnReasonLabel(String reason) {
         if (reason == null) return null;
         return switch (reason) {
-            case "DEATH"   -> "死亡";
-            case "ILLNESS" -> "生病";
+            case "DEAD" -> "死亡";
+            case "SICK" -> "生病";
             case "OTHER"   -> "其他";
             default        -> reason;
         };

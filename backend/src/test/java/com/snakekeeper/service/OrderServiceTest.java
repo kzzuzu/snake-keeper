@@ -57,17 +57,17 @@ class OrderServiceTest {
         when(orderItemRepository.findByOrderId(1L)).thenReturn(List.of(item));
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
-        orderService.returnOrderItem(1L, 2L, "DEATH", "飼養兩週後死亡");
+        orderService.returnOrderItem(1L, 2L, "DEAD", "飼養兩週後死亡");
 
-        verify(orderItemRepository).returnById(2L, "DEATH", "飼養兩週後死亡");
-        verify(snakeRepository).updateStatus(10L, "IN_STOCK");
+        verify(orderItemRepository).returnById(2L, "DEAD", "飼養兩週後死亡");
+        verify(snakeRepository).updateStatus(10L, "DEAD");
     }
 
     @Test
     void returnOrderItem_whenItemNotFound_shouldThrow() {
         when(orderItemRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> orderService.returnOrderItem(1L, 99L, "ILLNESS", null))
+        assertThatThrownBy(() -> orderService.returnOrderItem(1L, 99L, "SICK", null))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
     }
@@ -98,7 +98,7 @@ class OrderServiceTest {
 
     @Test
     void returnOrderItem_allReasonVariants_shouldBePassedToRepository() {
-        for (String reason : List.of("DEATH", "ILLNESS", "OTHER")) {
+        for (String reason : List.of("DEAD", "SICK", "OTHER")) {
             OrderItem item = new OrderItem();
             item.setId(2L);
             item.setSnakeId(10L);
