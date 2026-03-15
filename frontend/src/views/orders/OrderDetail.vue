@@ -554,13 +554,13 @@ const paymentStatusType = (v?: string): any => {
 }
 
 const itemStatusType = (v?: string): any => {
-  const map: Record<string, string> = {ACTIVE: 'success', RETURNED: 'danger', EXCHANGED: 'warning'}
+  const map: Record<string, string> = {ACTIVE: 'success', RETURNED: 'danger', EXCHANGED: 'warning', CANCELLED: 'info'}
   return v ? (map[v] || '') : 'success'
 }
 
 const itemStatusLabel = (v?: string) => {
   // 備用：如果後端沒有提供 statusLabel，前端提供預設值
-  const map: Record<string, string> = {ACTIVE: '正常', RETURNED: '已退貨', EXCHANGED: '已換貨'}
+  const map: Record<string, string> = {ACTIVE: '正常', RETURNED: '已退貨', EXCHANGED: '已換貨', CANCELLED: '已取消'}
   return v ? (map[v] || v) : 'ACTIVE'
 }
 

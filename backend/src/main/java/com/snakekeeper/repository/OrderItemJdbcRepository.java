@@ -158,6 +158,15 @@ public class OrderItemJdbcRepository {
     }
 
     /**
+     * 將訂單下所有 ACTIVE 品項標記為已取消
+     */
+    public void cancelActiveByOrderId(Long orderId) {
+        String sql = "UPDATE order_items SET status = 'CANCELLED', updated_at = NOW() WHERE order_id = ? AND status = 'ACTIVE'";
+        jdbcTemplate.update(sql, orderId);
+        log.info("取消訂單品項 (order_id={})", orderId);
+    }
+
+    /**
      * 刪除品項
      */
     public void deleteById(Long id) {
