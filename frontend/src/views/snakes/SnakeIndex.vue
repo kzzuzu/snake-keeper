@@ -145,6 +145,7 @@
               format="YYYY-MM-DD"
               value-format="YYYY-MM-DD"
               style="width: 100%"
+              @change="handleBirthDateChange"
           />
         </el-form-item>
         <el-form-item label="出生年" prop="birthYear" required>
@@ -156,6 +157,13 @@
             <el-option label="亞成" value="SUB_ADULT"/>
             <el-option label="成體" value="ADULT"/>
             <el-option label="繁殖" value="BREEDER"/>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="狀態" prop="status" required>
+          <el-select v-model="formData.status" placeholder="請選擇">
+            <el-option label="在庫" value="IN_STOCK"/>
+            <el-option label="死亡" value="DEAD"/>
+            <el-option label="生病" value="SICK"/>
           </el-select>
         </el-form-item>
         <el-form-item label="來源" prop="source" required>
@@ -195,14 +203,6 @@
               value-format="YYYY-MM-DD"
               style="width: 100%"
           />
-        </el-form-item>
-        <el-form-item label="目前狀態" prop="status" required>
-          <el-select v-model="formData.status" placeholder="請選擇">
-            <el-option label="在庫" value="IN_STOCK"/>
-            <el-option label="死亡" value="DEAD"/>
-            <el-option label="生病" value="SICK"/>
-            <el-option label="售出" value="SOLD"/>
-          </el-select>
         </el-form-item>
         <el-form-item label="入手成本">
           <el-input v-model="formData.acquisitionCost" type="number"/>
@@ -513,6 +513,16 @@ const generateSnakeCode = async () => {
   }
 }
 
+// 處理出生日期變更 → 自動帶入出生年（後兩位）
+const handleBirthDateChange = () => {
+  if (formData.value.birthDate) {
+    const yearFull = formData.value.birthDate.substring(0, 4) // "2026"
+    const yearShort = yearFull.slice(-2)                       // "26"
+    formData.value.birthYear = yearShort
+    generateSnakeCode()
+  }
+}
+
 // 處理到場日期變更
 const handleArrivalDateChange = () => {
   // 如果已經填寫了離場日期，重新驗證離場日期欄位
@@ -625,6 +635,17 @@ const handleSave = async () => {
   if (!formData.value.code) {
     ElMessage.warning('請先選擇品種、性別和出生年以生成蛇代號')
     return
+  }
+
+  // 若同時填寫出生日期與出生年，驗證年份是否一致
+  if (formData.value.birthDate && formData.value.birthYear) {
+    const yearFromDate = formData.value.birthDate.substring(0, 4).slice(-2) // e.g. "26"
+    if (yearFromDate !== formData.value.birthYear) {
+      ElMessage.warning(
+        `出生年（${formData.value.birthYear}）與出生日期中的年份（${yearFromDate}）不一致，請確認`
+      )
+      return
+    }
   }
 
   // 如果是編輯模式，檢查蛇代號是否有變動

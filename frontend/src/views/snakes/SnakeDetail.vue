@@ -5,7 +5,15 @@
       <template #header>
         <div class="card-header">
           <span>基本資料</span>
-          <el-button type="primary" size="small" @click="handleEditBasic">編輯</el-button>
+          <div style="display:flex; gap:8px">
+            <el-button
+              v-if="snakeData.status === '在庫'"
+              type="warning"
+              size="small"
+              @click="handleCreateOrder"
+            >建立訂單</el-button>
+            <el-button type="primary" size="small" @click="handleEditBasic">編輯</el-button>
+          </div>
         </div>
       </template>
       <el-descriptions :column="2" border>
@@ -26,7 +34,7 @@
         </el-descriptions-item>
         <el-descriptions-item label="目前狀態">
           <el-tag :type="getStatusType(snakeData.status)">
-            {{ snakeData.status }}
+            {{ snakeData.statusLabel || snakeData.status }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="來源">
@@ -491,6 +499,7 @@
         <el-button type="primary" @click="handleSaveBreeding">儲存</el-button>
       </template>
     </el-dialog>
+
   </div>
 </template>
 
@@ -498,6 +507,7 @@
 import {ref, onMounted, computed, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
+import type {FormInstance, FormRules} from 'element-plus'
 import {feedingApi, type FeedingRecordItem} from '@/api/feedingApi'
 import {snakeApi} from '@/api/snakeApi'
 import {useSnakeStore} from '@/stores/snakeStore'
@@ -1301,6 +1311,10 @@ const getResultType = (result: string) => {
   return resultMap[result] || ''
 }
 
+const handleCreateOrder = () => {
+  router.push(`/orders?createWithSnake=${snakeId.value}`)
+}
+
 onMounted(() => {
   loadSnakeData()
 })
@@ -1317,6 +1331,7 @@ watch(() => route.params.code, (newCode, oldCode) => {
 .snake-detail-page {
   padding: 0 20px 20px 20px;
 }
+
 
 
 .info-card {

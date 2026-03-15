@@ -137,12 +137,11 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="目前狀態" prop="status">
+            <el-form-item label="狀態" prop="status">
               <el-select v-model="formData.status" style="width: 100%">
                 <el-option label="在庫" value="IN_STOCK"/>
                 <el-option label="死亡" value="DEAD"/>
                 <el-option label="生病" value="SICK"/>
-                <el-option label="售出" value="SOLD"/>
               </el-select>
             </el-form-item>
           </el-col>
