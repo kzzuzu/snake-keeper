@@ -241,12 +241,26 @@ public class OrderService {
 
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
-    public void deleteOrder(Long id) {
+    public void deleteOrder(Long id, Map<Long, String> snakeStatuses) {
         log.info("刪除訂單 ID={}", id);
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
         if (!"CANCELLED".equals(order.getOrderStatus())) {
             throw new BusinessException("只有已取消（CANCELLED）狀態的訂單才能刪除");
+        }
+        // 清理殘留 ACTIVE 品項：依傳入狀態更新蛇隻，否則預設 IN_STOCK
+        List<OrderItem> activeItems = orderItemRepository.findByOrderId(id).stream()
+                .filter(i -> "ACTIVE".equals(i.getStatus()))
+                .toList();
+        if (!activeItems.isEmpty()) {
+            for (OrderItem item : activeItems) {
+                String status = (snakeStatuses != null && snakeStatuses.containsKey(item.getSnakeId()))
+                        ? snakeStatuses.get(item.getSnakeId())
+                        : "IN_STOCK";
+                snakeRepository.updateStatus(item.getSnakeId(), status);
+            }
+            orderItemRepository.cancelActiveByOrderId(id);
+            log.warn("訂單 ID={} 刪除時發現 {} 筆殘留 ACTIVE 品項，已清理", id, activeItems.size());
         }
         orderRepository.deleteById(id);
     }

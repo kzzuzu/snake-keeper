@@ -97,8 +97,8 @@ export const orderApi = {
     return http.post(`/orders/${id}/cancel`, snakeStatuses)
   },
 
-  deleteOrder(id: number): Promise<ApiResponse<void>> {
-    return http.delete(`/orders/${id}`)
+  deleteOrder(id: number, snakeStatuses?: Record<number, string>): Promise<ApiResponse<void>> {
+    return http.delete(`/orders/${id}`, { data: snakeStatuses })
   },
 
   addOrderItem(orderId: number, data: OrderItemData): Promise<ApiResponse<OrderItemData>> {

@@ -258,6 +258,30 @@
         <el-button type="primary" @click="handleSave">建立訂單</el-button>
       </template>
     </el-dialog>
+  <!-- 刪除訂單前清理殘留品項 -->
+  <el-dialog v-model="deleteCleanupVisible" title="刪除前請確認蛇隻狀態" width="520px" :close-on-click-modal="false">
+    <p style="margin-bottom: 16px; color: #E6A23C;">此訂單仍有有效品項，請為每條蛇選擇刪除後的狀態：</p>
+    <el-table :data="deleteActiveItems" stripe>
+      <el-table-column prop="snakeCode" label="蛇代號" width="130" />
+      <el-table-column prop="snakeMorph" label="品系" min-width="120">
+        <template #default="{ row }">{{ row.snakeMorph || '-' }}</template>
+      </el-table-column>
+      <el-table-column label="刪除後狀態" width="160">
+        <template #default="{ row }">
+          <el-select v-model="deleteSnakeStatuses[row.snakeId]" style="width: 100%">
+            <el-option label="回到在庫" value="IN_STOCK" />
+            <el-option label="生病" value="SICK" />
+            <el-option label="死亡" value="DEAD" />
+          </el-select>
+        </template>
+      </el-table-column>
+    </el-table>
+    <template #footer>
+      <el-button @click="deleteCleanupVisible = false">返回</el-button>
+      <el-button type="danger" :loading="loading" @click="handleConfirmDeleteWithCleanup">確認刪除</el-button>
+    </template>
+  </el-dialog>
+
   <!-- 取消訂單 - 蛇隻狀態選擇 -->
   <el-dialog v-model="cancelOrderVisible" title="取消訂單" width="520px" :close-on-click-modal="false">
     <p style="margin-bottom: 16px; color: #606266;">請為每條有效蛇隻選擇取消後的狀態：</p>
@@ -474,17 +498,29 @@ const handleConfirmCancel = async () => {
   }
 }
 
+const deleteTargetId = ref<number | null>(null)
+const deleteActiveItems = ref<OrderItemData[]>([])
+const deleteSnakeStatuses = ref<Record<number, string>>({})
+const deleteCleanupVisible = ref(false)
+
 const handleDelete = async (row: OrderData) => {
   try {
     await ElMessageBox.confirm('確定要刪除這筆訂單嗎？', '警告', { type: 'warning' })
     loading.value = true
-    const res = await orderApi.deleteOrder(row.id!)
+    const res = await orderApi.getOrderById(row.id!)
     if (res.code === 200) {
-      ElMessage.success('刪除成功')
-      await loadOrders()
-    } else {
-      ElMessage.error(res.message || '刪除失敗')
+      const activeItems = (res.data.items ?? []).filter(item => item.status === 'ACTIVE')
+      if (activeItems.length > 0) {
+        deleteTargetId.value = row.id!
+        deleteActiveItems.value = activeItems
+        const statuses: Record<number, string> = {}
+        activeItems.forEach(item => { if (item.snakeId) statuses[item.snakeId] = 'IN_STOCK' })
+        deleteSnakeStatuses.value = statuses
+        deleteCleanupVisible.value = true
+        return
+      }
     }
+    await doDeleteOrder(row.id!)
   } catch (error: any) {
     if (error !== 'cancel') {
       console.error('刪除失敗:', error)
@@ -492,6 +528,30 @@ const handleDelete = async (row: OrderData) => {
     }
   } finally {
     loading.value = false
+  }
+}
+
+const handleConfirmDeleteWithCleanup = async () => {
+  if (!deleteTargetId.value) return
+  loading.value = true
+  try {
+    await doDeleteOrder(deleteTargetId.value, deleteSnakeStatuses.value)
+    deleteCleanupVisible.value = false
+  } catch (error: any) {
+    console.error('刪除失敗:', error)
+    ElMessage.error('刪除失敗')
+  } finally {
+    loading.value = false
+  }
+}
+
+const doDeleteOrder = async (id: number, snakeStatuses?: Record<number, string>) => {
+  const res = await orderApi.deleteOrder(id, snakeStatuses)
+  if (res.code === 200) {
+    ElMessage.success('刪除成功')
+    await loadOrders()
+  } else {
+    ElMessage.error(res.message || '刪除失敗')
   }
 }
 

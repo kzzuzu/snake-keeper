@@ -105,12 +105,13 @@ public class OrderController {
         return ApiResponse.success("更新成功", orderService.updateRefundInfo(id, dto));
     }
 
-    @Operation(summary = "刪除訂單")
+    @Operation(summary = "刪除訂單", description = "僅限已取消訂單。若仍有有效品項，可傳入 {snakeId: newStatus} 指定蛇隻狀態，否則預設回到在庫")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> deleteOrder(
-            @Parameter(description = "訂單 ID") @PathVariable Long id) {
+            @Parameter(description = "訂單 ID") @PathVariable Long id,
+            @RequestBody(required = false) Map<Long, String> snakeStatuses) {
         log.info("API: 刪除訂單，ID: {}", id);
-        orderService.deleteOrder(id);
+        orderService.deleteOrder(id, snakeStatuses);
         return ApiResponse.success("刪除成功", null);
     }
 
