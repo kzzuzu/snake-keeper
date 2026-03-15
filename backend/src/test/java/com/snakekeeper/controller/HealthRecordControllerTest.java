@@ -89,6 +89,9 @@ class HealthRecordControllerTest {
     @WithMockUser
     void update_shouldReturnUpdated() throws Exception {
         HealthRecordDTO input = new HealthRecordDTO();
+        input.setSnakeId(1L);
+        input.setRecordDate(LocalDate.of(2026, 1, 1));
+        input.setType("RESPIRATORY");
         input.setStatus("RECOVERED");
 
         HealthRecordDTO updated = new HealthRecordDTO();
@@ -124,8 +127,16 @@ class HealthRecordControllerTest {
         mockMvc.perform(put("/api/health-records/999")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new HealthRecordDTO())))
+                        .content(objectMapper.writeValueAsString(buildValidHealthRecordDTO())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(500));
+    }
+
+    private HealthRecordDTO buildValidHealthRecordDTO() {
+        HealthRecordDTO dto = new HealthRecordDTO();
+        dto.setSnakeId(1L);
+        dto.setRecordDate(java.time.LocalDate.of(2026, 1, 1));
+        dto.setType("RESPIRATORY");
+        return dto;
     }
 }

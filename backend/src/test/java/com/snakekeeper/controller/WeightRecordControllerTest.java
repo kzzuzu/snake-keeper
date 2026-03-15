@@ -87,6 +87,8 @@ class WeightRecordControllerTest {
     @WithMockUser
     void update_shouldReturnUpdated() throws Exception {
         WeightRecordDTO input = new WeightRecordDTO();
+        input.setSnakeId(1L);
+        input.setWeighedDate(LocalDate.of(2026, 1, 1));
         input.setWeightG(new BigDecimal("400.0"));
 
         WeightRecordDTO updated = new WeightRecordDTO();
@@ -122,8 +124,16 @@ class WeightRecordControllerTest {
         mockMvc.perform(put("/api/weight-records/999")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new WeightRecordDTO())))
+                        .content(objectMapper.writeValueAsString(buildValidWeightRecordDTO())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(500));
+    }
+
+    private WeightRecordDTO buildValidWeightRecordDTO() {
+        WeightRecordDTO dto = new WeightRecordDTO();
+        dto.setSnakeId(1L);
+        dto.setWeighedDate(LocalDate.of(2026, 1, 1));
+        dto.setWeightG(new BigDecimal("400.0"));
+        return dto;
     }
 }
