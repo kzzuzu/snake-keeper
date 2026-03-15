@@ -5,6 +5,7 @@ import com.snakekeeper.dto.OrderItemDTO;
 import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.entity.Order;
 import com.snakekeeper.entity.OrderItem;
+import com.snakekeeper.entity.Snake;
 import com.snakekeeper.exception.BusinessException;
 import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.CustomerJdbcRepository;
@@ -232,6 +233,7 @@ public class OrderService {
         }
         order.setOrderStatus("CANCELLED");
         orderRepository.save(order);
+        orderItemRepository.cancelActiveByOrderId(id);
         if (snakeStatuses != null) {
             snakeStatuses.forEach((snakeId, status) -> snakeRepository.updateStatus(snakeId, status));
         }
