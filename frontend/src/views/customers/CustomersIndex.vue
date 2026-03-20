@@ -61,6 +61,14 @@
               </el-tag>
             </template>
           </el-table-column>
+          <el-table-column label="備註" min-width="160">
+            <template #default="{ row }">
+              <el-tooltip v-if="row.notes" :content="row.notes" placement="top" :show-after="300">
+                <span class="notes-cell">{{ row.notes }}</span>
+              </el-tooltip>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
           <el-table-column label="操作" width="150" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="handleEdit(row)">編輯</el-button>
@@ -111,6 +119,9 @@
         <el-form-item label="黑名單">
           <el-switch v-model="formData.blacklisted" active-text="是" inactive-text="否" />
         </el-form-item>
+        <el-form-item label="備註">
+          <el-input v-model="formData.notes" type="textarea" :rows="3" placeholder="選填" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -121,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
@@ -153,7 +164,7 @@ const pageSize = ref(10)
 const loadCustomers = async (silent = false) => {
   loading.value = true
   try {
-    const response = await customerApi.getAllCustomers(currentPage.value - 1, pageSize.value)
+    const response = await customerApi.getAllCustomers(currentPage.value - 1, pageSize.value, searchKeyword.value || undefined)
     if (response.code === 200) {
       tableData.value = response.data.content
       total.value = response.data.total
@@ -178,14 +189,11 @@ onMounted(() => {
   loadCustomers()
 })
 
-// 篩選（僅篩選目前頁面資料）
-const filteredTableData = computed(() => {
-  if (!searchKeyword.value) return tableData.value
-  const kw = searchKeyword.value.toLowerCase()
-  return tableData.value.filter(item =>
-    item.name.toLowerCase().includes(kw) ||
-    item.phone.toLowerCase().includes(kw)
-  )
+const filteredTableData = computed(() => tableData.value)
+
+watch(searchKeyword, () => {
+  currentPage.value = 1
+  loadCustomers()
 })
 
 const indexMethod = (index: number) => {
@@ -210,6 +218,8 @@ const defaultForm = (): CustomerData => ({
   customerType: '',
   customerLevel: '',
   blacklisted: false,
+  bank: '',
+  accountLastFive: '',
   notes: ''
 })
 
@@ -309,6 +319,15 @@ const handleSave = async () => {
 .table-container {
   margin-top: 20px;
   width: 100%;
+}
+
+.notes-cell {
+  display: block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
 }
 
 .customer-table {

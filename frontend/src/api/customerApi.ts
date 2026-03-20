@@ -19,14 +19,18 @@ export interface CustomerData {
   customerType?: string
   customerLevel?: string
   blacklisted?: boolean
+  bank?: string
+  accountLastFive?: string
   notes?: string
   createdAt?: string
   updatedAt?: string
 }
 
 export const customerApi = {
-  getAllCustomers(page = 0, size = 20): Promise<ApiResponse<PageResponse<CustomerData>>> {
-    return http.get(`/customers?page=${page}&size=${size}`)
+  getAllCustomers(page = 0, size = 20, keyword?: string): Promise<ApiResponse<PageResponse<CustomerData>>> {
+    const params = new URLSearchParams({ page: String(page), size: String(size) })
+    if (keyword) params.append('keyword', keyword)
+    return http.get(`/customers?${params}`)
   },
 
   getCustomerById(id: number): Promise<ApiResponse<CustomerData>> {
