@@ -30,12 +30,12 @@ public class CustomerService {
      * 查詢客戶（分頁）
      */
     @Transactional(readOnly = true)
-    public PageResponse<CustomerDTO> getAllCustomers(int page, int size) {
-        log.info("查詢客戶，page={}, size={}", page, size);
+    public PageResponse<CustomerDTO> getAllCustomers(int page, int size, String keyword) {
+        log.info("查詢客戶，page={}, size={}, keyword={}", page, size, keyword);
         int offset = page * size;
-        List<CustomerDTO> content = customerRepository.findPage(offset, size)
+        List<CustomerDTO> content = customerRepository.findPage(offset, size, keyword)
                 .stream().map(this::toDTO).collect(Collectors.toList());
-        long total = customerRepository.count();
+        long total = customerRepository.count(keyword);
         return new PageResponse<>(content, page, size, total);
     }
 
@@ -119,6 +119,8 @@ public class CustomerService {
         dto.setCustomerType(c.getCustomerType());
         dto.setCustomerLevel(c.getCustomerLevel());
         dto.setBlacklisted(c.isBlacklisted());
+        dto.setBank(c.getBank());
+        dto.setAccountLastFive(c.getAccountLastFive());
         dto.setNotes(c.getNotes());
         dto.setCreatedAt(c.getCreatedAt());
         dto.setUpdatedAt(c.getUpdatedAt());
@@ -143,6 +145,8 @@ public class CustomerService {
         c.setCustomerType(dto.getCustomerType());
         c.setCustomerLevel(dto.getCustomerLevel());
         c.setBlacklisted(dto.isBlacklisted());
+        c.setBank(dto.getBank());
+        c.setAccountLastFive(dto.getAccountLastFive());
         c.setNotes(dto.getNotes());
         return c;
     }

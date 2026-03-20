@@ -65,6 +65,12 @@ public class CustomerDTO {
     @Schema(description = "是否在黑名單", example = "false")
     private boolean blacklisted;
 
+    @Schema(description = "預設銀行名稱")
+    private String bank;
+
+    @Schema(description = "預設帳號末五碼")
+    private String accountLastFive;
+
     @Schema(description = "備註", example = "喜歡球蟒")
     private String notes;
 

@@ -29,6 +29,8 @@ public class Customer {
     private String customerType;
     private String customerLevel;
     private boolean blacklisted;
+    private String bank;
+    private String accountLastFive;
     private String notes;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
