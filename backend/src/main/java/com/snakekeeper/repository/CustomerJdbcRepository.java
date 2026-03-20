@@ -44,6 +44,8 @@ public class CustomerJdbcRepository {
         c.setCustomerType(rs.getString("customer_type"));
         c.setCustomerLevel(rs.getString("customer_level"));
         c.setBlacklisted(rs.getInt("is_blacklisted") == 1);
+        c.setBank(rs.getString("bank"));
+        c.setAccountLastFive(rs.getString("account_last_five"));
         c.setNotes(rs.getString("notes"));
 
         if (rs.getTimestamp("created_at") != null) {
@@ -67,15 +69,32 @@ public class CustomerJdbcRepository {
         return jdbcTemplate.query(sql, rowMapper);
     }
 
-    public List<Customer> findPage(int offset, int size) {
-        String sql = "SELECT * FROM customers WHERE deleted_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?";
-        return jdbcTemplate.query(sql, rowMapper, size, offset);
+    public List<Customer> findPage(int offset, int size, String keyword) {
+        List<Object> params = new java.util.ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT * FROM customers WHERE deleted_at IS NULL");
+        appendKeywordCondition(sql, params, keyword);
+        sql.append(" ORDER BY id DESC LIMIT ? OFFSET ?");
+        params.add(size);
+        params.add(offset);
+        return jdbcTemplate.query(sql.toString(), rowMapper, params.toArray());
     }
 
-    public long count() {
-        String sql = "SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL";
-        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+    public long count(String keyword) {
+        List<Object> params = new java.util.ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL");
+        appendKeywordCondition(sql, params, keyword);
+        Long count = jdbcTemplate.queryForObject(sql.toString(), Long.class, params.toArray());
         return count != null ? count : 0L;
+    }
+
+    private void appendKeywordCondition(StringBuilder sql, List<Object> params, String keyword) {
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append(" AND (name LIKE ? OR phone LIKE ? OR notes LIKE ?)");
+            String like = "%" + keyword + "%";
+            params.add(like);
+            params.add(like);
+            params.add(like);
+        }
     }
 
     /**
@@ -112,8 +131,8 @@ public class CustomerJdbcRepository {
         if (c.getId() == null) {
             String sql = "INSERT INTO customers (name, gender, birthday, phone, email, country, address, " +
                          "postal_code, tax_id, preferred_delivery_time, customer_type, customer_level, " +
-                         "is_blacklisted, notes) " +
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                         "is_blacklisted, bank, account_last_five, notes) " +
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             KeyHolder keyHolder = new GeneratedKeyHolder();
             jdbcTemplate.update(connection -> {
@@ -131,7 +150,9 @@ public class CustomerJdbcRepository {
                 ps.setString(11, c.getCustomerType());
                 ps.setString(12, c.getCustomerLevel());
                 ps.setInt(13, c.isBlacklisted() ? 1 : 0);
-                ps.setString(14, c.getNotes());
+                ps.setString(14, c.getBank());
+                ps.setString(15, c.getAccountLastFive());
+                ps.setString(16, c.getNotes());
                 return ps;
             }, keyHolder);
 
@@ -141,14 +162,14 @@ public class CustomerJdbcRepository {
         } else {
             String sql = "UPDATE customers SET name = ?, gender = ?, birthday = ?, phone = ?, email = ?, " +
                          "country = ?, address = ?, postal_code = ?, tax_id = ?, preferred_delivery_time = ?, " +
-                         "customer_type = ?, customer_level = ?, is_blacklisted = ?, notes = ?, updated_at = NOW() " +
+                         "customer_type = ?, customer_level = ?, is_blacklisted = ?, bank = ?, account_last_five = ?, notes = ?, updated_at = NOW() " +
                          "WHERE id = ?";
 
             jdbcTemplate.update(sql,
                 c.getName(), c.getGender(), c.getBirthday(), c.getPhone(), c.getEmail(),
                 c.getCountry(), c.getAddress(), c.getPostalCode(), c.getTaxId(),
                 c.getPreferredDeliveryTime(), c.getCustomerType(), c.getCustomerLevel(),
-                c.isBlacklisted() ? 1 : 0, c.getNotes(), c.getId()
+                c.isBlacklisted() ? 1 : 0, c.getBank(), c.getAccountLastFive(), c.getNotes(), c.getId()
             );
 
             log.info("更新客戶成功，ID: {}", c.getId());
