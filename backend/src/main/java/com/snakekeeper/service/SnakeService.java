@@ -97,7 +97,7 @@ public class SnakeService {
         if ("SOLD".equals(existing.getStatus()) && !"SOLD".equals(snakeDTO.getStatus())) {
             orderItemRepository.findSaleBySnakeId(id).ifPresent(sale ->  {
                 throw new BusinessException(
-                    "此蛇隻目前有有效訂單（訂單 #" + sale.orderId + "），請透過退貨或換貨流程處理，不可直接修改狀態");
+                    "此蛇隻目前有有效訂單（訂單 #" + sale.orderId + "），請透過退貨流程處理，不可直接修改狀態");
             });
         }
         validateDates(snakeDTO);

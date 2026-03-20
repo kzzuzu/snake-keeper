@@ -40,9 +40,11 @@ public class OrderController {
     @GetMapping
     public ApiResponse<PageResponse<OrderDTO>> getAllOrders(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        log.info("API: 查詢訂單列表，page={}, size={}", page, size);
-        return ApiResponse.success(orderService.getAllOrders(page, size));
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String orderStatus,
+            @RequestParam(required = false) Long customerId) {
+        log.info("API: 查詢訂單列表，page={}, size={}, orderStatus={}, customerId={}", page, size, orderStatus, customerId);
+        return ApiResponse.success(orderService.getAllOrders(page, size, orderStatus, customerId));
     }
 
     @Operation(summary = "查詢訂單詳情（含品項）")
@@ -143,17 +145,6 @@ public class OrderController {
         log.info("API: 標記訂單品項退貨 ID={}，原因: {}", itemId, dto.getReturnReason());
         orderService.returnOrderItem(orderId, itemId, dto.getReturnReason(), dto.getReturnNotes());
         return ApiResponse.success("退貨成功", null);
-    }
-
-    @Operation(summary = "換貨")
-    @PostMapping("/{orderId}/items/{itemId}/exchange")
-    public ApiResponse<Void> exchangeOrderItem(
-            @Parameter(description = "訂單 ID") @PathVariable Long orderId,
-            @Parameter(description = "品項 ID") @PathVariable Long itemId,
-            @RequestBody OrderItemDTO dto) {
-        log.info("API: 換貨 品項 ID={}，新蛇 ID={}", itemId, dto.getSnakeId());
-        orderService.exchangeOrderItem(orderId, itemId, dto);
-        return ApiResponse.success("換貨成功", null);
     }
 
     @Operation(summary = "更新訂單品項")
