@@ -19,6 +19,20 @@
           <el-option label="已完成" value="COMPLETED" />
           <el-option label="已取消" value="CANCELLED" />
         </el-select>
+        <el-select
+          v-model="filterCustomerId"
+          placeholder="搜尋客戶"
+          clearable
+          filterable
+          class="filter-select"
+        >
+          <el-option
+            v-for="c in customers"
+            :key="c.id"
+            :label="c.name"
+            :value="c.id"
+          />
+        </el-select>
       </div>
 
       <!-- 表格 -->
@@ -337,13 +351,19 @@ const total = ref(0)
 const customers = computed(() => customerStore.customers)
 const loading = ref(false)
 const filterStatus = ref('')
+const filterCustomerId = ref<number | null>(null)
 const currentPage = ref(1)
 const pageSize = ref(10)
 
 const loadOrders = async (silent = false) => {
   loading.value = true
   try {
-    const res = await orderApi.getAllOrders(currentPage.value - 1, pageSize.value)
+    const res = await orderApi.getAllOrders(
+      currentPage.value - 1,
+      pageSize.value,
+      filterStatus.value || undefined,
+      filterCustomerId.value || undefined
+    )
     if (res.code === 200) {
       tableData.value = res.data.content
       total.value = res.data.total
@@ -371,13 +391,13 @@ onMounted(() => {
   }
 })
 
-// 篩選（僅篩選目前頁面資料）
-const filteredTableData = computed(() => {
-  let data = tableData.value
-  if (filterStatus.value) {
-    data = data.filter(item => item.orderStatus === filterStatus.value)
-  }
-  return data.sort((a, b) => (a.id || 0) - (b.id || 0))
+const filteredTableData = computed(() =>
+  tableData.value.slice().sort((a, b) => (a.id || 0) - (b.id || 0))
+)
+
+watch([filterStatus, filterCustomerId], () => {
+  currentPage.value = 1
+  loadOrders()
 })
 
 const indexMethod = (index: number) => {

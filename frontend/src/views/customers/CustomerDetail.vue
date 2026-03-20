@@ -28,6 +28,8 @@
               {{ customer.blacklisted ? '是' : '否' }}
             </el-tag>
           </el-descriptions-item>
+          <el-descriptions-item label="銀行">{{ customer.bank || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="帳號末五碼">{{ customer.accountLastFive || '-' }}</el-descriptions-item>
           <el-descriptions-item label="備註" :span="2">{{ customer.notes || '-' }}</el-descriptions-item>
         </el-descriptions>
       </div>
@@ -122,6 +124,12 @@
         </el-form-item>
         <el-form-item label="黑名單">
           <el-switch v-model="formData.blacklisted" active-text="是" inactive-text="否" />
+        </el-form-item>
+        <el-form-item label="銀行">
+          <el-input v-model="formData.bank" clearable placeholder="選填" />
+        </el-form-item>
+        <el-form-item label="帳號末五碼">
+          <el-input v-model="formData.accountLastFive" clearable placeholder="選填" maxlength="5" />
         </el-form-item>
         <el-form-item label="備註">
           <el-input v-model="formData.notes" type="textarea" :rows="3" placeholder="喜好品種、喜好品系、預算等" />
