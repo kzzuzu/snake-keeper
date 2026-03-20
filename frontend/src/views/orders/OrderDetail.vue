@@ -96,7 +96,6 @@
                 <template v-if="row.status === 'ACTIVE'">
                   <el-button size="small" @click="handleEditItem(row)">編輯</el-button>
                   <el-button size="small" type="warning" @click="handleReturnItem(row)">退貨</el-button>
-                  <el-button size="small" type="info" @click="handleExchangeItem(row)">換貨</el-button>
                 </template>
                 <el-button v-if="order?.orderStatus === 'PENDING'" size="small" type="danger" @click="handleDeleteItem(row)">刪除</el-button>
               </div>
@@ -121,6 +120,8 @@
           </el-descriptions-item>
           <el-descriptions-item label="付款方式">{{ order.paymentMethodLabel || order.paymentMethod || '-' }}
           </el-descriptions-item>
+          <el-descriptions-item label="銀行">{{ order.bank || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="帳號末五碼">{{ order.accountLastFive || '-' }}</el-descriptions-item>
           <el-descriptions-item label="品項折扣合計">
             ${{ computedItemsDiscount }}
           </el-descriptions-item>
@@ -177,8 +178,18 @@
           </div>
         </template>
         <el-descriptions :column="3" border>
+          <el-descriptions-item label="款項類型">
+            <el-tag v-if="order.refundDirection === 'TO_CUSTOMER'" type="success" size="small">退款給客戶</el-tag>
+            <el-tag v-else-if="order.refundDirection === 'FROM_CUSTOMER'" type="warning" size="small">客戶需補款</el-tag>
+            <span v-else>-</span>
+          </el-descriptions-item>
           <el-descriptions-item label="退款金額">
-            {{ order.refundAmount != null ? `$${order.refundAmount}` : '-' }}
+            <template v-if="order.refundAmount != null">
+              <span :style="order.refundDirection === 'FROM_CUSTOMER' ? 'color: #e6a23c; font-weight: bold' : 'color: #67c23a; font-weight: bold'">
+                ${{ order.refundAmount }}
+              </span>
+            </template>
+            <span v-else>-</span>
           </el-descriptions-item>
           <el-descriptions-item label="退款日期">{{ order.refundDate || '-' }}</el-descriptions-item>
           <el-descriptions-item label="退款備註">{{ order.refundNotes || '-' }}</el-descriptions-item>
@@ -241,6 +252,15 @@
             <el-option label="信用卡" value="CREDIT_CARD"/>
             <el-option label="行動支付" value="MOBILE_PAYMENT"/>
           </el-select>
+        </el-form-item>
+        <el-form-item label="銀行">
+          <div style="display: flex; gap: 8px; width: 100%">
+            <el-input v-model="paymentFormData.bank" clearable placeholder="選填" style="flex: 1"/>
+            <el-button @click="fillCustomerDefaultBank">帶入客戶預設</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="帳號末五碼">
+          <el-input v-model="paymentFormData.accountLastFive" clearable placeholder="選填" maxlength="5"/>
         </el-form-item>
         <el-form-item label="品項折扣合計">
           <el-input :value="`$${computedItemsDiscount}`" disabled style="width: 100%"/>
@@ -322,14 +342,19 @@
     <!-- 編輯退款資訊 -->
     <el-dialog v-model="editRefundVisible" title="編輯退款資訊" width="500px">
       <el-alert
-        v-if="order?.refundAmount && order.refundAmount > 0"
-        type="warning"
+        type="info"
         :closable="false"
         style="margin-bottom: 16px;"
       >
-        此訂單已有退款紀錄 <strong>${{ order.refundAmount }}</strong>，請確認本次金額是否需要合計前次退款。
+        此欄位為手動填寫，系統不會自動累加。若有多次退款或補款，請自行加總後填入最終金額。
       </el-alert>
       <el-form :model="refundFormData" label-width="100px">
+        <el-form-item label="款項類型">
+          <el-radio-group v-model="refundFormData.refundDirection" style="width: 100%">
+            <el-radio-button value="TO_CUSTOMER">退款給客戶</el-radio-button>
+            <el-radio-button value="FROM_CUSTOMER">客戶需補款</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
         <el-form-item label="退款金額">
           <el-input-number v-model="refundFormData.refundAmount" :min="0" :precision="0" style="width: 100%"/>
         </el-form-item>
@@ -385,45 +410,6 @@
         <el-button type="primary" @click="handleSaveItem">新增</el-button>
       </template>
     </el-dialog>
-    <!-- 換貨對話框 -->
-    <el-dialog v-model="exchangeDialogVisible" title="換貨" width="500px">
-      <p style="margin-bottom: 16px; color: #606266;">
-        選擇要換入的新蛇隻並填寫新價格。舊蛇將自動改回「庫存中」，新蛇改為「已售出」。
-      </p>
-      <el-form :model="exchangeFormData" label-width="120px">
-        <el-form-item label="新蛇隻" required>
-          <el-select
-              v-model="exchangeFormData.snakeId"
-              placeholder="請選擇蛇隻"
-              style="width: 100%"
-              filterable
-          >
-            <el-option
-                v-for="s in exchangeableSnakes"
-                :key="s.id"
-                :label="`${s.code}${s.morphZh ? ' - ' + s.morphZh : ''}`"
-                :value="s.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="原價" required>
-          <el-input-number v-model="exchangeFormData.originalPrice" :min="0" :precision="0" style="width: 100%"/>
-        </el-form-item>
-        <el-form-item label="品項折扣">
-          <el-input-number v-model="exchangeFormData.discountAmount" :min="0" :precision="0" style="width: 100%"/>
-        </el-form-item>
-        <el-form-item label="折扣備註">
-          <el-input v-model="exchangeFormData.discountNotes" placeholder="選填"/>
-        </el-form-item>
-        <el-form-item label="實際售價" required>
-          <el-input-number v-model="exchangeFormData.actualPrice" :min="0" :precision="0" style="width: 100%"/>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="exchangeDialogVisible = false">取消</el-button>
-        <el-button type="primary" :disabled="!exchangeFormData.snakeId" @click="handleSaveExchange">確認換貨</el-button>
-      </template>
-    </el-dialog>
     <!-- 編輯品項對話框 -->
     <el-dialog v-model="editItemDialogVisible" title="編輯品項" width="500px">
       <el-form :model="editItemFormData" label-width="120px">
@@ -472,6 +458,14 @@
 
     <!-- 退貨對話框 -->
     <el-dialog v-model="returnDialogVisible" :title="`退貨 - ${returnTargetItem?.snakeCode}`" width="420px">
+      <el-alert
+        v-if="activeItems.length === 1"
+        type="warning"
+        :closable="false"
+        style="margin-bottom: 16px;"
+      >
+        此為訂單最後一筆有效品項，退貨後訂單狀態將自動變更為「已取消」。
+      </el-alert>
       <el-form :model="returnFormData" label-width="100px">
         <el-form-item label="退貨原因" required>
           <el-radio-group v-model="returnFormData.returnReason">
@@ -500,11 +494,12 @@
 <script setup lang="ts">
 import {ref, computed, watch, onMounted} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
-import {ElMessage, ElMessageBox, ElNotification} from 'element-plus'
+import {ElMessage, ElMessageBox} from 'element-plus'
 import {ArrowLeft, Plus} from '@element-plus/icons-vue'
 import type {FormInstance, FormRules} from 'element-plus'
 import {orderApi, type OrderData, type OrderItemData} from '@/api/orderApi'
 import {useSnakeStore} from '@/stores/snakeStore'
+import {useCustomerStore} from '@/stores/customerStore'
 
 const route = useRoute()
 const router = useRouter()
@@ -513,11 +508,8 @@ const orderId = Number(route.params.id)
 const order = ref<OrderData | null>(null)
 const loading = ref(false)
 const snakeStore = useSnakeStore()
+const customerStore = useCustomerStore()
 const availableSnakes = computed(() => snakeStore.inStockSnakes)
-const exchangeableSnakes = computed(() =>
-  snakeStore.inStockSnakes.filter(s => s.id !== exchangeTargetItem.value?.snakeId)
-)
-
 // --- 載入資料 ---
 
 const loadOrder = async () => {
@@ -565,13 +557,13 @@ const paymentStatusType = (v?: string): any => {
 }
 
 const itemStatusType = (v?: string): any => {
-  const map: Record<string, string> = {ACTIVE: 'success', RETURNED: 'danger', EXCHANGED: 'warning', CANCELLED: 'info'}
+  const map: Record<string, string> = {ACTIVE: 'success', RETURNED: 'danger', CANCELLED: 'info'}
   return v ? (map[v] || '') : 'success'
 }
 
 const itemStatusLabel = (v?: string) => {
   // 備用：如果後端沒有提供 statusLabel，前端提供預設值
-  const map: Record<string, string> = {ACTIVE: '正常', RETURNED: '已退貨', EXCHANGED: '已換貨', CANCELLED: '已取消'}
+  const map: Record<string, string> = {ACTIVE: '正常', RETURNED: '已退貨', CANCELLED: '已取消'}
   return v ? (map[v] || v) : 'ACTIVE'
 }
 
@@ -594,6 +586,8 @@ const basicFormData = ref({
 const paymentFormData = ref({
   paymentStatus: '',
   paymentMethod: '',
+  bank: '',
+  accountLastFive: '',
   subtotal: 0,
   discountAmount: 0,
   discountNotes: '',
@@ -614,6 +608,7 @@ const logisticsFormData = ref({
 
 const refundFormData = ref({
   refundAmount: 0,
+  refundDirection: 'TO_CUSTOMER',
   refundDate: '',
   refundNotes: ''
 })
@@ -628,10 +623,20 @@ const handleEditBasic = () => {
   editBasicVisible.value = true
 }
 
+const fillCustomerDefaultBank = () => {
+  const customer = customerStore.customers.find(c => c.id === order.value?.customerId)
+  if (customer) {
+    paymentFormData.value.bank = customer.bank || ''
+    paymentFormData.value.accountLastFive = customer.accountLastFive || ''
+  }
+}
+
 const handleEditPayment = () => {
   paymentFormData.value = {
     paymentStatus: order.value?.paymentStatus || '',
     paymentMethod: order.value?.paymentMethod || '',
+    bank: order.value?.bank || '',
+    accountLastFive: order.value?.accountLastFive || '',
     subtotal: order.value?.subtotal || 0,
     discountAmount: order.value?.discountAmount || 0,
     discountNotes: order.value?.discountNotes || '',
@@ -658,6 +663,7 @@ const handleEditLogistics = () => {
 const handleEditRefund = () => {
   refundFormData.value = {
     refundAmount: order.value?.refundAmount || 0,
+    refundDirection: order.value?.refundDirection || 'TO_CUSTOMER',
     refundDate: order.value?.refundDate || '',
     refundNotes: order.value?.refundNotes || ''
   }
@@ -845,14 +851,6 @@ const handleReturnItem = (row: OrderItemData) => {
   returnTargetItem.value = row
   returnFormData.value = {returnReason: '', returnNotes: ''}
   returnDialogVisible.value = true
-  if (activeItems.value.length === 1) {
-    ElNotification({
-      title: '注意',
-      message: '此為訂單最後一筆有效品項，退貨後訂單狀態將自動變更為「已取消」',
-      type: 'warning',
-      duration: 8000
-    })
-  }
 }
 
 const handleSaveReturn = async () => {
@@ -872,69 +870,14 @@ const handleSaveReturn = async () => {
       returnDialogVisible.value = false
       const refundPrice = returnTargetItem.value?.actualPrice
       await loadOrder()
-      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDate: '', refundNotes: '' }
+      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDirection: 'TO_CUSTOMER', refundDate: '', refundNotes: '' }
       editRefundVisible.value = true
-      ElNotification({
-        title: '退貨成功',
-        message: `建議退款金額：$${refundPrice}，請確認並填寫退款資訊`,
-        type: 'success',
-        duration: 6000
-      })
     } else {
       ElMessage.error(res.message || '退貨失敗')
     }
   } catch (error: any) {
     console.error('標記退貨失敗:', error)
     ElMessage.error('退貨失敗')
-  } finally {
-    loading.value = false
-  }
-}
-
-const exchangeDialogVisible = ref(false)
-const exchangeTargetItem = ref<OrderItemData | null>(null)
-const exchangeFormData = ref<OrderItemData>({
-  snakeId: null,
-  originalPrice: 0,
-  discountAmount: 0,
-  discountNotes: '',
-  actualPrice: 0
-})
-
-const handleExchangeItem = async (row: OrderItemData) => {
-  exchangeTargetItem.value = row
-  exchangeFormData.value = {snakeId: null, originalPrice: 0, discountAmount: 0, discountNotes: '', actualPrice: 0}
-  snakeStore.invalidate()
-  await snakeStore.loadAll()
-  exchangeDialogVisible.value = true
-}
-
-const handleSaveExchange = async () => {
-  if (!exchangeFormData.value.snakeId || !exchangeTargetItem.value) return
-  const oldPrice = exchangeTargetItem.value.actualPrice
-  const newPrice = exchangeFormData.value.actualPrice
-  loading.value = true
-  try {
-    const res = await orderApi.exchangeOrderItem(orderId, exchangeTargetItem.value.id!, exchangeFormData.value)
-    if (res.code === 200) {
-      exchangeDialogVisible.value = false
-      await loadOrder()
-      const diff = oldPrice - newPrice
-      if (diff > 0) {
-        refundFormData.value = { refundAmount: diff, refundDate: '', refundNotes: '' }
-        editRefundVisible.value = true
-        ElNotification({ title: '換貨成功', message: `新蛇售價較低，差額 $${diff}，請填寫退款資訊`, type: 'warning', duration: 0 })
-      } else if (diff < 0) {
-        ElNotification({ title: '換貨成功', message: `新蛇售價較高 $${-diff}，請向買家收取差額`, type: 'info', duration: 6000 })
-      } else {
-        ElMessage.success('換貨成功，蛇隻狀態已更新')
-      }
-    } else {
-      ElMessage.error(res.message || '換貨失敗')
-    }
-  } catch (error: any) {
-    console.error('換貨失敗:', error)
-    ElMessage.error('換貨失敗')
   } finally {
     loading.value = false
   }

@@ -47,8 +47,12 @@ export interface OrderData {
   shippedDate?: string
   deliveredDate?: string
   refundAmount?: number
+  refundDirection?: string
+  refundDirectionLabel?: string
   refundDate?: string
   refundNotes?: string
+  bank?: string
+  accountLastFive?: string
   paymentNotes?: string
   notes?: string
   items?: OrderItemData[]
@@ -57,8 +61,11 @@ export interface OrderData {
 }
 
 export const orderApi = {
-  getAllOrders(page = 0, size = 20): Promise<ApiResponse<PageResponse<OrderData>>> {
-    return http.get(`/orders?page=${page}&size=${size}`)
+  getAllOrders(page = 0, size = 20, orderStatus?: string, customerId?: number | null): Promise<ApiResponse<PageResponse<OrderData>>> {
+    const params = new URLSearchParams({ page: String(page), size: String(size) })
+    if (orderStatus) params.append('orderStatus', orderStatus)
+    if (customerId) params.append('customerId', String(customerId))
+    return http.get(`/orders?${params}`)
   },
 
   getOrdersByCustomerId(customerId: number): Promise<ApiResponse<OrderData[]>> {
@@ -107,10 +114,6 @@ export const orderApi = {
 
   returnOrderItem(orderId: number, itemId: number, returnReason: string, returnNotes?: string): Promise<ApiResponse<void>> {
     return http.post(`/orders/${orderId}/items/${itemId}/return`, { returnReason, returnNotes })
-  },
-
-  exchangeOrderItem(orderId: number, itemId: number, data: OrderItemData): Promise<ApiResponse<void>> {
-    return http.post(`/orders/${orderId}/items/${itemId}/exchange`, data)
   },
 
   updateOrderItem(orderId: number, itemId: number, data: Partial<OrderItemData>): Promise<ApiResponse<void>> {
