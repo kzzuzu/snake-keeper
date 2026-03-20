@@ -56,10 +56,13 @@ public class OrderJdbcRepository {
             o.setDeliveredDate(rs.getDate("delivered_date").toLocalDate());
         }
         o.setRefundAmount(rs.getBigDecimal("refund_amount"));
+        o.setRefundDirection(rs.getString("refund_direction"));
         if (rs.getDate("refund_date") != null) {
             o.setRefundDate(rs.getDate("refund_date").toLocalDate());
         }
         o.setRefundNotes(rs.getString("refund_notes"));
+        o.setBank(rs.getString("bank"));
+        o.setAccountLastFive(rs.getString("account_last_five"));
         o.setPaymentNotes(rs.getString("payment_notes"));
         o.setNotes(rs.getString("notes"));
         if (rs.getTimestamp("created_at") != null) {
@@ -82,14 +85,35 @@ public class OrderJdbcRepository {
         return jdbcTemplate.query(sql, rowMapper);
     }
 
-    public List<Order> findPage(int offset, int size) {
-        String sql = "SELECT * FROM orders WHERE deleted_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?";
-        return jdbcTemplate.query(sql, rowMapper, size, offset);
+    public List<Order> findPage(int offset, int size, String orderStatus, Long customerId) {
+        List<Object> params = new java.util.ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT * FROM orders WHERE deleted_at IS NULL");
+        if (orderStatus != null && !orderStatus.isBlank()) {
+            sql.append(" AND order_status = ?");
+            params.add(orderStatus);
+        }
+        if (customerId != null) {
+            sql.append(" AND customer_id = ?");
+            params.add(customerId);
+        }
+        sql.append(" ORDER BY id DESC LIMIT ? OFFSET ?");
+        params.add(size);
+        params.add(offset);
+        return jdbcTemplate.query(sql.toString(), rowMapper, params.toArray());
     }
 
-    public long count() {
-        String sql = "SELECT COUNT(*) FROM orders WHERE deleted_at IS NULL";
-        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+    public long count(String orderStatus, Long customerId) {
+        List<Object> params = new java.util.ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM orders WHERE deleted_at IS NULL");
+        if (orderStatus != null && !orderStatus.isBlank()) {
+            sql.append(" AND order_status = ?");
+            params.add(orderStatus);
+        }
+        if (customerId != null) {
+            sql.append(" AND customer_id = ?");
+            params.add(customerId);
+        }
+        Long count = jdbcTemplate.queryForObject(sql.toString(), Long.class, params.toArray());
         return count != null ? count : 0L;
     }
 
@@ -136,8 +160,8 @@ public class OrderJdbcRepository {
             String sql = "INSERT INTO orders (customer_id, order_date, delivery_method, order_status, payment_status, " +
                          "payment_method, subtotal, discount_amount, discount_notes, total_amount, deposit_amount, " +
                          "deposit_paid_date, balance_amount, balance_paid_date, tracking_number, " +
-                         "shipped_date, delivered_date, refund_amount, refund_date, refund_notes, payment_notes, notes) " +
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                         "shipped_date, delivered_date, refund_amount, refund_direction, refund_date, refund_notes, bank, account_last_five, payment_notes, notes) " +
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             KeyHolder keyHolder = new GeneratedKeyHolder();
             jdbcTemplate.update(connection -> {
@@ -160,10 +184,13 @@ public class OrderJdbcRepository {
                 ps.setObject(16, o.getShippedDate());
                 ps.setObject(17, o.getDeliveredDate());
                 ps.setObject(18, o.getRefundAmount());
-                ps.setObject(19, o.getRefundDate());
-                ps.setString(20, o.getRefundNotes());
-                ps.setString(21, o.getPaymentNotes());
-                ps.setString(22, o.getNotes());
+                ps.setString(19, o.getRefundDirection());
+                ps.setObject(20, o.getRefundDate());
+                ps.setString(21, o.getRefundNotes());
+                ps.setString(22, o.getBank());
+                ps.setString(23, o.getAccountLastFive());
+                ps.setString(24, o.getPaymentNotes());
+                ps.setString(25, o.getNotes());
                 return ps;
             }, keyHolder);
 
@@ -175,7 +202,7 @@ public class OrderJdbcRepository {
                          "payment_status = ?, payment_method = ?, subtotal = ?, discount_amount = ?, discount_notes = ?, " +
                          "total_amount = ?, deposit_amount = ?, deposit_paid_date = ?, " +
                          "balance_amount = ?, balance_paid_date = ?, tracking_number = ?, shipped_date = ?, " +
-                         "delivered_date = ?, refund_amount = ?, refund_date = ?, refund_notes = ?, payment_notes = ?, " +
+                         "delivered_date = ?, refund_amount = ?, refund_direction = ?, refund_date = ?, refund_notes = ?, bank = ?, account_last_five = ?, payment_notes = ?, " +
                          "notes = ?, updated_at = NOW() WHERE id = ?";
 
             jdbcTemplate.update(sql,
@@ -188,14 +215,23 @@ public class OrderJdbcRepository {
                 o.getDepositAmount(), o.getDepositPaidDate(),
                 o.getBalanceAmount(), o.getBalancePaidDate(),
                 o.getTrackingNumber(), o.getShippedDate(), o.getDeliveredDate(),
-                o.getRefundAmount(), o.getRefundDate(), o.getRefundNotes(),
-                o.getPaymentNotes(), o.getNotes(), o.getId()
+                o.getRefundAmount(), o.getRefundDirection(), o.getRefundDate(), o.getRefundNotes(),
+                o.getBank(), o.getAccountLastFive(), o.getPaymentNotes(), o.getNotes(), o.getId()
             );
 
             log.info("更新訂單成功，ID: {}", o.getId());
         }
 
         return o;
+    }
+
+    /**
+     * 更新付款狀態
+     */
+    public void updatePaymentStatus(Long id, String paymentStatus) {
+        String sql = "UPDATE orders SET payment_status = ?, updated_at = NOW() WHERE id = ?";
+        jdbcTemplate.update(sql, paymentStatus, id);
+        log.info("更新訂單付款狀態，ID: {}，狀態: {}", id, paymentStatus);
     }
 
     /**

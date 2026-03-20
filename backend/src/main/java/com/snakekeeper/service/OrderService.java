@@ -40,13 +40,13 @@ public class OrderService {
      * 查詢所有訂單（分頁，不含品項，用於列表頁）
      */
     @Transactional(readOnly = true)
-    public PageResponse<OrderDTO> getAllOrders(int page, int size) {
-        log.info("查詢所有訂單，page={}, size={}", page, size);
+    public PageResponse<OrderDTO> getAllOrders(int page, int size, String orderStatus, Long customerId) {
+        log.info("查詢所有訂單，page={}, size={}, orderStatus={}, customerId={}", page, size, orderStatus, customerId);
         int offset = page * size;
-        List<OrderDTO> content = orderRepository.findPage(offset, size).stream()
+        List<OrderDTO> content = orderRepository.findPage(offset, size, orderStatus, customerId).stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
-        long total = orderRepository.count();
+        long total = orderRepository.count(orderStatus, customerId);
         return new PageResponse<>(content, page, size, total);
     }
 
@@ -128,6 +128,7 @@ public class OrderService {
         if (dto.getShippedDate() != null) existingOrder.setShippedDate(dto.getShippedDate());
         if (dto.getDeliveredDate() != null) existingOrder.setDeliveredDate(dto.getDeliveredDate());
         if (dto.getRefundAmount() != null) existingOrder.setRefundAmount(dto.getRefundAmount());
+        if (dto.getRefundDirection() != null) existingOrder.setRefundDirection(dto.getRefundDirection());
         if (dto.getRefundDate() != null) existingOrder.setRefundDate(dto.getRefundDate());
         if (dto.getRefundNotes() != null) existingOrder.setRefundNotes(dto.getRefundNotes());
         if (dto.getPaymentNotes() != null) existingOrder.setPaymentNotes(dto.getPaymentNotes());
@@ -176,6 +177,8 @@ public class OrderService {
         if (dto.getDepositPaidDate() != null) existingOrder.setDepositPaidDate(dto.getDepositPaidDate());
         if (dto.getBalanceAmount() != null) existingOrder.setBalanceAmount(dto.getBalanceAmount());
         if (dto.getBalancePaidDate() != null) existingOrder.setBalancePaidDate(dto.getBalancePaidDate());
+        if (dto.getBank() != null) existingOrder.setBank(dto.getBank());
+        if (dto.getAccountLastFive() != null) existingOrder.setAccountLastFive(dto.getAccountLastFive());
         if (dto.getPaymentNotes() != null) existingOrder.setPaymentNotes(dto.getPaymentNotes());
 
         orderRepository.save(existingOrder);
@@ -212,6 +215,7 @@ public class OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
 
         if (dto.getRefundAmount() != null) existingOrder.setRefundAmount(dto.getRefundAmount());
+        if (dto.getRefundDirection() != null) existingOrder.setRefundDirection(dto.getRefundDirection());
         if (dto.getRefundDate() != null) existingOrder.setRefundDate(dto.getRefundDate());
         if (dto.getRefundNotes() != null) existingOrder.setRefundNotes(dto.getRefundNotes());
 
@@ -305,7 +309,7 @@ public class OrderService {
 
     /**
      * 刪除訂單品項，並重新計算訂單金額
-     * ACTIVE / EXCHANGED 品項刪除時，蛇隻狀態改回 IN_STOCK
+     * ACTIVE 品項刪除時，蛇隻狀態改回 IN_STOCK
      */
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
@@ -318,7 +322,7 @@ public class OrderService {
         }
         OrderItem item = orderItemRepository.findById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
-        if ("ACTIVE".equals(item.getStatus()) || "EXCHANGED".equals(item.getStatus())) {
+        if ("ACTIVE".equals(item.getStatus())) {
             snakeRepository.updateStatus(item.getSnakeId(), "IN_STOCK");
             snakeRepository.updateSalePrice(item.getSnakeId(), null);
         }
@@ -352,44 +356,7 @@ public class OrderService {
         snakeRepository.updateStatus(item.getSnakeId(), snakeStatus);
         snakeRepository.updateSalePrice(item.getSnakeId(), null);
         recalculateTotals(orderId);
-    }
-
-    /**
-     * 換貨：舊品項保留 snake_id 並標 EXCHANGED（歷史記錄），新建 ACTIVE 品項含新蛇與新價格
-     */
-    @CacheEvict(value = "finance", allEntries = true)
-    @Transactional
-    public void exchangeOrderItem(Long orderId, Long itemId, OrderItemDTO dto) {
-        Long newSnakeId = dto.getSnakeId();
-        log.info("換貨 品項 ID={} (訂單 ID={})，新蛇 ID={}", itemId, orderId, newSnakeId);
-        OrderItem item = orderItemRepository.findById(itemId)
-                .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
-
-        if (newSnakeId.equals(item.getSnakeId())) {
-            throw new BusinessException("不能換成同一隻蛇");
-        }
-        Snake newSnake = snakeRepository.findById(newSnakeId)
-                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻，ID: " + newSnakeId));
-        if (!"IN_STOCK".equals(newSnake.getStatus())) {
-            throw new BusinessException("新蛇隻目前不在庫存中，無法換貨");
-        }
-
-        orderItemRepository.markExchangedById(itemId);
-        snakeRepository.updateStatus(item.getSnakeId(), "IN_STOCK");
-        snakeRepository.updateSalePrice(item.getSnakeId(), null);
-        snakeRepository.updateStatus(newSnakeId, "SOLD");
-        snakeRepository.updateSalePrice(newSnakeId, dto.getActualPrice());
-
-        OrderItem newItem = new OrderItem();
-        newItem.setOrderId(orderId);
-        newItem.setSnakeId(newSnakeId);
-        newItem.setOriginalPrice(dto.getOriginalPrice());
-        newItem.setDiscountAmount(dto.getDiscountAmount() != null ? dto.getDiscountAmount() : BigDecimal.ZERO);
-        newItem.setDiscountNotes(dto.getDiscountNotes());
-        newItem.setActualPrice(dto.getActualPrice());
-        orderItemRepository.save(newItem);
-
-        recalculateTotals(orderId);
+        orderRepository.updatePaymentStatus(orderId, "UNPAID");
     }
 
     /**
@@ -528,7 +495,6 @@ public class OrderService {
         return switch (status) {
             case "ACTIVE"    -> "有效";
             case "RETURNED"  -> "已退貨";
-            case "EXCHANGED" -> "已換貨";
             case "CANCELLED" -> "已取消";
             default          -> status;
         };
@@ -566,8 +532,12 @@ public class OrderService {
         dto.setShippedDate(o.getShippedDate());
         dto.setDeliveredDate(o.getDeliveredDate());
         dto.setRefundAmount(o.getRefundAmount());
+        dto.setRefundDirection(o.getRefundDirection());
+        dto.setRefundDirectionLabel(toRefundDirectionLabel(o.getRefundDirection()));
         dto.setRefundDate(o.getRefundDate());
         dto.setRefundNotes(o.getRefundNotes());
+        dto.setBank(o.getBank());
+        dto.setAccountLastFive(o.getAccountLastFive());
         dto.setPaymentNotes(o.getPaymentNotes());
         dto.setNotes(o.getNotes());
         dto.setCreatedAt(o.getCreatedAt());
@@ -598,11 +568,21 @@ public class OrderService {
         o.setShippedDate(dto.getShippedDate());
         o.setDeliveredDate(dto.getDeliveredDate());
         o.setRefundAmount(dto.getRefundAmount());
+        o.setRefundDirection(dto.getRefundDirection());
         o.setRefundDate(dto.getRefundDate());
         o.setRefundNotes(dto.getRefundNotes());
         o.setPaymentNotes(dto.getPaymentNotes());
         o.setNotes(dto.getNotes());
         return o;
+    }
+
+    private String toRefundDirectionLabel(String direction) {
+        if (direction == null) return null;
+        return switch (direction) {
+            case "TO_CUSTOMER"   -> "退款給客戶";
+            case "FROM_CUSTOMER" -> "客戶需補款";
+            default              -> direction;
+        };
     }
 
 }
