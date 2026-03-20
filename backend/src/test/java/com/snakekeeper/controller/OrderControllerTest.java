@@ -52,7 +52,7 @@ class OrderControllerTest {
         order.setId(1L);
         order.setCustomerId(1L);
         PageResponse<OrderDTO> page = new PageResponse<>(List.of(order), 0, 20, 1);
-        when(orderService.getAllOrders(anyInt(), anyInt())).thenReturn(page);
+        when(orderService.getAllOrders(anyInt(), anyInt(), any(), any())).thenReturn(page);
 
         mockMvc.perform(get("/api/orders"))
                 .andExpect(status().isOk())

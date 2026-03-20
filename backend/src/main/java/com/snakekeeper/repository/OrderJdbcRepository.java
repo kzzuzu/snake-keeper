@@ -85,6 +85,9 @@ public class OrderJdbcRepository {
         return jdbcTemplate.query(sql, rowMapper);
     }
 
+    /**
+     * 分頁查詢訂單，支援依訂單狀態及客戶 ID 篩選
+     */
     public List<Order> findPage(int offset, int size, String orderStatus, Long customerId) {
         List<Object> params = new java.util.ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT * FROM orders WHERE deleted_at IS NULL");
@@ -102,6 +105,9 @@ public class OrderJdbcRepository {
         return jdbcTemplate.query(sql.toString(), rowMapper, params.toArray());
     }
 
+    /**
+     * 查詢符合條件的訂單總數，用於分頁計算
+     */
     public long count(String orderStatus, Long customerId) {
         List<Object> params = new java.util.ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM orders WHERE deleted_at IS NULL");

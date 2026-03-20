@@ -224,7 +224,7 @@ public class OrderService {
     }
 
     /**
-     * 刪除訂單（軟刪除）
+     * 取消訂單，並依傳入的蛇隻狀態 map 更新蛇隻
      */
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
@@ -330,11 +330,12 @@ public class OrderService {
         recalculateTotals(orderId);
     }
 
-    /**
-     * 標記訂單品項為退貨，蛇隻狀態改回 IN_STOCK，並重新計算訂單金額
-     */
     private static final java.util.Set<String> VALID_RETURN_REASONS = java.util.Set.of("DEAD", "SICK", "OTHER");
 
+    /**
+     * 標記訂單品項為退貨，蛇隻狀態改回 IN_STOCK，並重新計算訂單金額
+     * 退款付款狀態重設為 UNPAID，由使用者手動更新退款資訊
+     */
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public void returnOrderItem(Long orderId, Long itemId, String returnReason, String returnNotes) {

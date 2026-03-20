@@ -231,63 +231,35 @@ class OrderServiceTest {
         verify(snakeRepository, never()).updateSalePrice(anyLong(), any());
     }
 
-    // ── exchangeOrderItem ──────────────────────────────────────────
+    @Test
+    void returnOrderItem_withInvalidReason_shouldThrow() {
+        assertThatThrownBy(() -> orderService.returnOrderItem(1L, 2L, "INVALID", null))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("INVALID");
+
+        verify(orderItemRepository, never()).returnById(anyLong(), anyString(), any());
+    }
 
     @Test
-    void exchangeOrderItem_shouldClearOldSalePriceAndSetNewSalePrice() {
-        OrderItem oldItem = buildItem(2L, 10L, "ACTIVE", BigDecimal.valueOf(8000));
-        Snake newSnake = buildSnake(20L, "IN_STOCK");
-        OrderItem newSaved = buildItem(6L, 20L, "ACTIVE", BigDecimal.valueOf(12000));
+    void returnOrderItem_withEmptyReason_shouldThrow() {
+        assertThatThrownBy(() -> orderService.returnOrderItem(1L, 2L, "", null))
+                .isInstanceOf(BusinessException.class);
+
+        verify(orderItemRepository, never()).returnById(anyLong(), anyString(), any());
+    }
+
+    @Test
+    void returnOrderItem_shouldUpdatePaymentStatusToUnpaid() {
+        OrderItem item = buildItem(2L, 10L, "ACTIVE", BigDecimal.valueOf(5000));
         Order order = buildOrder(1L, "CONFIRMED");
 
-        when(orderItemRepository.findById(2L)).thenReturn(Optional.of(oldItem));
-        when(snakeRepository.findById(20L)).thenReturn(Optional.of(newSnake));
-        when(orderItemRepository.save(any())).thenReturn(newSaved);
-        when(orderItemRepository.findByOrderId(1L)).thenReturn(List.of(newSaved));
+        when(orderItemRepository.findById(2L)).thenReturn(Optional.of(item));
+        when(orderItemRepository.findByOrderId(1L)).thenReturn(List.of(item));
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
-        OrderItemDTO dto = new OrderItemDTO();
-        dto.setSnakeId(20L);
-        dto.setOriginalPrice(BigDecimal.valueOf(12000));
-        dto.setActualPrice(BigDecimal.valueOf(12000));
+        orderService.returnOrderItem(1L, 2L, "SICK", null);
 
-        orderService.exchangeOrderItem(1L, 2L, dto);
-
-        verify(snakeRepository).updateStatus(10L, "IN_STOCK");
-        verify(snakeRepository).updateSalePrice(10L, null);
-        verify(snakeRepository).updateStatus(20L, "SOLD");
-        verify(snakeRepository).updateSalePrice(20L, BigDecimal.valueOf(12000));
-    }
-
-    @Test
-    void exchangeOrderItem_sameSnake_shouldThrow() {
-        OrderItem item = buildItem(2L, 10L, "ACTIVE", BigDecimal.valueOf(8000));
-        when(orderItemRepository.findById(2L)).thenReturn(Optional.of(item));
-
-        OrderItemDTO dto = new OrderItemDTO();
-        dto.setSnakeId(10L);
-
-        assertThatThrownBy(() -> orderService.exchangeOrderItem(1L, 2L, dto))
-                .isInstanceOf(BusinessException.class);
-
-        verify(snakeRepository, never()).updateSalePrice(anyLong(), any());
-    }
-
-    @Test
-    void exchangeOrderItem_newSnakeNotInStock_shouldThrow() {
-        OrderItem item = buildItem(2L, 10L, "ACTIVE", BigDecimal.valueOf(8000));
-        Snake newSnake = buildSnake(20L, "SOLD");
-
-        when(orderItemRepository.findById(2L)).thenReturn(Optional.of(item));
-        when(snakeRepository.findById(20L)).thenReturn(Optional.of(newSnake));
-
-        OrderItemDTO dto = new OrderItemDTO();
-        dto.setSnakeId(20L);
-
-        assertThatThrownBy(() -> orderService.exchangeOrderItem(1L, 2L, dto))
-                .isInstanceOf(BusinessException.class);
-
-        verify(snakeRepository, never()).updateSalePrice(anyLong(), any());
+        verify(orderRepository).updatePaymentStatus(1L, "UNPAID");
     }
 
     // ── updateOrderItem ────────────────────────────────────────────
