@@ -38,10 +38,10 @@ class CustomerServiceTest {
         c.setName("王小明");
         c.setGender("MALE");
         c.setPhone("0912345678");
-        when(customerRepository.findPage(0, 20)).thenReturn(List.of(c));
-        when(customerRepository.count()).thenReturn(1L);
+        when(customerRepository.findPage(0, 20, null)).thenReturn(List.of(c));
+        when(customerRepository.count(null)).thenReturn(1L);
 
-        PageResponse<CustomerDTO> result = customerService.getAllCustomers(0, 20);
+        PageResponse<CustomerDTO> result = customerService.getAllCustomers(0, 20, null);
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getName()).isEqualTo("王小明");
@@ -179,10 +179,10 @@ class CustomerServiceTest {
         unknown.setId(4L);
         unknown.setGender("UNKNOWN");
 
-        when(customerRepository.findPage(0, 20)).thenReturn(List.of(male, female, other, unknown));
-        when(customerRepository.count()).thenReturn(4L);
+        when(customerRepository.findPage(0, 20, null)).thenReturn(List.of(male, female, other, unknown));
+        when(customerRepository.count(null)).thenReturn(4L);
 
-        PageResponse<CustomerDTO> result = customerService.getAllCustomers(0, 20);
+        PageResponse<CustomerDTO> result = customerService.getAllCustomers(0, 20, null);
 
         assertThat(result.getContent().get(0).getGenderLabel()).isEqualTo("男");
         assertThat(result.getContent().get(1).getGenderLabel()).isEqualTo("女");

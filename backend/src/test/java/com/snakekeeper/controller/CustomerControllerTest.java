@@ -56,7 +56,7 @@ class CustomerControllerTest {
         c.setName("測試客戶");
         c.setPhone("0912345678");
         PageResponse<CustomerDTO> page = new PageResponse<>(List.of(c), 0, 20, 1);
-        when(customerService.getAllCustomers(anyInt(), anyInt())).thenReturn(page);
+        when(customerService.getAllCustomers(anyInt(), anyInt(), any())).thenReturn(page);
 
         mockMvc.perform(get("/api/customers"))
                 .andExpect(status().isOk())
