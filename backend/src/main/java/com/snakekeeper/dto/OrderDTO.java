@@ -93,14 +93,26 @@ public class OrderDTO {
     @Schema(description = "送達日期")
     private LocalDate deliveredDate;
 
-    @Schema(description = "退款金額")
+    @Schema(description = "退款金額（正數）")
     private BigDecimal refundAmount;
+
+    @Schema(description = "退款方向 (TO_CUSTOMER=退款給客戶 / FROM_CUSTOMER=客戶需補款)")
+    private String refundDirection;
+
+    @Schema(description = "退款方向說明")
+    private String refundDirectionLabel;
 
     @Schema(description = "退款日期")
     private LocalDate refundDate;
 
     @Schema(description = "退款備註")
     private String refundNotes;
+
+    @Schema(description = "銀行名稱")
+    private String bank;
+
+    @Schema(description = "帳號末五碼")
+    private String accountLastFive;
 
     @Schema(description = "付款備註")
     private String paymentNotes;

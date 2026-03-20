@@ -35,8 +35,11 @@ public class Order {
     private LocalDate shippedDate;
     private LocalDate deliveredDate;
     private BigDecimal refundAmount;
+    private String refundDirection;  // TO_CUSTOMER / FROM_CUSTOMER
     private LocalDate refundDate;
     private String refundNotes;
+    private String bank;
+    private String accountLastFive;
     private String paymentNotes;
     private String notes;
     private LocalDateTime createdAt;
