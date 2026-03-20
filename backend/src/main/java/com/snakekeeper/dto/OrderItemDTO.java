@@ -44,7 +44,7 @@ public class OrderItemDTO {
     @Schema(description = "實際售價")
     private BigDecimal actualPrice;
 
-    @Schema(description = "品項狀態：ACTIVE/RETURNED/EXCHANGED")
+    @Schema(description = "品項狀態：ACTIVE/RETURNED/CANCELLED")
     private String status;
 
     @Schema(description = "品項狀態（中文）")

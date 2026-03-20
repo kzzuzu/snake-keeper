@@ -159,21 +159,6 @@ class OrderServiceTest {
         verify(orderItemRepository).deleteById(2L);
     }
 
-    @Test
-    void deleteOrderItem_exchangedItem_shouldRestoreSnakeStatusAndClearSalePrice() {
-        OrderItem item = buildItem(2L, 10L, "EXCHANGED", BigDecimal.valueOf(5000));
-        Order order = buildOrder(1L, "PENDING");
-
-        when(orderItemRepository.findById(2L)).thenReturn(Optional.of(item));
-        when(orderItemRepository.findByOrderId(1L)).thenReturn(List.of());
-        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
-
-        orderService.deleteOrderItem(1L, 2L);
-
-        verify(snakeRepository).updateStatus(10L, "IN_STOCK");
-        verify(snakeRepository).updateSalePrice(10L, null);
-        verify(orderItemRepository).deleteById(2L);
-    }
 
     @Test
     void deleteOrderItem_returnedItem_shouldNotTouchSnakeOrSalePrice() {
