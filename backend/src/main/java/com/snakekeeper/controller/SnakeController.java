@@ -50,14 +50,6 @@ public class SnakeController {
         return ApiResponse.success(snakeService.getAllCodes());
     }
 
-    @Operation(summary = "根據 ID 查詢蛇隻")
-    @GetMapping("/{id}")
-    public ApiResponse<SnakeDTO> getSnakeById(
-            @Parameter(description = "蛇隻 ID", example = "1") @PathVariable Long id) {
-        log.info("API: 根據 ID 查詢蛇隻: {}", id);
-        return ApiResponse.success(snakeService.getSnakeById(id));
-    }
-
     @Operation(summary = "根據代號查詢蛇隻")
     @GetMapping("/code/{code}")
     public ApiResponse<SnakeDTO> getSnakeByCode(

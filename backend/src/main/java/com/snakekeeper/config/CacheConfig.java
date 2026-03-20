@@ -1,5 +1,11 @@
 package com.snakekeeper.config;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
 import org.springframework.cache.Cache;
@@ -34,9 +40,35 @@ import java.time.Duration;
 @Configuration
 public class CacheConfig implements CachingConfigurer {
 
-    private static final RedisSerializationContext.SerializationPair<Object> JSON_SERIALIZER =
-            RedisSerializationContext.SerializationPair
-                    .fromSerializer(new GenericJackson2JsonRedisSerializer());
+    private static final RedisSerializationContext.SerializationPair<Object> JSON_SERIALIZER;
+
+    static {
+        ObjectMapper om = new ObjectMapper();
+        om.registerModule(new JavaTimeModule());
+        om.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        // 只對 DTO / Collection 類別加 @class，排除 Number、String、Boolean、java.time.*
+        // 避免 BigDecimal 被包成 ["java.math.BigDecimal", 0.00] 的陣列格式
+        om.setDefaultTyping(
+                new ObjectMapper.DefaultTypeResolverBuilder(
+                        ObjectMapper.DefaultTyping.NON_FINAL,
+                        LaissezFaireSubTypeValidator.instance) {
+                    @Override
+                    public boolean useForType(JavaType t) {
+                        Class<?> raw = t.getRawClass();
+                        if (t.isPrimitive()) return false;
+                        if (Number.class.isAssignableFrom(raw)) return false;
+                        if (raw == String.class || raw == Boolean.class) return false;
+                        if (raw.getPackageName().startsWith("java.time")) return false;
+                        return super.useForType(t);
+                    }
+                }
+                .init(JsonTypeInfo.Id.CLASS, null)
+                .inclusion(JsonTypeInfo.As.PROPERTY)
+                .typeProperty("@class")
+        );
+        JSON_SERIALIZER = RedisSerializationContext.SerializationPair
+                .fromSerializer(new GenericJackson2JsonRedisSerializer(om));
+    }
 
     /** 用單冒號取代 Spring 預設的雙冒號，與 Redis 社群慣例一致 */
     private static RedisCacheConfiguration cacheConfig(Duration ttl) {

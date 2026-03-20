@@ -2,7 +2,6 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.SpeciesDTO;
 import com.snakekeeper.entity.Species;
-import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.SpeciesJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,18 +33,6 @@ public class SpeciesService {
                 .stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
-    }
-
-    /**
-     * 根據 ID 查詢品種
-     */
-    @Cacheable(value = "species", key = "'id:' + #id")
-    @Transactional(readOnly = true)
-    public SpeciesDTO getSpeciesById(Integer id) {
-        log.info("查詢品種 ID={}", id);
-        return speciesRepository.findById(id)
-                .map(this::toDTO)
-                .orElseThrow(() -> new ResourceNotFoundException("找不到品種，ID: " + id));
     }
 
     /**
