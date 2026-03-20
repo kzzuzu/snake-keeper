@@ -41,9 +41,10 @@ public class CustomerController {
     @GetMapping
     public ApiResponse<PageResponse<CustomerDTO>> getAllCustomers(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        log.info("API: 查詢客戶列表，page={}, size={}", page, size);
-        return ApiResponse.success(customerService.getAllCustomers(page, size));
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String keyword) {
+        log.info("API: 查詢客戶列表，page={}, size={}, keyword={}", page, size, keyword);
+        return ApiResponse.success(customerService.getAllCustomers(page, size, keyword));
     }
 
     @Operation(summary = "根據 ID 查詢客戶")
