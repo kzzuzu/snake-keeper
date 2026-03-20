@@ -107,6 +107,7 @@ public class FeedingRecordService {
     /**
      * 更新餵食記錄
      */
+    @CacheEvict(value = "snakes", allEntries = true)
     @Transactional
     public void updateFeedingRecord(Long id, CreateFeedingRecordRequest request) {
         if (id == null) throw new BusinessException("記錄 ID 不能為空");
@@ -173,6 +174,7 @@ public class FeedingRecordService {
     /**
      * 刪除餵食記錄（軟刪除）
      */
+    @CacheEvict(value = "snakes", allEntries = true)
     @Transactional
     public void deleteFeedingRecord(Long id) {
         if (id == null) throw new BusinessException("記錄 ID 不能為空");

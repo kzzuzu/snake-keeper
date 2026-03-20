@@ -37,10 +37,10 @@ public class FinanceController {
     }
 
     @Operation(summary = "單蛇損益報表")
-    @GetMapping("/snake/{snakeId}")
+    @GetMapping("/snake/{code}")
     public ApiResponse<SnakeProfitLossDTO> getSnakeProfitLoss(
-            @PathVariable Long snakeId) {
-        log.info("API: 單蛇損益，snakeId={}", snakeId);
-        return ApiResponse.success(financeService.getSnakeProfitLoss(snakeId));
+            @PathVariable String code) {
+        log.info("API: 單蛇損益，code={}", code);
+        return ApiResponse.success(financeService.getSnakeProfitLoss(code));
     }
 }

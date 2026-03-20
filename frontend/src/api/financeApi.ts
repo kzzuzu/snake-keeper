@@ -82,7 +82,7 @@ export const financeApi = {
   getYearly(year: string): Promise<ApiResponse<YearlyFinanceData>> {
     return http.get(`/finance/yearly?year=${year}`)
   },
-  getSnakeProfitLoss(snakeId: number): Promise<ApiResponse<SnakeProfitLossData>> {
-    return http.get(`/finance/snake/${snakeId}`)
+  getSnakeProfitLoss(code: string): Promise<ApiResponse<SnakeProfitLossData>> {
+    return http.get(`/finance/snake/${code}`)
   }
 }

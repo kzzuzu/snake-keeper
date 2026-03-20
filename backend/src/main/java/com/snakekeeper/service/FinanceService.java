@@ -209,13 +209,14 @@ public class FinanceService {
         return dto;
     }
 
-    @Cacheable(value = "finance", key = "'snake:' + #snakeId")
+    @Cacheable(value = "finance", key = "'snake:' + #code")
     @Transactional(readOnly = true)
-    public SnakeProfitLossDTO getSnakeProfitLoss(Long snakeId) {
-        log.info("計算單蛇損益，蛇隻 ID: {}", snakeId);
+    public SnakeProfitLossDTO getSnakeProfitLoss(String code) {
+        log.info("計算單蛇損益，蛇代號: {}", code);
 
-        Snake snake = snakeRepository.findById(snakeId)
-                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻，ID: " + snakeId));
+        Snake snake = snakeRepository.findByCode(code)
+                .orElseThrow(() -> new ResourceNotFoundException("找不到蛇隻，代號: " + code));
+        Long snakeId = snake.getId();
 
         // 入手成本
         BigDecimal acquisitionCost = snake.getAcquisitionCost() != null ? snake.getAcquisitionCost() : BigDecimal.ZERO;
