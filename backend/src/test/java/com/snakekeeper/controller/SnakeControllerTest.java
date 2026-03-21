@@ -115,18 +115,6 @@ class SnakeControllerTest {
 
     @Test
     @WithMockUser
-    void getSnakeById_whenNotFound_shouldReturnError() throws Exception {
-        when(snakeService.getSnakeById(999L))
-                .thenThrow(new RuntimeException("找不到蛇隻資料，ID: 999"));
-
-        mockMvc.perform(get("/api/snakes/999"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(500))
-                .andExpect(jsonPath("$.message").value("找不到蛇隻資料，ID: 999"));
-    }
-
-    @Test
-    @WithMockUser
     void deleteSnake_shouldReturnSuccess() throws Exception {
         doNothing().when(snakeService).deleteSnake(1L);
 

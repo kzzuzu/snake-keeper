@@ -238,11 +238,11 @@ class FinanceServiceTest {
 
     @Test
     void getSnakeProfitLoss_whenSnakeNotFound_shouldThrow() {
-        when(snakeRepository.findById(999L)).thenReturn(Optional.empty());
+        when(snakeRepository.findByCode("UNKNOWN")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> financeService.getSnakeProfitLoss(999L))
+        assertThatThrownBy(() -> financeService.getSnakeProfitLoss("UNKNOWN"))
             .isInstanceOf(ResourceNotFoundException.class)
-            .hasMessageContaining("999");
+            .hasMessageContaining("UNKNOWN");
     }
 
     @Test
@@ -254,12 +254,12 @@ class FinanceServiceTest {
         sale.orderId = 10L;
         sale.customerName = "測試客戶";
 
-        when(snakeRepository.findById(1L)).thenReturn(Optional.of(snake));
+        when(snakeRepository.findByCode("S-001")).thenReturn(Optional.of(snake));
         when(feedingRecordRepository.findAllBySnakeId(1L)).thenReturn(List.of());
         when(expenseRepository.findMedicalBySnakeId(1L)).thenReturn(List.of());
         when(orderItemRepository.findSaleBySnakeId(1L)).thenReturn(Optional.of(sale));
 
-        SnakeProfitLossDTO result = financeService.getSnakeProfitLoss(1L);
+        SnakeProfitLossDTO result = financeService.getSnakeProfitLoss("S-001");
 
         assertThat(result.getAcquisitionCost()).isEqualByComparingTo("5000");
         assertThat(result.getSalePrice()).isEqualByComparingTo("9500");
@@ -272,12 +272,12 @@ class FinanceServiceTest {
     void getSnakeProfitLoss_withNoSale_shouldFallBackToSnakeSalePrice() {
         Snake snake = buildSnake(1L, new BigDecimal("5000"), new BigDecimal("8000"), LocalDate.of(2025, 1, 1));
 
-        when(snakeRepository.findById(1L)).thenReturn(Optional.of(snake));
+        when(snakeRepository.findByCode("S-001")).thenReturn(Optional.of(snake));
         when(feedingRecordRepository.findAllBySnakeId(1L)).thenReturn(List.of());
         when(expenseRepository.findMedicalBySnakeId(1L)).thenReturn(List.of());
         when(orderItemRepository.findSaleBySnakeId(1L)).thenReturn(Optional.empty());
 
-        SnakeProfitLossDTO result = financeService.getSnakeProfitLoss(1L);
+        SnakeProfitLossDTO result = financeService.getSnakeProfitLoss("S-001");
 
         assertThat(result.getSalePrice()).isEqualByComparingTo("8000");
         assertThat(result.getOrderId()).isNull();
@@ -291,12 +291,12 @@ class FinanceServiceTest {
         FeedingRecord accepted = buildFeedingRecord("接受", 50.0);
         FeedingRecord rejected = buildFeedingRecord("拒食", 50.0);
 
-        when(snakeRepository.findById(1L)).thenReturn(Optional.of(snake));
+        when(snakeRepository.findByCode("S-001")).thenReturn(Optional.of(snake));
         when(feedingRecordRepository.findAllBySnakeId(1L)).thenReturn(List.of(accepted, rejected));
         when(expenseRepository.findMedicalBySnakeId(1L)).thenReturn(List.of());
         when(orderItemRepository.findSaleBySnakeId(1L)).thenReturn(Optional.empty());
 
-        SnakeProfitLossDTO result = financeService.getSnakeProfitLoss(1L);
+        SnakeProfitLossDTO result = financeService.getSnakeProfitLoss("S-001");
 
         // 只有「接受」的記錄算入飼料成本
         assertThat(result.getFeedCost()).isEqualByComparingTo("50.0");
@@ -310,12 +310,12 @@ class FinanceServiceTest {
         Expense med1 = buildExpense("MEDICAL", new BigDecimal("800"), LocalDate.of(2025, 6, 1));
         Expense med2 = buildExpense("MEDICAL", new BigDecimal("500"), LocalDate.of(2025, 8, 1));
 
-        when(snakeRepository.findById(1L)).thenReturn(Optional.of(snake));
+        when(snakeRepository.findByCode("S-001")).thenReturn(Optional.of(snake));
         when(feedingRecordRepository.findAllBySnakeId(1L)).thenReturn(List.of());
         when(expenseRepository.findMedicalBySnakeId(1L)).thenReturn(List.of(med1, med2));
         when(orderItemRepository.findSaleBySnakeId(1L)).thenReturn(Optional.empty());
 
-        SnakeProfitLossDTO result = financeService.getSnakeProfitLoss(1L);
+        SnakeProfitLossDTO result = financeService.getSnakeProfitLoss("S-001");
 
         assertThat(result.getMedicalCost()).isEqualByComparingTo("1300");
         assertThat(result.getMedicalRecords()).hasSize(2);

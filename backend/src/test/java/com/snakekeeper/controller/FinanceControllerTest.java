@@ -142,7 +142,7 @@ class FinanceControllerTest {
                 .andExpect(jsonPath("$.data.monthlyTrend[0].revenue").value(10000));
     }
 
-    // ── GET /api/finance/snake/{snakeId} ────────────────────────────
+    // ── GET /api/finance/snake/{code} ───────────────────────────────
 
     @Test
     @WithMockUser
@@ -158,9 +158,9 @@ class FinanceControllerTest {
         dto.setFeedingRecords(List.of());
         dto.setMedicalRecords(List.of());
 
-        when(financeService.getSnakeProfitLoss(1L)).thenReturn(dto);
+        when(financeService.getSnakeProfitLoss("BP001")).thenReturn(dto);
 
-        mockMvc.perform(get("/api/finance/snake/1"))
+        mockMvc.perform(get("/api/finance/snake/BP001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.acquisitionCost").value(5000))
@@ -172,12 +172,12 @@ class FinanceControllerTest {
     @Test
     @WithMockUser
     void getSnakeProfitLoss_whenSnakeNotFound_shouldReturnError() throws Exception {
-        when(financeService.getSnakeProfitLoss(999L))
-                .thenThrow(new ResourceNotFoundException("找不到蛇隻，ID: 999"));
+        when(financeService.getSnakeProfitLoss("UNKNOWN"))
+                .thenThrow(new ResourceNotFoundException("找不到蛇隻，代號: UNKNOWN"));
 
-        mockMvc.perform(get("/api/finance/snake/999"))
+        mockMvc.perform(get("/api/finance/snake/UNKNOWN"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(404))
-                .andExpect(jsonPath("$.message").value("找不到蛇隻，ID: 999"));
+                .andExpect(jsonPath("$.message").value("找不到蛇隻，代號: UNKNOWN"));
     }
 }
