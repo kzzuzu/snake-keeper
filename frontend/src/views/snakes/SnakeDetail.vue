@@ -62,7 +62,10 @@
       <template #header>
         <div class="card-header">
           <span>餵食記錄（最近10筆）</span>
-          <el-button type="primary" size="small" @click="goToFeeding">查看完整記錄</el-button>
+          <div style="display:flex; gap:8px">
+            <el-button type="primary" size="small" @click="goToFeeding">前往餵食紀錄</el-button>
+            <el-button type="primary" size="small" @click="handleAddFeeding">新增記錄</el-button>
+          </div>
         </div>
       </template>
       <el-table :data="feedingData" stripe v-loading="feedingLoading">
@@ -419,6 +422,73 @@
         <el-button type="primary" @click="handleSaveHealth">儲存</el-button>
       </template>
     </el-dialog>
+    <!-- 餵食記錄對話框 -->
+    <el-dialog v-model="feedDialogVisible" title="新增餵食記錄" width="580px" :close-on-click-modal="false">
+      <el-form :model="feedForm" label-width="100px">
+        <el-form-item label="餵食日期">
+          <el-date-picker
+              v-model="feedForm.fedDate"
+              type="date"
+              placeholder="選擇日期"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+              @change="autoFillNextFeedDate"
+          />
+        </el-form-item>
+        <el-form-item label="結果">
+          <el-radio-group v-model="feedForm.result">
+            <el-radio value="ATE">接受</el-radio>
+            <el-radio value="REFUSED">拒食</el-radio>
+            <el-radio value="SKIPPED_SHEDDING">脫皮跳過</el-radio>
+            <el-radio value="SKIPPED_BREEDING">繁殖跳過</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="飼料" v-if="feedForm.result === 'ATE'">
+          <div style="width: 100%">
+            <div v-for="(item, index) in feedForm.foodItems" :key="index" style="margin-bottom: 8px">
+              <el-row :gutter="8" align="middle">
+                <el-col :span="14">
+                  <el-select v-model="item.feederProductId" placeholder="選擇飼料" style="width: 100%">
+                    <el-option
+                        v-for="p in feederProducts"
+                        :key="p.id"
+                        :label="p.name"
+                        :value="p.id"
+                    />
+                  </el-select>
+                </el-col>
+                <el-col :span="6">
+                  <el-input-number v-model="item.quantity" :min="1" :max="20" style="width: 100%"/>
+                </el-col>
+                <el-col :span="4">
+                  <el-button type="danger" size="small" @click="removeFeedItem(index)" :disabled="feedForm.foodItems.length === 1">刪除</el-button>
+                </el-col>
+              </el-row>
+            </div>
+            <el-button type="primary" plain size="small" @click="addFeedItem" style="width: 100%">＋ 新增飼料</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="下次餵食">
+          <el-date-picker
+              v-model="feedForm.nextFeedDate"
+              type="date"
+              placeholder="選擇下次餵食日"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="備註">
+          <el-input v-model="feedForm.notes" type="textarea" :rows="2" placeholder="選填"/>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="feedDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="feedSubmitting" @click="handleFeedSubmit">儲存</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 交配記錄對話框 -->
     <el-dialog
         v-model="breedingDialogVisible"
@@ -508,7 +578,7 @@ import {ref, onMounted, computed, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import type {FormInstance, FormRules} from 'element-plus'
-import {feedingApi, type FeedingRecordItem} from '@/api/feedingApi'
+import {feedingApi, type FeedingRecordItem, type FeederProduct} from '@/api/feedingApi'
 import {snakeApi} from '@/api/snakeApi'
 import {useSnakeStore} from '@/stores/snakeStore'
 import {breedingApi, type BreedingRecord} from '@/api/breedingApi'
@@ -581,6 +651,17 @@ const healthData = ref<HealthRecordItem[]>([])
 const healthLoading = ref(false)
 const feedingData = ref<FeedingRecordItem[]>([])
 const feedingLoading = ref(false)
+const feederProducts = ref<FeederProduct[]>([])
+const feedDialogVisible = ref(false)
+const feedSubmitting = ref(false)
+const feedForm = ref({
+  fedDate: '',
+  result: 'ATE',
+  nextFeedDate: '',
+  notes: '',
+  feedIntervalDays: null as number | null,
+  foodItems: [{ feederProductId: 0, quantity: 1 }] as Array<{ feederProductId: number; quantity: number }>
+})
 
 // 對話框相關
 const measurementDialogVisible = ref(false)
@@ -780,9 +861,91 @@ const loadHealthRecords = async (id: number) => {
 }
 
 
+// 餵食記錄操作
+const computeNextFeedDate = (fromDate: string, intervalDays: number | null): string => {
+  if (!intervalDays) return ''
+  const d = new Date(fromDate)
+  d.setDate(d.getDate() + intervalDays)
+  return d.toISOString().split('T')[0]!
+}
+
+const autoFillNextFeedDate = () => {
+  if (feedForm.value.fedDate && feedForm.value.feedIntervalDays) {
+    feedForm.value.nextFeedDate = computeNextFeedDate(feedForm.value.fedDate, feedForm.value.feedIntervalDays)
+  }
+}
+
+const handleAddFeeding = async () => {
+  if (feederProducts.value.length === 0) {
+    const res = await feedingApi.getFeederProducts()
+    if (res.data) feederProducts.value = res.data
+  }
+  const today = new Date().toISOString().split('T')[0]!
+  const snake = snakeStore.snakes.find(s => s.code === snakeData.value.code)
+  const intervalDays = snake?.feedIntervalDays ?? null
+  const defaultProductId = snake?.recommendedFeederProductId ?? feederProducts.value[0]?.id ?? 0
+  feedForm.value = {
+    fedDate: today,
+    result: 'ATE',
+    nextFeedDate: computeNextFeedDate(today, intervalDays),
+    notes: '',
+    feedIntervalDays: intervalDays,
+    foodItems: [{ feederProductId: defaultProductId, quantity: 1 }]
+  }
+  feedDialogVisible.value = true
+}
+
+watch(() => feedForm.value.result, (newResult) => {
+  if (newResult !== 'ATE') {
+    feedForm.value.foodItems = []
+    if (feedForm.value.feedIntervalDays && feedForm.value.fedDate) {
+      feedForm.value.nextFeedDate = computeNextFeedDate(feedForm.value.fedDate, feedForm.value.feedIntervalDays)
+    }
+  } else if (feedForm.value.foodItems.length === 0) {
+    feedForm.value.foodItems = [{ feederProductId: feederProducts.value[0]?.id ?? 0, quantity: 1 }]
+  }
+})
+
+const addFeedItem = () => {
+  feedForm.value.foodItems.push({ feederProductId: feederProducts.value[0]?.id ?? 0, quantity: 1 })
+}
+
+const removeFeedItem = (index: number) => {
+  if (feedForm.value.foodItems.length > 1) {
+    feedForm.value.foodItems.splice(index, 1)
+  }
+}
+
+const handleFeedSubmit = async () => {
+  if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !i.feederProductId)) {
+    ElMessage.warning('請選擇飼料品項')
+    return
+  }
+  feedSubmitting.value = true
+  try {
+    await feedingApi.createFeedingRecord({
+      snakeId: snakeId.value,
+      fedDate: feedForm.value.fedDate,
+      result: feedForm.value.result,
+      nextFeedDate: feedForm.value.nextFeedDate || undefined,
+      notes: feedForm.value.notes || undefined,
+      items: feedForm.value.result === 'ATE' ? feedForm.value.foodItems : undefined,
+    })
+    if (feedForm.value.result === 'ATE') snakeData.value.lastFedDate = feedForm.value.fedDate
+    if (feedForm.value.nextFeedDate) snakeData.value.nextFeedDate = feedForm.value.nextFeedDate
+    await loadFeedingRecords(snakeId.value)
+    ElMessage.success('餵食記錄儲存成功')
+    feedDialogVisible.value = false
+  } catch {
+    ElMessage.error('儲存失敗，請稍後再試')
+  } finally {
+    feedSubmitting.value = false
+  }
+}
+
 // 前往餵食記錄頁面
 const goToFeeding = () => {
-  router.push(`/feeding?snakeCode=${snakeData.value.code}`)
+  router.push(`/feeding-records?snakeCode=${snakeData.value.code}`)
 }
 
 // 前往蛇隻詳細資料頁面
