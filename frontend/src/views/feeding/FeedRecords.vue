@@ -165,7 +165,7 @@
 
 <script setup lang="ts">
 import {ref, computed, onMounted} from 'vue'
-import {useRouter} from 'vue-router'
+import {useRouter, useRoute} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {Search} from '@element-plus/icons-vue'
 import {feedingApi} from '@/api/feedingApi'
@@ -193,6 +193,7 @@ interface FeedRecord {
 }
 
 const router = useRouter()
+const route = useRoute()
 const loading = ref(false)
 
 const allRecords = ref<FeedRecord[]>([])
@@ -248,6 +249,9 @@ const loadRecords = async (silent = false) => {
 }
 
 onMounted(() => {
+  if (route.query.snakeCode) {
+    searchKeyword.value = route.query.snakeCode as string
+  }
   loadRecords()
   loadFeederProducts()
 })
