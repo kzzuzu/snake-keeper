@@ -45,24 +45,24 @@ class SnakeKeeperApplicationTest {
     }
 
     @Test
-    void getSnakeById_whenExists_shouldReturnDto() {
+    void getSnakeByCode_whenExists_shouldReturnDto() {
         Snake snake = new Snake();
         snake.setId(1L);
         snake.setCode("BP001");
-        when(snakeRepository.findById(1L)).thenReturn(Optional.of(snake));
+        when(snakeRepository.findByCode("BP001")).thenReturn(Optional.of(snake));
 
-        SnakeDTO result = snakeService.getSnakeById(1L);
+        SnakeDTO result = snakeService.getSnakeByCode("BP001");
 
         assertThat(result.getCode()).isEqualTo("BP001");
     }
 
     @Test
-    void getSnakeById_whenNotFound_shouldThrow() {
-        when(snakeRepository.findById(999L)).thenReturn(Optional.empty());
+    void getSnakeByCode_whenNotFound_shouldThrow() {
+        when(snakeRepository.findByCode("UNKNOWN")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> snakeService.getSnakeById(999L))
+        assertThatThrownBy(() -> snakeService.getSnakeByCode("UNKNOWN"))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("找不到蛇隻資料，ID: 999");
+                .hasMessageContaining("找不到蛇隻資料，代號: UNKNOWN");
     }
 
     @Test
