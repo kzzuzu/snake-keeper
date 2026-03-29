@@ -9,4 +9,4 @@ if ! rclone listremotes 2>/dev/null | grep -q "gdrive:"; then
   echo "==========================================="
 fi
 
-exec crond -f
+exec cron -f
