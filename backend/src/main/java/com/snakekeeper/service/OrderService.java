@@ -251,6 +251,9 @@ public class OrderService {
             throw new BusinessException("訂單已是取消狀態");
         }
         order.setOrderStatus("CANCELLED");
+        order.setDiscountAmount(BigDecimal.ZERO);
+        order.setDepositAmount(BigDecimal.ZERO);
+        order.setBalanceAmount(BigDecimal.ZERO);
         orderRepository.save(order);
         orderItemRepository.cancelActiveByOrderId(id);
         if (snakeStatuses != null) {
