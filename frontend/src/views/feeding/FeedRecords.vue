@@ -39,7 +39,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="species" label="品種" width="100"/>
+        <el-table-column prop="species" label="品種" width="250"/>
 
         <el-table-column label="品系" min-width="150">
           <template #default="{ row }">
@@ -355,12 +355,6 @@ const handleSubmit = async () => {
         itemId: form.value.feedingRecordItemId || undefined,
         feederProductId: form.value.feederProductId,
         quantity: form.value.quantity
-      }]
-    } else if (form.value.feedingRecordItemId) {
-      requestData.items = [{
-        itemId: form.value.feedingRecordItemId,
-        feederProductId: 0,
-        quantity: 0
       }]
     }
 

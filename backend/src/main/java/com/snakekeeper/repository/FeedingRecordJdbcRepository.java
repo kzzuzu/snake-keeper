@@ -203,6 +203,14 @@ public class FeedingRecordJdbcRepository {
     }
 
     /**
+     * 刪除某筆餵食記錄的所有明細項目
+     */
+    public void deleteFeedingRecordItemsByRecordId(Long feedingRecordId) {
+        String sql = "DELETE FROM feeding_record_items WHERE feeding_record_id = ?";
+        jdbcTemplate.update(sql, feedingRecordId);
+    }
+
+    /**
      * 軟刪除餵食記錄
      */
     public void softDeleteById(Long id) {
