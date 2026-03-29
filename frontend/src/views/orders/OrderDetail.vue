@@ -112,6 +112,14 @@
             <el-button size="small" type="primary" @click="handleEditPayment">編輯</el-button>
           </div>
         </template>
+        <el-alert
+            v-if="order.depositAmount != null && order.depositAmount > computedTotalAmount"
+            type="warning"
+            :closable="false"
+            style="margin-bottom: 12px;"
+        >
+          訂金金額（${{ order.depositAmount }}）已超過目前總金額（${{ computedTotalAmount }}），請確認退款金額是否需要調整。
+        </el-alert>
         <el-descriptions :column="2" border>
           <el-descriptions-item label="付款狀態">
             <el-tag :type="paymentStatusType(order.paymentStatus)" size="small">
@@ -122,24 +130,24 @@
           </el-descriptions-item>
           <el-descriptions-item label="銀行">{{ order.bank || '-' }}</el-descriptions-item>
           <el-descriptions-item label="帳號末五碼">{{ order.accountLastFive || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="原價合計">
+            ${{ computedSubtotal }}
+          </el-descriptions-item>
           <el-descriptions-item label="品項折扣合計">
             ${{ computedItemsDiscount }}
           </el-descriptions-item>
           <el-descriptions-item label="整筆折扣">
             {{ order.discountAmount != null ? `$${order.discountAmount}` : '-' }}
           </el-descriptions-item>
-          <el-descriptions-item label="原價合計">
-            {{ order.subtotal != null ? `$${order.subtotal}` : '-' }}
-          </el-descriptions-item>
           <el-descriptions-item label="總金額">
-            <strong>{{ order.totalAmount != null ? `$${order.totalAmount}` : '-' }}</strong>
+            <strong>${{ computedTotalAmount }}</strong>
           </el-descriptions-item>
           <el-descriptions-item label="訂金金額">
             {{ order.depositAmount != null ? `$${order.depositAmount}` : '-' }}
           </el-descriptions-item>
           <el-descriptions-item label="訂金付款日期">{{ order.depositPaidDate || '-' }}</el-descriptions-item>
           <el-descriptions-item label="尾款金額">
-            {{ order.balanceAmount != null ? `$${order.balanceAmount}` : '-' }}
+            <strong>${{ computedBalanceAmount }}</strong>
           </el-descriptions-item>
           <el-descriptions-item label="尾款付款日期">{{ order.balancePaidDate || '-' }}</el-descriptions-item>
           <el-descriptions-item label="折扣備註" :span="4">
@@ -262,6 +270,10 @@
         <el-form-item label="帳號末五碼">
           <el-input v-model="paymentFormData.accountLastFive" clearable placeholder="選填" maxlength="5"/>
         </el-form-item>
+        <el-form-item label="原價合計">
+          <el-input :value="`$${computedSubtotal}`" disabled style="width: 100%"/>
+          <div style="font-size: 12px; color: #909399; margin-top: 4px;">由有效品項原價自動計算</div>
+        </el-form-item>
         <el-form-item label="品項折扣合計">
           <el-input :value="`$${computedItemsDiscount}`" disabled style="width: 100%"/>
           <div style="font-size: 12px; color: #909399; margin-top: 4px;">由訂單品項自動計算</div>
@@ -269,11 +281,12 @@
         <el-form-item label="整筆折扣">
           <el-input-number v-model="paymentFormData.discountAmount" :min="0" :precision="0" style="width: 100%"/>
         </el-form-item>
-        <el-form-item label="原價合計">
-          <el-input-number v-model="paymentFormData.subtotal" :min="0" :precision="0" style="width: 100%"/>
-        </el-form-item>
         <el-form-item label="總金額">
-          <el-input-number v-model="paymentFormData.totalAmount" :min="0" :precision="0" style="width: 100%"/>
+          <el-input :value="`$${formTotalAmount}`" disabled style="width: 100%"/>
+          <div style="width: 100%">
+            <div style="font-size: 12px; color: #909399; margin-top: 4px;">原價合計 - 品項折扣合計 - 整筆折扣</div>
+            <div v-if="paymentFormData.discountAmount > 0 && formTotalAmount === 0" style="font-size: 12px; color: #e6a23c; margin-top: 4px;">整筆折扣超過品項實際售價合計，總金額以 $0 計算</div>
+          </div>
         </el-form-item>
         <el-form-item label="訂金金額">
           <el-input-number v-model="paymentFormData.depositAmount" :min="0" :precision="0" style="width: 100%"/>
@@ -285,7 +298,8 @@
           />
         </el-form-item>
         <el-form-item label="尾款金額">
-          <el-input-number v-model="paymentFormData.balanceAmount" :min="0" :precision="0" style="width: 100%"/>
+          <el-input :value="`$${formBalanceAmount}`" disabled style="width: 100%"/>
+          <div style="font-size: 12px; color: #909399; margin-top: 4px;">總金額 - 訂金金額</div>
         </el-form-item>
         <el-form-item label="尾款付款日期">
           <el-date-picker
@@ -402,7 +416,11 @@
           <el-input v-model="itemFormData.discountNotes" placeholder="選填"/>
         </el-form-item>
         <el-form-item label="實際售價" prop="actualPrice">
-          <el-input-number v-model="itemFormData.actualPrice" :min="0" :precision="0" style="width: 100%"/>
+          <el-input-number v-model="itemFormData.actualPrice" :min="0" :precision="0" style="width: 100%" disabled/>
+          <div style="width: 100%">
+            <div style="font-size: 12px; color: #909399; margin-top: 4px;">原價 - 品項折扣</div>
+            <div v-if="itemFormData.discountAmount > itemFormData.originalPrice" style="font-size: 12px; color: #e6a23c; margin-top: 4px;">品項折扣超過原價，實際售價將以 $0 計算</div>
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -423,7 +441,11 @@
           <el-input v-model="editItemFormData.discountNotes" placeholder="選填"/>
         </el-form-item>
         <el-form-item label="實際售價" required>
-          <el-input-number v-model="editItemFormData.actualPrice" :min="0" :precision="0" style="width: 100%"/>
+          <el-input-number v-model="editItemFormData.actualPrice" :min="0" :precision="0" style="width: 100%" disabled/>
+          <div style="width: 100%">
+            <div style="font-size: 12px; color: #909399; margin-top: 4px;">原價 - 品項折扣</div>
+            <div v-if="editItemFormData.discountAmount > editItemFormData.originalPrice" style="font-size: 12px; color: #e6a23c; margin-top: 4px;">品項折扣超過原價，實際售價將以 $0 計算</div>
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -535,7 +557,31 @@ onMounted(() => {
 
 
 const computedItemsDiscount = computed(() =>
-    (order.value?.items ?? []).reduce((sum, item) => sum + Number(item.discountAmount ?? 0), 0)
+    (order.value?.items ?? [])
+        .filter(i => i.status === 'ACTIVE')
+        .reduce((sum, item) => sum + Number(item.discountAmount ?? 0), 0)
+)
+
+const computedSubtotal = computed(() =>
+    (order.value?.items ?? [])
+        .filter(i => i.status === 'ACTIVE')
+        .reduce((sum, i) => sum + Number(i.originalPrice ?? 0), 0)
+)
+
+const formTotalAmount = computed(() =>
+    Math.max(0, computedSubtotal.value - computedItemsDiscount.value - Number(paymentFormData.value.discountAmount ?? 0))
+)
+
+const formBalanceAmount = computed(() =>
+    Math.max(0, formTotalAmount.value - Number(paymentFormData.value.depositAmount ?? 0))
+)
+
+const computedTotalAmount = computed(() =>
+    Math.max(0, computedSubtotal.value - computedItemsDiscount.value - Number(order.value?.discountAmount ?? 0))
+)
+
+const computedBalanceAmount = computed(() =>
+    Math.max(0, computedTotalAmount.value - Number(order.value?.depositAmount ?? 0))
 )
 
 // Tag 顏色類型映射（只負責顯示顏色，Label 由後端提供）
@@ -730,9 +776,19 @@ const handleConfirmCancel = async () => {
 
 // 付款資訊保存
 const handleSavePayment = async () => {
+  const deposit = Number(paymentFormData.value.depositAmount ?? 0)
+  if (deposit > formTotalAmount.value) {
+    ElMessage.warning('訂金金額不能超過總金額')
+    return
+  }
   loading.value = true
   try {
-    const res = await orderApi.updatePaymentInfo(orderId, paymentFormData.value)
+    const res = await orderApi.updatePaymentInfo(orderId, {
+      ...paymentFormData.value,
+      subtotal: computedSubtotal.value,
+      totalAmount: formTotalAmount.value,
+      balanceAmount: formBalanceAmount.value
+    })
     if (res.code === 200) {
       ElMessage.success('更新成功')
       editPaymentVisible.value = false
@@ -903,6 +959,24 @@ const handleSaveReturn = async () => {
 const editItemDialogVisible = ref(false)
 const editItemTargetId = ref<number | null>(null)
 const editItemFormData = ref({originalPrice: 0, discountAmount: 0, discountNotes: '', actualPrice: 0})
+
+watch(
+    [() => itemFormData.value.originalPrice, () => itemFormData.value.discountAmount],
+    () => {
+      const orig = Number(itemFormData.value.originalPrice ?? 0)
+      const disc = Number(itemFormData.value.discountAmount ?? 0)
+      itemFormData.value.actualPrice = Math.max(0, orig - disc)
+    }
+)
+
+watch(
+    [() => editItemFormData.value.originalPrice, () => editItemFormData.value.discountAmount],
+    () => {
+      const orig = Number(editItemFormData.value.originalPrice ?? 0)
+      const disc = Number(editItemFormData.value.discountAmount ?? 0)
+      editItemFormData.value.actualPrice = Math.max(0, orig - disc)
+    }
+)
 
 const handleEditItem = (row: OrderItemData) => {
   editItemTargetId.value = row.id!
