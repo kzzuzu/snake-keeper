@@ -243,7 +243,8 @@ const handleSubmit = async () => {
       const res = await expenseApi.update(form.value.id, payload)
       if (res.code === 200) {
         ElMessage.success('更新成功')
-        await loadData()
+        const idx = tableData.value.findIndex(e => e.id === form.value.id)
+        if (idx !== -1) tableData.value[idx] = res.data
         dialogVisible.value = false
       } else {
         ElMessage.error(res.message || '更新失敗')
@@ -252,7 +253,7 @@ const handleSubmit = async () => {
       const res = await expenseApi.create(payload)
       if (res.code === 200) {
         ElMessage.success('新增成功')
-        await loadData()
+        tableData.value.unshift(res.data)
         dialogVisible.value = false
       } else {
         ElMessage.error(res.message || '新增失敗')
@@ -275,7 +276,7 @@ const handleDelete = async (row: ExpenseItem) => {
     const res = await expenseApi.delete(row.id)
     if (res.code === 200) {
       ElMessage.success('刪除成功')
-      await loadData()
+      tableData.value = tableData.value.filter(e => e.id !== row.id)
     } else {
       ElMessage.error(res.message || '刪除失敗')
     }

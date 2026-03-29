@@ -522,7 +522,6 @@ const loadOrder = async () => {
       ElMessage.error(res.message || '載入失敗')
     }
   } catch (error) {
-    console.error('載入訂單失敗:', error)
     ElMessage.error('無法載入訂單資料')
   } finally {
     loading.value = false
@@ -693,12 +692,11 @@ const handleSaveBasic = async () => {
     if (res.code === 200) {
       ElMessage.success('更新成功')
       editBasicVisible.value = false
-      await loadOrder()
+      order.value = res.data
     } else {
       ElMessage.error(res.message || '更新失敗')
     }
   } catch (error: any) {
-    console.error('更新訂單失敗:', error)
     ElMessage.error('更新失敗')
   } finally {
     loading.value = false
@@ -716,12 +714,14 @@ const handleConfirmCancel = async () => {
     if (res.code === 200) {
       ElMessage.success('訂單已取消，蛇隻狀態已更新')
       cancelOrderVisible.value = false
-      await loadOrder()
+      if (order.value) {
+        order.value.orderStatus = 'CANCELLED'
+        order.value.orderStatusLabel = '已取消'
+      }
     } else {
       ElMessage.error(res.message || '取消失敗')
     }
   } catch (error: any) {
-    console.error('取消訂單失敗:', error)
     ElMessage.error('取消失敗')
   } finally {
     loading.value = false
@@ -736,12 +736,11 @@ const handleSavePayment = async () => {
     if (res.code === 200) {
       ElMessage.success('更新成功')
       editPaymentVisible.value = false
-      await loadOrder()
+      order.value = res.data
     } else {
       ElMessage.error(res.message || '更新失敗')
     }
   } catch (error: any) {
-    console.error('更新訂單失敗:', error)
     ElMessage.error('更新失敗')
   } finally {
     loading.value = false
@@ -756,12 +755,11 @@ const handleSaveLogistics = async () => {
     if (res.code === 200) {
       ElMessage.success('更新成功')
       editLogisticsVisible.value = false
-      await loadOrder()
+      order.value = res.data
     } else {
       ElMessage.error(res.message || '更新失敗')
     }
   } catch (error: any) {
-    console.error('更新訂單失敗:', error)
     ElMessage.error('更新失敗')
   } finally {
     loading.value = false
@@ -776,12 +774,11 @@ const handleSaveRefund = async () => {
     if (res.code === 200) {
       ElMessage.success('更新成功')
       editRefundVisible.value = false
-      await loadOrder()
+      order.value = res.data
     } else {
       ElMessage.error(res.message || '更新失敗')
     }
   } catch (error: any) {
-    console.error('更新訂單失敗:', error)
     ElMessage.error('更新失敗')
   } finally {
     loading.value = false
@@ -831,12 +828,12 @@ const handleSaveItem = async () => {
     if (res.code === 200) {
       ElMessage.success('品項新增成功')
       itemDialogVisible.value = false
+      snakeStore.invalidate()
       await loadOrder()
     } else {
       ElMessage.error(res.message || '新增失敗')
     }
   } catch (error: any) {
-    console.error('新增品項失敗:', error)
     ElMessage.error('新增失敗')
   } finally {
     loading.value = false
@@ -851,6 +848,10 @@ const handleReturnItem = (row: OrderItemData) => {
   returnTargetItem.value = row
   returnFormData.value = {returnReason: '', returnNotes: ''}
   returnDialogVisible.value = true
+}
+
+const RETURN_REASON_LABELS: Record<string, string> = {
+  DEAD: '死亡', SICK: '生病', OTHER: '其他'
 }
 
 const handleSaveReturn = async () => {
@@ -869,14 +870,28 @@ const handleSaveReturn = async () => {
     if (res.code === 200) {
       returnDialogVisible.value = false
       const refundPrice = returnTargetItem.value?.actualPrice
-      await loadOrder()
+      snakeStore.invalidate()
+      // Local mutation: update item status
+      if (order.value) {
+        const item = order.value.items?.find(i => i.id === returnTargetItem.value!.id)
+        if (item) {
+          item.status = 'RETURNED'
+          item.statusLabel = '已退貨'
+          item.returnReasonLabel = RETURN_REASON_LABELS[returnFormData.value.returnReason] || returnFormData.value.returnReason
+          item.returnNotes = returnFormData.value.returnNotes || ''
+        }
+        // If this was the last active item, order becomes CANCELLED
+        if (activeItems.value.length === 0) {
+          order.value.orderStatus = 'CANCELLED'
+          order.value.orderStatusLabel = '已取消'
+        }
+      }
       refundFormData.value = { refundAmount: refundPrice ?? 0, refundDirection: 'TO_CUSTOMER', refundDate: '', refundNotes: '' }
       editRefundVisible.value = true
     } else {
       ElMessage.error(res.message || '退貨失敗')
     }
   } catch (error: any) {
-    console.error('標記退貨失敗:', error)
     ElMessage.error('退貨失敗')
   } finally {
     loading.value = false
@@ -913,7 +928,6 @@ const handleSaveEditItem = async () => {
       ElMessage.error(res.message || '更新失敗')
     }
   } catch (error: any) {
-    console.error('更新品項失敗:', error)
     ElMessage.error('更新失敗')
   } finally {
     loading.value = false
@@ -927,13 +941,13 @@ const handleDeleteItem = async (row: OrderItemData) => {
     const res = await orderApi.deleteOrderItem(orderId, row.id!)
     if (res.code === 200) {
       ElMessage.success('刪除成功')
+      snakeStore.invalidate()
       await loadOrder()
     } else {
       ElMessage.error(res.message || '刪除失敗')
     }
   } catch (error: any) {
     if (error !== 'cancel') {
-      console.error('刪除品項失敗:', error)
       ElMessage.error('刪除失敗')
     }
   } finally {

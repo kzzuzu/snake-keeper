@@ -341,36 +341,61 @@ const handleSubmit = async () => {
 
   try {
     const requestData: Partial<any> = {
-      snakeId: 0, // 更新時不需要 snakeId
+      snakeId: 0,
       fedDate: form.value.fedDate,
       result: form.value.result,
       notes: form.value.notes || undefined
     }
 
-    // 處理飼料明細
+    // 結果為「接受」且原本沒有明細 → 後端會新建 item，需重新載入才能取得新 feedingRecordItemId
+    const creatingNewItem = form.value.result === '接受' && !form.value.feedingRecordItemId
+
     if (form.value.result === '接受' && form.value.feederProductId) {
-      // 結果為「接受」：更新或新增飼料明細
       requestData.items = [{
         itemId: form.value.feedingRecordItemId || undefined,
         feederProductId: form.value.feederProductId,
         quantity: form.value.quantity
       }]
     } else if (form.value.feedingRecordItemId) {
-      // 結果改為其他且原本有飼料明細：傳送 itemId 讓後端刪除飼料明細
       requestData.items = [{
         itemId: form.value.feedingRecordItemId,
-        feederProductId: 0,  // 不重要，後端會刪除這筆記錄
+        feederProductId: 0,
         quantity: 0
       }]
     }
 
-    await feedingApi.updateFeedingRecord(editId.value, requestData)
-
-    // 更新成功後重新載入資料，確保資料一致性
-    await loadRecords()
+    const res = await feedingApi.updateFeedingRecord(editId.value, requestData)
+    if (res.code !== 200) {
+      ElMessage.error(res.message || '更新失敗')
+      return
+    }
 
     ElMessage.success('更新成功')
     dialogVisible.value = false
+
+    if (creatingNewItem) {
+      // 需要後端回傳新 feedingRecordItemId，靜默重載
+      await loadRecords(true)
+    } else {
+      // Local mutation：直接更新陣列
+      const idx = allRecords.value.findIndex(r => r.id === editId.value)
+      if (idx !== -1) {
+        const record = allRecords.value[idx]!
+        record.fedDate = form.value.fedDate
+        record.result = form.value.result
+        record.notes = form.value.notes || ''
+        if (form.value.result === '接受' && form.value.feederProductId) {
+          record.feederProductId = form.value.feederProductId
+          record.quantity = form.value.quantity
+          record.feederType = feederProducts.value.find(p => p.id === form.value.feederProductId)?.name || ''
+        } else {
+          record.feederProductId = null
+          record.feedingRecordItemId = null
+          record.quantity = 0
+          record.feederType = ''
+        }
+      }
+    }
   } catch (error) {
     console.error('更新失敗:', error)
     ElMessage.error('更新失敗，請稍後再試')

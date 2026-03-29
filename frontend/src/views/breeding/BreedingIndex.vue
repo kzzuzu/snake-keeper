@@ -289,12 +289,10 @@ const activeSnakes = computed(() =>
 )
 const maleSnakes = computed(() => {
   const filtered = activeSnakes.value.filter(s => s.gender === 'M' && s.speciesCode === activeSpecies.value)
-  console.log('🔍 [maleSnakes] activeSpecies:', activeSpecies.value, 'filtered:', filtered.map(s => ({code: s.code, speciesCode: s.speciesCode})))
   return filtered
 })
 const femaleSnakes = computed(() => {
   const filtered = activeSnakes.value.filter(s => s.gender === 'F' && s.speciesCode === activeSpecies.value)
-  console.log('🔍 [femaleSnakes] activeSpecies:', activeSpecies.value, 'filtered:', filtered.map(s => ({code: s.code, speciesCode: s.speciesCode})))
   return filtered
 })
 

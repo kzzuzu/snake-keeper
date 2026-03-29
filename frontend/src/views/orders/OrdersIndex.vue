@@ -215,7 +215,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSaveEdit">儲存</el-button>
+        <el-button type="primary" @click="handleSaveEdit" :loading="saving">儲存</el-button>
       </template>
     </el-dialog>
 
@@ -336,6 +336,7 @@ const route = useRoute()
 const customerStore = useCustomerStore()
 const pendingSnakeId = ref<number | null>(null)
 const formRef = ref<FormInstance>()
+const saving = ref(false)
 const editDialogVisible = ref(false)
 const editFormData = ref<OrderData>({} as OrderData)
 
@@ -355,7 +356,11 @@ const filterCustomerId = ref<number | null>(null)
 const currentPage = ref(1)
 const pageSize = ref(10)
 
+// 並發保護：只採用最新一次請求的結果
+let loadOrdersSeq = 0
+
 const loadOrders = async (silent = false) => {
+  const seq = ++loadOrdersSeq
   loading.value = true
   try {
     const res = await orderApi.getAllOrders(
@@ -364,6 +369,7 @@ const loadOrders = async (silent = false) => {
       filterStatus.value || undefined,
       filterCustomerId.value || undefined
     )
+    if (seq !== loadOrdersSeq) return
     if (res.code === 200) {
       tableData.value = res.data.content
       total.value = res.data.total
@@ -371,12 +377,14 @@ const loadOrders = async (silent = false) => {
       ElMessage.error(res.message || '載入失敗')
     }
   } catch (error: any) {
+    if (seq !== loadOrdersSeq) return
     if (!silent) {
-      console.error('載入訂單資料失敗:', error)
       ElMessage.error('無法連接到後端服務，請確認後端是否已啟動')
     }
   } finally {
-    loading.value = false
+    if (seq === loadOrdersSeq) {
+      loading.value = false
+    }
   }
 }
 
@@ -457,6 +465,7 @@ const cancelSnakeStatuses = ref<Record<number, string>>({})
 const cancelActiveItems = ref<OrderItemData[]>([])
 
 const handleSaveEdit = async () => {
+  if (saving.value) return
   const originalStatus = tableData.value.find(o => o.id === editFormData.value.id)?.orderStatus
   const isChangingToCancel = editFormData.value.orderStatus === 'CANCELLED' && originalStatus !== 'CANCELLED'
 
@@ -481,13 +490,14 @@ const handleSaveEdit = async () => {
     }
   }
 
-  loading.value = true
+  saving.value = true
   try {
     const res = await orderApi.updateOrder(editFormData.value.id!, editFormData.value)
     if (res.code === 200) {
       ElMessage.success('更新成功')
       editDialogVisible.value = false
-      await loadOrders()
+      const idx = tableData.value.findIndex(o => o.id === editFormData.value.id)
+      if (idx !== -1) tableData.value[idx] = res.data
     } else {
       ElMessage.error(res.message || '更新失敗')
     }
@@ -495,7 +505,7 @@ const handleSaveEdit = async () => {
     console.error('更新訂單失敗:', error)
     ElMessage.error(error.response?.data?.message || '更新失敗')
   } finally {
-    loading.value = false
+    saving.value = false
   }
 }
 
@@ -506,7 +516,11 @@ const handleConfirmCancel = async () => {
     if (res.code === 200) {
       ElMessage.success('訂單已取消，蛇隻狀態已更新')
       cancelOrderVisible.value = false
-      await loadOrders()
+      const idx = tableData.value.findIndex(o => o.id === editFormData.value.id)
+      if (idx !== -1) {
+        tableData.value[idx]!.orderStatus = 'CANCELLED'
+        tableData.value[idx]!.orderStatusLabel = '已取消'
+      }
     } else {
       ElMessage.error(res.message || '取消失敗')
     }
@@ -569,7 +583,8 @@ const doDeleteOrder = async (id: number, snakeStatuses?: Record<number, string>)
   const res = await orderApi.deleteOrder(id, snakeStatuses)
   if (res.code === 200) {
     ElMessage.success('刪除成功')
-    await loadOrders()
+    tableData.value = tableData.value.filter(o => o.id !== id)
+    total.value--
   } else {
     ElMessage.error(res.message || '刪除失敗')
   }
