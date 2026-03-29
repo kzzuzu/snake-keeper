@@ -187,8 +187,8 @@
         </template>
         <el-descriptions :column="3" border>
           <el-descriptions-item label="款項類型">
-            <el-tag v-if="order.refundDirection === 'TO_CUSTOMER'" type="success" size="small">退款給客戶</el-tag>
-            <el-tag v-else-if="order.refundDirection === 'FROM_CUSTOMER'" type="warning" size="small">客戶需補款</el-tag>
+            <el-tag v-if="order.refundDirection === 'TO_CUSTOMER'" type="success" size="small">{{ order.refundDirectionLabel }}</el-tag>
+            <el-tag v-else-if="order.refundDirection === 'FROM_CUSTOMER'" type="warning" size="small">{{ order.refundDirectionLabel }}</el-tag>
             <span v-else>-</span>
           </el-descriptions-item>
           <el-descriptions-item label="退款金額">
@@ -763,6 +763,14 @@ const handleConfirmCancel = async () => {
       if (order.value) {
         order.value.orderStatus = 'CANCELLED'
         order.value.orderStatusLabel = '已取消'
+        order.value.items?.forEach(item => {
+          if (item.status === 'ACTIVE') {
+            item.status = 'CANCELLED'
+            item.statusLabel = '已取消'
+          }
+        })
+        order.value.discountAmount = 0
+        order.value.depositAmount = 0
       }
     } else {
       ElMessage.error(res.message || '取消失敗')
@@ -885,7 +893,9 @@ const handleSaveItem = async () => {
       ElMessage.success('品項新增成功')
       itemDialogVisible.value = false
       snakeStore.invalidate()
-      await loadOrder()
+      if (order.value && res.data) {
+        order.value.items = [...(order.value.items ?? []), res.data]
+      }
     } else {
       ElMessage.error(res.message || '新增失敗')
     }
@@ -997,7 +1007,15 @@ const handleSaveEditItem = async () => {
     if (res.code === 200) {
       ElMessage.success('更新成功')
       editItemDialogVisible.value = false
-      await loadOrder()
+      if (order.value?.items) {
+        const item = order.value.items.find(i => i.id === editItemTargetId.value)
+        if (item) {
+          item.originalPrice = editItemFormData.value.originalPrice
+          item.discountAmount = editItemFormData.value.discountAmount
+          item.discountNotes = editItemFormData.value.discountNotes
+          item.actualPrice = editItemFormData.value.actualPrice
+        }
+      }
     } else {
       ElMessage.error(res.message || '更新失敗')
     }
@@ -1016,7 +1034,9 @@ const handleDeleteItem = async (row: OrderItemData) => {
     if (res.code === 200) {
       ElMessage.success('刪除成功')
       snakeStore.invalidate()
-      await loadOrder()
+      if (order.value?.items) {
+        order.value.items = order.value.items.filter(i => i.id !== row.id)
+      }
     } else {
       ElMessage.error(res.message || '刪除失敗')
     }
