@@ -15,6 +15,9 @@ public class LoginResponse {
     @Schema(description = "帳號", example = "admin")
     private String username;
 
+    @Schema(description = "顯示名稱", example = "管理員")
+    private String displayName;
+
     @Schema(description = "角色", example = "ADMIN")
     private String role;
 
