@@ -168,21 +168,32 @@ public class OrderService {
         Order existingOrder = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
 
+        if (dto.getDepositAmount() != null) {
+            BigDecimal activeItemsTotal = orderItemRepository.findByOrderId(id).stream()
+                    .filter(i -> "ACTIVE".equals(i.getStatus()))
+                    .map(OrderItem::getActualPrice)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal effectiveDiscount = dto.getDiscountAmount() != null ? dto.getDiscountAmount()
+                    : (existingOrder.getDiscountAmount() != null ? existingOrder.getDiscountAmount() : BigDecimal.ZERO);
+            BigDecimal expectedTotal = activeItemsTotal.subtract(effectiveDiscount).max(BigDecimal.ZERO);
+            if (dto.getDepositAmount().compareTo(expectedTotal) > 0) {
+                throw new BusinessException("訂金金額不能超過總金額");
+            }
+        }
+
         if (dto.getPaymentStatus() != null) existingOrder.setPaymentStatus(dto.getPaymentStatus());
         if (dto.getPaymentMethod() != null) existingOrder.setPaymentMethod(dto.getPaymentMethod());
-        if (dto.getSubtotal() != null) existingOrder.setSubtotal(dto.getSubtotal());
         if (dto.getDiscountAmount() != null) existingOrder.setDiscountAmount(dto.getDiscountAmount());
         if (dto.getDiscountNotes() != null) existingOrder.setDiscountNotes(dto.getDiscountNotes());
-        if (dto.getTotalAmount() != null) existingOrder.setTotalAmount(dto.getTotalAmount());
         if (dto.getDepositAmount() != null) existingOrder.setDepositAmount(dto.getDepositAmount());
         if (dto.getDepositPaidDate() != null) existingOrder.setDepositPaidDate(dto.getDepositPaidDate());
-        if (dto.getBalanceAmount() != null) existingOrder.setBalanceAmount(dto.getBalanceAmount());
         if (dto.getBalancePaidDate() != null) existingOrder.setBalancePaidDate(dto.getBalancePaidDate());
         if (dto.getBank() != null) existingOrder.setBank(dto.getBank());
         if (dto.getAccountLastFive() != null) existingOrder.setAccountLastFive(dto.getAccountLastFive());
         if (dto.getPaymentNotes() != null) existingOrder.setPaymentNotes(dto.getPaymentNotes());
 
         orderRepository.save(existingOrder);
+        recalculateTotals(id);
         return getOrderById(id);
     }
 
@@ -426,6 +437,11 @@ public class OrderService {
 
         order.setSubtotal(subtotal);
         order.setTotalAmount(total);
+
+        BigDecimal deposit = order.getDepositAmount() != null ? order.getDepositAmount() : BigDecimal.ZERO;
+        BigDecimal balance = total.subtract(deposit);
+        if (balance.compareTo(BigDecimal.ZERO) < 0) balance = BigDecimal.ZERO;
+        order.setBalanceAmount(balance);
 
         // 無 ACTIVE 品項時自動取消訂單
         boolean hasActiveItem = items.stream().anyMatch(i -> "ACTIVE".equals(i.getStatus()));
