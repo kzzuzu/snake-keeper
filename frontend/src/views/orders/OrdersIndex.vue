@@ -44,9 +44,16 @@
           v-loading="loading"
         >
           <el-table-column type="index" label="序號" width="70" :index="indexMethod" />
-          <el-table-column prop="id" label="訂單編號" width="100">
+          <el-table-column prop="id" label="訂單編號" width="120">
             <template #default="{ row }">
               <el-link type="primary" @click="router.push(`/orders/${row.id}`)">{{ row.id }}</el-link>
+              <el-tooltip
+                v-if="row.depositAmount != null && row.totalAmount != null && row.depositAmount > row.totalAmount"
+                content="訂金金額超過總金額，請確認退款是否需要調整"
+                placement="top"
+              >
+                <el-icon style="color: #e6a23c; margin-left: 4px; vertical-align: middle;"><WarnTriangleFilled /></el-icon>
+              </el-tooltip>
             </template>
           </el-table-column>
           <el-table-column prop="orderDate" label="訂單日期" width="120" />
@@ -330,6 +337,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { orderApi, type OrderData, type OrderItemData } from '@/api/orderApi'
 import { useCustomerStore } from '@/stores/customerStore'
+import { WarnTriangleFilled } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const route = useRoute()
