@@ -48,19 +48,19 @@
         </el-table-column>
         <el-table-column prop="orderDate" label="訂單日期" width="120" />
         <el-table-column label="配送方式" width="100">
-          <template #default="{ row }">{{ deliveryMethodLabel(row.deliveryMethod) }}</template>
+          <template #default="{ row }">{{ row.deliveryMethodLabel || row.deliveryMethod || '-' }}</template>
         </el-table-column>
         <el-table-column label="訂單狀態" width="100">
           <template #default="{ row }">
             <el-tag :type="orderStatusType(row.orderStatus)" size="small">
-              {{ orderStatusLabel(row.orderStatus) }}
+              {{ row.orderStatusLabel || row.orderStatus }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="付款狀態" width="110">
           <template #default="{ row }">
             <el-tag :type="paymentStatusType(row.paymentStatus)" size="small">
-              {{ paymentStatusLabel(row.paymentStatus) }}
+              {{ row.paymentStatusLabel || row.paymentStatus }}
             </el-tag>
           </template>
         </el-table-column>
@@ -206,18 +206,6 @@ const loadOrders = async () => {
   }
 }
 
-const deliveryMethodLabel = (v: string) => {
-  const map: Record<string, string> = { DELIVERY: '宅配', MEET: '面交', PICKUP: '自取' }
-  return map[v] || v || '-'
-}
-
-const orderStatusLabel = (v: string) => {
-  const map: Record<string, string> = {
-    PENDING: '待確認', CONFIRMED: '已確認', SHIPPED: '已出貨',
-    COMPLETED: '已完成', CANCELLED: '已取消'
-  }
-  return map[v] || v || '-'
-}
 
 const orderStatusType = (v: string): any => {
   const map: Record<string, string> = {
@@ -225,14 +213,6 @@ const orderStatusType = (v: string): any => {
     COMPLETED: 'success', CANCELLED: 'danger'
   }
   return map[v] || ''
-}
-
-const paymentStatusLabel = (v: string) => {
-  const map: Record<string, string> = {
-    UNPAID: '未付款', DEPOSIT_PAID: '訂金已付',
-    FULLY_PAID: '全額已付', REFUNDED: '已退款'
-  }
-  return map[v] || v || '-'
 }
 
 const paymentStatusType = (v: string): any => {
