@@ -419,7 +419,7 @@
           <el-input-number v-model="itemFormData.actualPrice" :min="0" :precision="0" style="width: 100%" disabled/>
           <div style="width: 100%">
             <div style="font-size: 12px; color: #909399; margin-top: 4px;">原價 - 品項折扣</div>
-            <div v-if="itemFormData.discountAmount > itemFormData.originalPrice" style="font-size: 12px; color: #e6a23c; margin-top: 4px;">品項折扣超過原價，實際售價將以 $0 計算</div>
+            <div v-if="(itemFormData.discountAmount ?? 0) > itemFormData.originalPrice" style="font-size: 12px; color: #e6a23c; margin-top: 4px;">品項折扣超過原價，實際售價將以 $0 計算</div>
           </div>
         </el-form-item>
       </el-form>
@@ -444,7 +444,7 @@
           <el-input-number v-model="editItemFormData.actualPrice" :min="0" :precision="0" style="width: 100%" disabled/>
           <div style="width: 100%">
             <div style="font-size: 12px; color: #909399; margin-top: 4px;">原價 - 品項折扣</div>
-            <div v-if="editItemFormData.discountAmount > editItemFormData.originalPrice" style="font-size: 12px; color: #e6a23c; margin-top: 4px;">品項折扣超過原價，實際售價將以 $0 計算</div>
+            <div v-if="(editItemFormData.discountAmount ?? 0) > editItemFormData.originalPrice" style="font-size: 12px; color: #e6a23c; margin-top: 4px;">品項折扣超過原價，實際售價將以 $0 計算</div>
           </div>
         </el-form-item>
       </el-form>
