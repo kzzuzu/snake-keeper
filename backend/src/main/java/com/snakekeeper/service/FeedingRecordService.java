@@ -158,14 +158,9 @@ public class FeedingRecordService {
                 }
             }
         } else {
-            // 結果改為「拒食」、「脫皮跳過」或「繁殖跳過」：刪除飼料明細
-            if (request.getItems() != null && !request.getItems().isEmpty()) {
-                CreateFeedingRecordRequest.FoodItem item = request.getItems().get(0);
-                if (item.getItemId() != null) {
-                    feedingRecordRepository.deleteFeedingRecordItem(item.getItemId());
-                    log.info("刪除飼料項目，itemId: {}", item.getItemId());
-                }
-            }
+            // 結果改為「拒食」、「脫皮跳過」或「繁殖跳過」：刪除所有飼料明細
+            feedingRecordRepository.deleteFeedingRecordItemsByRecordId(id);
+            log.info("刪除餵食記錄 ID={} 的所有飼料明細", id);
         }
 
         log.info("餵食記錄更新成功，ID: {}", id);
