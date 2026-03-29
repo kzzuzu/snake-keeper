@@ -50,7 +50,7 @@ class AuthControllerTest {
         request.setUsername("admin");
         request.setPassword("password");
 
-        LoginResponse response = new LoginResponse("jwt-token", "admin", "ADMIN", 86400000L);
+        LoginResponse response = new LoginResponse("jwt-token", "admin", "管理員", "ADMIN", 86400000L);
         when(authService.login(any(LoginRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/auth/login")
