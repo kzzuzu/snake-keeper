@@ -537,7 +537,11 @@ const handleSave = async () => {
 
   saving.value = true
   try {
-    const response = await snakeApi.updateSnake(snakeId.value, formData.value)
+    const response = await snakeApi.updateSnake(snakeId.value, {
+      ...formData.value,
+      morphEn: formData.value.morphEn || null,
+      morphZh: formData.value.morphZh || null,
+    })
     if (response.code === 200) {
       ElMessage.success('儲存成功')
       snakeStore.invalidate()
