@@ -1,27 +1,3 @@
-SET NAMES utf8mb4;
-CREATE DATABASE IF NOT EXISTS snakekeeper_dev
-    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE snakekeeper_dev;
-
-SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS order_items;
-DROP TABLE IF EXISTS orders;
-DROP TABLE IF EXISTS customers;
-DROP TABLE IF EXISTS expenses;
-DROP TABLE IF EXISTS health_records;
-DROP TABLE IF EXISTS shedding_records;
-DROP TABLE IF EXISTS weight_records;
-DROP TABLE IF EXISTS feeding_record_items;
-DROP TABLE IF EXISTS feeding_records;
-DROP TABLE IF EXISTS feeder_products;
-DROP TABLE IF EXISTS feeding_rules;
-DROP TABLE IF EXISTS breeding_records;
-DROP TABLE IF EXISTS snakes;
-DROP TABLE IF EXISTS users;
-DROP TABLE IF EXISTS studios;
-DROP TABLE IF EXISTS species;
-SET FOREIGN_KEY_CHECKS = 1;
-
 -- ----------------------------------------------------------------
 -- 品種表
 -- ----------------------------------------------------------------
@@ -89,7 +65,6 @@ CREATE TABLE IF NOT EXISTS snakes (
 
 -- ----------------------------------------------------------------
 -- 使用者資料表
--- Fix: studio_id 改為 TINYINT UNSIGNED 配合 studios.id，並加上 FK constraint
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
     id           BIGINT UNSIGNED  AUTO_INCREMENT PRIMARY KEY,
@@ -121,13 +96,12 @@ CREATE TABLE IF NOT EXISTS feeder_products (
 
 -- ----------------------------------------------------------------
 -- 品種與階段對應餵食規則表
--- Fix: 加上 (species_id, stage, gender) 複合 UNIQUE，防止重複規則導致蛇隻 JOIN 出多筆
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS feeding_rules (
     id                    TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     species_id            TINYINT UNSIGNED                                    NOT NULL COMMENT '品種 FK',
-    stage                 ENUM('JUVENILE', 'SUB_ADULT', 'ADULT', 'BREEDER')  NOT NULL COMMENT '成長階段：JUVENILE=幼體, SUB_ADULT=亞成, ADULT=成體, BREEDER=繁殖',
-    gender                ENUM('M', 'F', 'BOTH') DEFAULT 'BOTH'              NOT NULL COMMENT '性別：M=公, F=母, BOTH=不限',
+    stage                 ENUM('JUVENILE', 'SUB_ADULT', 'ADULT', 'BREEDER')  NOT NULL COMMENT '成長階段',
+    gender                ENUM('M', 'F', 'BOTH') DEFAULT 'BOTH'              NOT NULL COMMENT '性別',
     feeding_interval_days TINYINT UNSIGNED                                    NOT NULL COMMENT '餵食週期（天）',
     feeder_product_id     TINYINT UNSIGNED                                    NOT NULL COMMENT '建議飼料 FK',
     CONSTRAINT uq_feeding_rules         UNIQUE (species_id, stage, gender),
@@ -138,13 +112,12 @@ CREATE TABLE IF NOT EXISTS feeding_rules (
 
 -- ----------------------------------------------------------------
 -- 餵食記錄表
--- Fix: 加上 snake_id、deleted_at index
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS feeding_records (
     id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     snake_id   BIGINT UNSIGNED                                                  NOT NULL COMMENT '蛇 FK',
     fed_date   DATE                                                             NOT NULL COMMENT '餵食日期',
-    result     ENUM('ATE', 'REFUSED', 'SKIPPED_SHEDDING', 'SKIPPED_BREEDING')  NOT NULL COMMENT '結果：吃/拒吃/脫皮跳過/繁殖跳過',
+    result     ENUM('ATE', 'REFUSED', 'SKIPPED_SHEDDING', 'SKIPPED_BREEDING')  NOT NULL COMMENT '結果',
     notes      TEXT                                                             NULL     COMMENT '備註',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP                               NOT NULL,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP                               NOT NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -172,7 +145,6 @@ CREATE TABLE IF NOT EXISTS feeding_record_items (
 
 -- ----------------------------------------------------------------
 -- 體重記錄表
--- Fix: 加上 snake_id index
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS weight_records (
     id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -190,7 +162,6 @@ CREATE TABLE IF NOT EXISTS weight_records (
 
 -- ----------------------------------------------------------------
 -- 蛻皮記錄表
--- Fix: 加上 snake_id index
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS shedding_records (
     id                    BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -209,13 +180,12 @@ CREATE TABLE IF NOT EXISTS shedding_records (
 
 -- ----------------------------------------------------------------
 -- 健康記錄表
--- Fix: 加上 snake_id、deleted_at index（BASE_SELECT 子查詢使用）
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS health_records (
     id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     snake_id       BIGINT UNSIGNED                                             NOT NULL COMMENT '蛇 FK',
     record_date    DATE                                                        NOT NULL COMMENT '記錄日期',
-    type           ENUM('ILLNESS', 'INJURY', 'PARASITE', 'CHECKUP', 'OTHER')  NOT NULL COMMENT '類型:疾病/受傷/寄生蟲/健康檢查/其他',
+    type           ENUM('ILLNESS', 'INJURY', 'PARASITE', 'CHECKUP', 'OTHER')  NOT NULL COMMENT '類型',
     description    TEXT                                                        NOT NULL COMMENT '描述',
     treatment      TEXT                                                        NULL     COMMENT '處理方式',
     has_vet_visit  BOOLEAN DEFAULT FALSE                                       NOT NULL COMMENT '是否就醫',
@@ -237,7 +207,7 @@ CREATE TABLE IF NOT EXISTS health_records (
 CREATE TABLE IF NOT EXISTS expenses (
     id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     expense_date     DATE                                                                                                   NOT NULL COMMENT '支出日期',
-    category         ENUM('FEED', 'EQUIPMENT', 'MEDICAL', 'WATER', 'ELECTRICITY', 'CONSUMABLE', 'SNAKE_PURCHASE', 'OTHER') NOT NULL COMMENT '支出類別(FEED=飼料, EQUIPMENT=設備, MEDICAL=醫療, WATER=水費, ELECTRICITY=電費, CONSUMABLE=耗材, SNAKE_PURCHASE=蛇隻採購, OTHER=其他)',
+    category         ENUM('FEED', 'EQUIPMENT', 'MEDICAL', 'WATER', 'ELECTRICITY', 'CONSUMABLE', 'SNAKE_PURCHASE', 'OTHER') NOT NULL COMMENT '支出類別',
     amount           DECIMAL(10, 2)                                                                                         NOT NULL COMMENT '金額',
     description      VARCHAR(200)                                                                                           NOT NULL COMMENT '說明',
     health_record_id BIGINT UNSIGNED                                                                                        NULL     COMMENT '關聯健康記錄（醫療費用專用）',
@@ -254,7 +224,6 @@ CREATE TABLE IF NOT EXISTS expenses (
 
 -- ----------------------------------------------------------------
 -- 交配紀錄表
--- Fix: 加上 male_snake_id、female_snake_id index
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS breeding_records (
     id                   BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -262,7 +231,7 @@ CREATE TABLE IF NOT EXISTS breeding_records (
     female_snake_id      BIGINT UNSIGNED NOT NULL              COMMENT '母蛇 FK',
     breeding_start_date  DATE            NULL                  COMMENT '交配開始日期',
     breeding_end_date    DATE            NULL                  COMMENT '交配結束日期',
-    batch_code           VARCHAR(50)     NULL                  COMMENT '交配批次編號，格式：{年份}-{3碼流水號}，各品種獨立計算，例：2024-001',
+    batch_code           VARCHAR(50)     NULL                  COMMENT '交配批次編號',
     egg_laying_date      DATE            NULL                  COMMENT '產卵日期',
     hatching_date        DATE            NULL                  COMMENT '孵化日期',
     egg_count            SMALLINT        NULL                  COMMENT '生蛋數',
@@ -280,7 +249,6 @@ CREATE TABLE IF NOT EXISTS breeding_records (
 
 -- ----------------------------------------------------------------
 -- 客戶資料表
--- Fix: 加上 phone UNIQUE constraint（Repository 有做應用層唯一性檢查，DB 層也需要保障）
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS customers (
     id                      BIGINT UNSIGNED  AUTO_INCREMENT PRIMARY KEY                COMMENT '客戶編號',
@@ -299,7 +267,7 @@ CREATE TABLE IF NOT EXISTS customers (
     is_blacklisted          TINYINT(1)       DEFAULT 0                 NOT NULL         COMMENT '黑名單(0=否, 1=是)',
     bank                    VARCHAR(100)                               NULL             COMMENT '預設銀行名稱',
     account_last_five       VARCHAR(5)                                 NULL             COMMENT '預設帳號末五碼',
-    notes                   TEXT                                       NULL             COMMENT '備註(喜好品種、喜好品系、預算)',
+    notes                   TEXT                                       NULL             COMMENT '備註',
     created_at              DATETIME         DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at              DATETIME         DEFAULT CURRENT_TIMESTAMP NOT NULL         ON UPDATE CURRENT_TIMESTAMP,
     deleted_at              DATETIME                                   NULL             COMMENT '軟刪除時間，NULL代表未刪除',
@@ -314,10 +282,10 @@ CREATE TABLE IF NOT EXISTS orders (
     id                 BIGINT UNSIGNED  AUTO_INCREMENT PRIMARY KEY                                                              COMMENT '訂單編號',
     customer_id        BIGINT UNSIGNED                                                                             NOT NULL      COMMENT '客戶編號 FK',
     order_date         DATE                                                                                        NOT NULL      COMMENT '訂單日期',
-    delivery_method    ENUM('KURONEKO', 'AIR', 'PICKUP', 'PERSONAL')                                              NOT NULL      COMMENT '配送方式(宅配(黑貓)/宅配(空軍)/自取/親送)',
-    order_status       ENUM('PENDING', 'CONFIRMED', 'SHIPPED', 'COMPLETED', 'CANCELLED') DEFAULT 'PENDING'         NOT NULL      COMMENT '訂單狀態：PENDING=待確認, CONFIRMED=已確認, SHIPPED=已出貨, COMPLETED=已完成, CANCELLED=已取消',
-    payment_status     ENUM('UNPAID', 'DEPOSIT_PAID', 'FULLY_PAID', 'REFUNDED')          DEFAULT 'UNPAID'          NOT NULL      COMMENT '付款狀態：UNPAID=未付款, DEPOSIT_PAID=已付訂金, FULLY_PAID=已全額付款, REFUNDED=已退款',
-    payment_method     ENUM('BANK_TRANSFER', 'CASH', 'CREDIT_CARD', 'MOBILE_PAYMENT')                              NULL          COMMENT '付款方式：BANK_TRANSFER=匯款, CASH=現金, CREDIT_CARD=信用卡, MOBILE_PAYMENT=行動支付',
+    delivery_method    ENUM('KURONEKO', 'AIR', 'PICKUP', 'PERSONAL')                                              NOT NULL      COMMENT '配送方式',
+    order_status       ENUM('PENDING', 'CONFIRMED', 'SHIPPED', 'COMPLETED', 'CANCELLED') DEFAULT 'PENDING'         NOT NULL      COMMENT '訂單狀態',
+    payment_status     ENUM('UNPAID', 'DEPOSIT_PAID', 'FULLY_PAID', 'REFUNDED')          DEFAULT 'UNPAID'          NOT NULL      COMMENT '付款狀態',
+    payment_method     ENUM('BANK_TRANSFER', 'CASH', 'CREDIT_CARD', 'MOBILE_PAYMENT')                              NULL          COMMENT '付款方式',
     subtotal           DECIMAL(10, 2)                                                                              NOT NULL      COMMENT '原價合計',
     discount_amount    DECIMAL(10, 2)                                                     DEFAULT 0.00             NOT NULL      COMMENT '整筆折扣金額',
     discount_notes     VARCHAR(200)                                                                                NULL          COMMENT '整筆折扣備註',
@@ -329,14 +297,14 @@ CREATE TABLE IF NOT EXISTS orders (
     tracking_number    VARCHAR(100)                                                                                NULL          COMMENT '物流單號',
     shipped_date       DATE                                                                                        NULL          COMMENT '出貨日期',
     delivered_date     DATE                                                                                        NULL          COMMENT '送達日期',
-    refund_amount      DECIMAL(10, 2)                                                                              NULL          COMMENT '退款金額（正數）',
-    refund_direction   ENUM('TO_CUSTOMER', 'FROM_CUSTOMER')                                                       NULL          COMMENT '退款方向：TO_CUSTOMER=退款給客戶, FROM_CUSTOMER=客戶需補款',
+    refund_amount      DECIMAL(10, 2)                                                                              NULL          COMMENT '退款金額',
+    refund_direction   ENUM('TO_CUSTOMER', 'FROM_CUSTOMER')                                                        NULL          COMMENT '退款方向',
     refund_date        DATE                                                                                        NULL          COMMENT '退款日期',
     refund_notes       VARCHAR(200)                                                                                NULL          COMMENT '退款備註',
     bank               VARCHAR(100)                                                                                NULL          COMMENT '實際付款銀行名稱',
     account_last_five  VARCHAR(5)                                                                                  NULL          COMMENT '實際付款帳號末五碼',
-    payment_notes      TEXT                                                                                        NULL          COMMENT '付款備註(客戶填)',
-    notes              TEXT                                                                                        NULL          COMMENT '備註(使用者填)',
+    payment_notes      TEXT                                                                                        NULL          COMMENT '付款備註',
+    notes              TEXT                                                                                        NULL          COMMENT '備註',
     created_at         DATETIME                                                           DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at         DATETIME                                                           DEFAULT CURRENT_TIMESTAMP NOT NULL      ON UPDATE CURRENT_TIMESTAMP,
     deleted_at         DATETIME                                                                                    NULL          COMMENT '軟刪除時間，NULL代表未刪除',
@@ -350,7 +318,6 @@ CREATE TABLE IF NOT EXISTS orders (
 
 -- ----------------------------------------------------------------
 -- 訂單品項表
--- Fix: status 改為 ENUM，確保資料完整性
 -- ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS order_items (
     id              BIGINT UNSIGNED   AUTO_INCREMENT PRIMARY KEY                                                    COMMENT '品項編號',
@@ -360,8 +327,8 @@ CREATE TABLE IF NOT EXISTS order_items (
     discount_amount DECIMAL(10, 2)    DEFAULT 0.00                                                     NOT NULL     COMMENT '品項折扣金額',
     discount_notes  VARCHAR(200)                                                                        NULL         COMMENT '品項折扣備註',
     actual_price    DECIMAL(10, 2)                                                                      NOT NULL     COMMENT '實際售價',
-    status          ENUM('ACTIVE', 'RETURNED', 'CANCELLED') DEFAULT 'ACTIVE'                           NOT NULL     COMMENT '品項狀態：ACTIVE=有效, RETURNED=已退貨, CANCELLED=已取消',
-    return_reason   ENUM('DEAD', 'SICK', 'OTHER')                                                       NULL         COMMENT '退貨原因：DEAD=死亡, SICK=生病, OTHER=其他',
+    status          ENUM('ACTIVE', 'RETURNED', 'CANCELLED') DEFAULT 'ACTIVE'                           NOT NULL     COMMENT '品項狀態',
+    return_reason   ENUM('DEAD', 'SICK', 'OTHER')                                                       NULL         COMMENT '退貨原因',
     return_notes    TEXT                                                                                 NULL         COMMENT '退貨備註',
     created_at      DATETIME          DEFAULT CURRENT_TIMESTAMP                                          NOT NULL,
     updated_at      DATETIME          DEFAULT CURRENT_TIMESTAMP                                          NOT NULL     ON UPDATE CURRENT_TIMESTAMP,
@@ -370,7 +337,9 @@ CREATE TABLE IF NOT EXISTS order_items (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     COMMENT='訂單品項表';
 
-
+-- ----------------------------------------------------------------
+-- 初始資料
+-- ----------------------------------------------------------------
 INSERT INTO species (code, name_zh, name_en) VALUES
     ('HS', '豬鼻蛇', 'Hognose Snake'),
     ('BP', '球蟒',   'Ball Python'),
@@ -381,7 +350,8 @@ INSERT INTO studios (name) VALUES
 
 -- 預設管理員帳號（密碼: admin1234，BCrypt 加密）
 INSERT INTO users (username, email, password, display_name, role, is_active, studio_id) VALUES
-    ('admin', 'admin@snakekeeper.com', '$2a$10$RFeySCIAmP43otcxTx6bBuYRR0XpE88c795eL67aIFAcwdqzyHxLK', '系統管理員', 'ADMIN', 1, 1);
+    ('admin', 'admin@snakekeeper.com', '$2a$10$RFeySCIAmP43otcxTx6bBuYRR0XpE88c795eL67aIFAcwdqzyHxLK', '系統管理員', 'ADMIN', 1, 1),
+    ('55134408ken', 'admin2@snakekeeper.com', '$2a$10$mgw15AqtT/KeERyFZSvYZ.41BDc6oGNsFkauoW1n.a/Qj0delZUQG', '使用者', 'USER', 1, 1);
 
 -- 飼料品項
 INSERT INTO feeder_products (name, package_qty, package_price, unit_price) VALUES
