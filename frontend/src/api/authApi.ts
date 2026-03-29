@@ -8,6 +8,7 @@ export interface LoginRequest {
 export interface LoginData {
   token: string
   username: string
+  displayName: string
   role: string
   expiresIn: number
 }

@@ -64,7 +64,7 @@
       <el-header class="header">
         <h3>{{ currentTitle }}</h3>
         <div class="header-right">
-          <span class="username">{{ authStore.username }}</span>
+          <span class="username">{{ authStore.displayName || authStore.username }}</span>
           <el-button type="danger" size="small" plain @click="handleLogout">登出</el-button>
         </div>
       </el-header>

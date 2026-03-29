@@ -32,6 +32,10 @@
           />
         </el-form-item>
 
+        <el-form-item>
+          <el-checkbox v-model="rememberMe">記住帳號密碼</el-checkbox>
+        </el-form-item>
+
         <el-button
           type="primary"
           class="login-btn"
@@ -46,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
@@ -60,8 +64,19 @@ const authStore = useAuthStore()
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)
+const rememberMe = ref(false)
 
 const form = ref({ username: '', password: '' })
+
+onMounted(() => {
+  const saved = localStorage.getItem('remembered_credentials')
+  if (saved) {
+    const { username, password } = JSON.parse(saved)
+    form.value.username = username
+    form.value.password = password
+    rememberMe.value = true
+  }
+})
 
 const rules: FormRules = {
   username: [{ required: true, message: '請輸入帳號', trigger: 'blur' }],
@@ -77,8 +92,13 @@ const handleLogin = async () => {
   try {
     const res = await authApi.login(form.value)
     if (res.code === 200) {
-      const { token, username, role } = res.data
-      authStore.setAuth(token, username, role)
+      const { token, username, displayName, role } = res.data
+      if (rememberMe.value) {
+        localStorage.setItem('remembered_credentials', JSON.stringify({ username: form.value.username, password: form.value.password }))
+      } else {
+        localStorage.removeItem('remembered_credentials')
+      }
+      authStore.setAuth(token, username, displayName, role)
       ElMessage.success('登入成功')
       const redirect = (route.query.redirect as string) || '/feeding'
       router.push(redirect)
