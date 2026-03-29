@@ -13,8 +13,8 @@ mkdir -p "$BACKUP_DIR"
 echo "[$(date)] 開始備份..."
 
 # 1. dump 並壓縮
-mysqldump -h"${DB_HOST}" -u"${BACKUP_USERNAME}" -p"${BACKUP_PASSWORD}" \
-  --single-transaction --routines --triggers --set-gtid-purged=OFF \
+mysqldump --no-defaults -h"${DB_HOST}" -u"${BACKUP_USERNAME}" -p"${BACKUP_PASSWORD}" \
+  --single-transaction --routines --triggers \
   "${DB_NAME}" | gzip > "$BACKUP_DIR/$FILENAME"
 
 echo "[$(date)] dump 完成: $FILENAME ($(du -sh "$BACKUP_DIR/$FILENAME" | cut -f1))"
