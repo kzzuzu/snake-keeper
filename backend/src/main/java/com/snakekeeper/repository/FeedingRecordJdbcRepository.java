@@ -72,7 +72,12 @@ public class FeedingRecordJdbcRepository {
             "s.gender, " +
             "s.growth_stage, " +
             "CONCAT(sp.name_en, IF(sp.name_zh IS NOT NULL, CONCAT(' (', sp.name_zh, ')'), '')) AS species, " +
-            "CONCAT(s.morph_en, IF(s.morph_zh IS NOT NULL, CONCAT(' (', s.morph_zh, ')'), '')) AS morph, " +
+            "CASE " +
+            "  WHEN NULLIF(s.morph_en, '') IS NULL AND NULLIF(s.morph_zh, '') IS NULL THEN NULL " +
+            "  WHEN NULLIF(s.morph_en, '') IS NULL THEN s.morph_zh " +
+            "  WHEN NULLIF(s.morph_zh, '') IS NULL THEN s.morph_en " +
+            "  ELSE CONCAT(s.morph_en, ' (', s.morph_zh, ')') " +
+            "END AS morph, " +
             "fp.name AS food_type, " +
             "fri.quantity AS quantity, " +
             "(fri.quantity * fri.unit_price) AS cost " +

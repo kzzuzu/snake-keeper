@@ -133,7 +133,9 @@ public class CustomerService {
     private Customer toEntity(CustomerDTO dto) {
         Customer c = new Customer();
         c.setName(dto.getName());
-        c.setGender(dto.getGender());
+        // 空字串不是合法的 ENUM 值，需轉成 null
+        String gender = dto.getGender();
+        c.setGender(gender != null && !gender.isBlank() ? gender : null);
         c.setBirthday(dto.getBirthday());
         c.setPhone(dto.getPhone());
         c.setEmail(dto.getEmail());

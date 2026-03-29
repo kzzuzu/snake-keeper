@@ -9,8 +9,8 @@ export interface SnakeData {
   speciesId?: number
   speciesCode?: string
   speciesName?: string
-  morphZh?: string
-  morphEn?: string
+  morphZh?: string | null
+  morphEn?: string | null
   gender: string          // M / F
   genderLabel?: string    // 公 / 母
   birthDate?: string
