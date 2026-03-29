@@ -125,7 +125,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSave">儲存</el-button>
+        <el-button type="primary" @click="handleSave" :loading="saving">儲存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -143,6 +143,7 @@ const router = useRouter()
 const customerStore = useCustomerStore()
 
 const formRef = ref<FormInstance>()
+const saving = ref(false)
 
 const formRules: FormRules = {
   name: [
@@ -161,10 +162,17 @@ const searchKeyword = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
 
+// 並發保護：只採用最新一次請求的結果
+let loadCustomersSeq = 0
+
 const loadCustomers = async (silent = false) => {
+  const seq = ++loadCustomersSeq
   loading.value = true
   try {
     const response = await customerApi.getAllCustomers(currentPage.value - 1, pageSize.value, searchKeyword.value || undefined)
+    if (seq !== loadCustomersSeq) {
+      return
+    }
     if (response.code === 200) {
       tableData.value = response.data.content
       total.value = response.data.total
@@ -172,6 +180,7 @@ const loadCustomers = async (silent = false) => {
       ElMessage.error(response.message || '載入失敗')
     }
   } catch (error: any) {
+    if (seq !== loadCustomersSeq) return
     if (!silent) {
       console.error('載入客戶資料失敗:', error)
       if (error.response) {
@@ -181,7 +190,9 @@ const loadCustomers = async (silent = false) => {
       }
     }
   } finally {
-    loading.value = false
+    if (seq === loadCustomersSeq) {
+      loading.value = false
+    }
   }
 }
 
@@ -246,7 +257,6 @@ const handleEdit = (row: CustomerData) => {
 const handleDelete = async (row: CustomerData) => {
   try {
     await ElMessageBox.confirm('確定要刪除這筆客戶資料嗎？', '警告', { type: 'warning' })
-    loading.value = true
     const response = await customerApi.deleteCustomer(row.id!)
     if (response.code === 200) {
       ElMessage.success('刪除成功')
@@ -260,13 +270,11 @@ const handleDelete = async (row: CustomerData) => {
       console.error('刪除失敗:', error)
       ElMessage.error('刪除失敗')
     }
-  } finally {
-    loading.value = false
   }
 }
 
 const handleSave = async () => {
-  if (!formRef.value) return
+  if (!formRef.value || saving.value) return
 
   try {
     await formRef.value.validate()
@@ -275,7 +283,7 @@ const handleSave = async () => {
     return
   }
 
-  loading.value = true
+  saving.value = true
   try {
     const response = formData.value.id
       ? await customerApi.updateCustomer(formData.value.id, formData.value)
@@ -283,9 +291,15 @@ const handleSave = async () => {
 
     if (response.code === 200) {
       ElMessage.success(response.message || '儲存成功')
+      if (formData.value.id) {
+        const idx = tableData.value.findIndex(c => c.id === formData.value.id)
+        if (idx !== -1) tableData.value[idx] = response.data
+      } else {
+        tableData.value.unshift(response.data)
+        total.value++
+      }
       customerStore.invalidate()
       dialogVisible.value = false
-      await loadCustomers()
     } else {
       ElMessage.error(response.message || '儲存失敗')
     }
@@ -294,7 +308,7 @@ const handleSave = async () => {
     const msg = error.response?.data?.message || '儲存失敗'
     ElMessage.error(msg)
   } finally {
-    loading.value = false
+    saving.value = false
   }
 }
 </script>

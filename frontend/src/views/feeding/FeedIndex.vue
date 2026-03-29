@@ -459,7 +459,6 @@ const handleFeedSubmit = async () => {
       notes: feedForm.value.notes || undefined,
       items: feedForm.value.result === 'ATE' ? feedForm.value.foodItems : undefined,
     })
-
     // 更新本地資料（不重新 fetch）
     const snake = snakes.value.find(s => s.id === feedForm.value.snakeId)
     if (snake) {

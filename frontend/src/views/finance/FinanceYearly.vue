@@ -54,7 +54,7 @@
       </template>
       <div class="table-scroll">
         <el-table :data="financeData?.monthlyTrend ?? []" stripe v-loading="loading" show-summary :summary-method="getSummary">
-          <el-table-column prop="month" label="月份" width="72" align="center" fixed />
+          <el-table-column prop="month" label="月份" width="90" align="center" fixed />
           <el-table-column label="飼料" align="right" min-width="110">
             <template #default="{ row }">
               <span :class="row.feed > 0 ? 'amount-negative' : 'amount-zero'">

@@ -227,7 +227,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted} from 'vue'
+import {ref, computed, onMounted, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import type {FormInstance, FormRules} from 'element-plus'
@@ -327,22 +327,24 @@ const searchMorph = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
 
+// 並發保護：只採用最新一次請求的結果
+let loadSnakesSeq = 0
+
 // 載入資料
 const loadSnakes = async (silent = false) => {
+  const seq = ++loadSnakesSeq
   loading.value = true
   try {
     const response = await snakeApi.getAllSnakes(currentPage.value - 1, pageSize.value)
+    if (seq !== loadSnakesSeq) return
     if (response.code === 200) {
       tableData.value = response.data.content
       total.value = response.data.total
-      if (!silent) {
-        ElMessage.success(`成功載入 ${response.data.total} 筆資料`)
-      }
     } else {
       ElMessage.error(response.message || '載入失敗')
     }
   } catch (error: any) {
-    console.error('載入蛇隻資料失敗:', error)
+    if (seq !== loadSnakesSeq) return
     if (!silent) {
       if (error.response) {
         ElMessage.error(`載入失敗：${error.response.data?.message || error.response.status}`)
@@ -351,7 +353,9 @@ const loadSnakes = async (silent = false) => {
       }
     }
   } finally {
-    loading.value = false
+    if (seq === loadSnakesSeq) {
+      loading.value = false
+    }
   }
 }
 
@@ -520,6 +524,8 @@ const handleBirthDateChange = () => {
     const yearFull = formData.value.birthDate.substring(0, 4) // "2026"
     const yearShort = yearFull.slice(-2)                       // "26"
     formData.value.birthYear = yearShort
+    // 出生年已由日期自動帶入，清除紅色提示
+    formRef.value?.clearValidate('birthYear')
     generateSnakeCode()
   }
 }
@@ -586,16 +592,11 @@ const handleDelete = async (row: SnakeData) => {
 }
 
 const handleSave = async () => {
-  // 表單驗證
   if (!formRef.value) return
 
   try {
     await formRef.value.validate()
   } catch (error: any) {
-    // 區分不同的驗證錯誤
-    console.log('驗證錯誤:', error)
-
-    // ...existing error handling code...
 
     // 檢查是否有離場日期的錯誤
     if (error.departureDate) {
@@ -671,15 +672,26 @@ const handleSave = async () => {
 
   loading.value = true
   try {
+    const payload = {
+      ...formData.value,
+      morphEn: formData.value.morphEn || null,
+      morphZh: formData.value.morphZh || null,
+    }
     const response = formData.value.id
-        ? await snakeApi.updateSnake(formData.value.id, formData.value)
-        : await snakeApi.createSnake(formData.value)
+        ? await snakeApi.updateSnake(formData.value.id, payload)
+        : await snakeApi.createSnake(payload)
 
     if (response.code === 200) {
       ElMessage.success(response.message || '儲存成功')
+      if (formData.value.id) {
+        const idx = tableData.value.findIndex(s => s.id === formData.value.id)
+        if (idx !== -1) tableData.value[idx] = response.data
+      } else {
+        tableData.value.unshift(response.data)
+        total.value++
+      }
       snakeStore.invalidate()
       dialogVisible.value = false
-      await loadSnakes()
     } else {
       ElMessage.error(response.message || '儲存失敗')
     }
