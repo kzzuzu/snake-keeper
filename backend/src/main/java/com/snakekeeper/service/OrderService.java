@@ -328,6 +328,10 @@ public class OrderService {
 
         dto.setId(saved.getId());
         dto.setOrderId(orderId);
+        dto.setStatus("ACTIVE");
+        dto.setStatusLabel(itemStatusLabel("ACTIVE"));
+        dto.setSnakeCode(snake.getCode());
+        dto.setSnakeMorph(snake.getMorphZh());
         return dto;
     }
 
