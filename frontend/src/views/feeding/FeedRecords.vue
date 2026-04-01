@@ -39,7 +39,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="species" label="品種" width="250"/>
+        <el-table-column prop="species" label="品種" width="150"/>
 
         <el-table-column label="品系" min-width="150">
           <template #default="{ row }">

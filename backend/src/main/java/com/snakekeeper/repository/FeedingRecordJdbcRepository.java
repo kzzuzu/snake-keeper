@@ -71,7 +71,7 @@ public class FeedingRecordJdbcRepository {
             "s.code AS snake_code, " +
             "s.gender, " +
             "s.growth_stage, " +
-            "CONCAT(sp.name_en, IF(sp.name_zh IS NOT NULL, CONCAT(' (', sp.name_zh, ')'), '')) AS species, " +
+            "sp.name_zh AS species, " +
             "CASE " +
             "  WHEN NULLIF(s.morph_en, '') IS NULL AND NULLIF(s.morph_zh, '') IS NULL THEN NULL " +
             "  WHEN NULLIF(s.morph_en, '') IS NULL THEN s.morph_zh " +
