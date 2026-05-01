@@ -10,7 +10,7 @@
       </template>
       <el-table :data="todaySnakes" stripe v-loading="loading">
         <el-table-column type="index" label="序號" width="60" align="center"/>
-        <el-table-column prop="code" label="蛇代號" width="120">
+        <el-table-column prop="code" label="蛇代號" width="140">
           <template #default="{ row }">
             <router-link :to="`/snakes/detail/${row.code}`">
               <el-link type="primary">{{ row.code }}</el-link>
@@ -25,7 +25,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="speciesName" label="品種" width="70"/>
-        <el-table-column label="品系" min-width="150">
+        <el-table-column label="品系" width="150" show-overflow-tooltip>
           <template #default="{ row }">
             {{ row.morphEn || row.morphZh || '-' }}
           </template>
@@ -35,9 +35,9 @@
             <el-tag size="small" :type="getStageType(row.growthStage)">{{ row.growthStageLabel || row.growthStage }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="建議飼料" width="120">
+        <el-table-column label="上次飼料" width="120">
           <template #default="{ row }">
-            {{ row.recommendedFeederProductName || '-' }}
+            {{ row.lastFedFeederNames || '-' }}
           </template>
         </el-table-column>
         <el-table-column label="上次進食日期" width="120">
@@ -50,7 +50,7 @@
             {{ row.feedIntervalDays ? row.feedIntervalDays + '天' : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="下次餵食" width="110">
+        <el-table-column label="下次餵食" width="130">
           <template #default="{ row }">
             {{ row.nextFeedDate || '-' }}
           </template>
@@ -117,7 +117,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="speciesName" label="品種" width="70"/>
-        <el-table-column label="品系" min-width="150">
+        <el-table-column label="品系" width="150" show-overflow-tooltip>
           <template #default="{ row }">
             {{ row.morphEn || row.morphZh || '-' }}
           </template>
@@ -127,9 +127,9 @@
             <el-tag size="small" :type="getStageType(row.growthStage)">{{ row.growthStageLabel || row.growthStage }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="建議飼料" width="120">
+        <el-table-column label="上次飼料" width="120">
           <template #default="{ row }">
-            {{ row.recommendedFeederProductName || '-' }}
+            {{ row.lastFedFeederNames || '-' }}
           </template>
         </el-table-column>
         <el-table-column label="上次進食日期" width="120">
@@ -386,8 +386,7 @@ const feedForm = ref<{
 })
 
 const openFeedDialog = (row: SnakeData) => {
-  // 優先使用建議飼料，如果沒有則使用第一個飼料品項
-  const defaultProductId = row.recommendedFeederProductId ?? feederProducts.value[0]?.id ?? 0
+  const defaultProductId = row.lastFedFeederProductId ?? feederProducts.value[0]?.id ?? 0
   feedForm.value = {
     snakeId: row.id ?? 0,
     snakeCode: row.code,
@@ -464,6 +463,12 @@ const handleFeedSubmit = async () => {
     if (snake) {
       if (feedForm.value.result === 'ATE') {
         snake.lastFedDate = feedForm.value.fedDate
+        const items = feedForm.value.foodItems
+        snake.lastFedFeederNames = items
+          .map(i => feederProducts.value.find(p => p.id === i.feederProductId)?.name ?? '')
+          .filter(Boolean)
+          .join('、') || undefined
+        snake.lastFedFeederProductId = items.length === 1 ? items[0]!.feederProductId : undefined
       }
       if (feedForm.value.nextFeedDate) {
         snake.nextFeedDate = feedForm.value.nextFeedDate
