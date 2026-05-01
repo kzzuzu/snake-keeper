@@ -109,8 +109,8 @@
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           class="pagination"
-          @current-change="() => loadSnakes(true)"
-          @size-change="() => { currentPage = 1; loadSnakes(true) }"
+          @current-change="() => { router.replace({ query: { page: currentPage, pageSize } }); loadSnakes(true) }"
+          @size-change="() => { currentPage = 1; router.replace({ query: { page: 1, pageSize } }); loadSnakes(true) }"
       />
     </el-card>
 
@@ -227,8 +227,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted, watch} from 'vue'
-import {useRouter} from 'vue-router'
+import {ref, computed, onMounted} from 'vue'
+import {useRouter, useRoute} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import type {FormInstance, FormRules} from 'element-plus'
 import {snakeApi, type SnakeData} from '@/api/snakeApi'
@@ -236,6 +236,7 @@ import {speciesApi, type SpeciesData} from '@/api/speciesApi'
 import {useSnakeStore} from '@/stores/snakeStore'
 
 const router = useRouter()
+const route = useRoute()
 const snakeStore = useSnakeStore()
 
 // 表單 ref
@@ -376,6 +377,8 @@ const loadSpecies = async () => {
 }
 
 onMounted(() => {
+  if (route.query.page) currentPage.value = Number(route.query.page)
+  if (route.query.pageSize) pageSize.value = Number(route.query.pageSize)
   loadSnakes()
   loadSpecies()
 })
