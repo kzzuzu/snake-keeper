@@ -138,7 +138,7 @@
             <el-option
                 v-for="s in maleSnakes"
                 :key="s.id"
-                :label="s.code"
+                :label="(s.morphEn || s.morphZh) ? `${s.code} - ${s.morphEn || s.morphZh}` : s.code"
                 :value="s.id!"
             />
           </el-select>
@@ -155,7 +155,7 @@
             <el-option
                 v-for="s in femaleSnakes"
                 :key="s.id"
-                :label="s.code"
+                :label="(s.morphEn || s.morphZh) ? `${s.code} - ${s.morphEn || s.morphZh}` : s.code"
                 :value="s.id!"
             />
           </el-select>
@@ -170,7 +170,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="交配開始">
+        <el-form-item label="交配開始" required>
           <el-date-picker
               v-model="form.breedingStartDate"
               type="date"

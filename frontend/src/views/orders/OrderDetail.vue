@@ -401,7 +401,7 @@
             <el-option
                 v-for="s in availableSnakes"
                 :key="s.id"
-                :label="`${s.code}${s.morphZh ? ' - ' + s.morphZh : ''}`"
+                :label="`${s.code}${(s.morphEn || s.morphZh) ? ' - ' + (s.morphEn || s.morphZh) : ''}`"
                 :value="s.id"
             />
           </el-select>
