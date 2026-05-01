@@ -130,10 +130,10 @@ public class SnakeDTO {
     @Schema(description = "餵食間隔天數（從 feeding_rules 取得）", example = "7")
     private Integer feedIntervalDays;
 
-    @Schema(description = "建議飼料產品 ID（從 feeding_rules 取得）", example = "3")
-    private Integer recommendedFeederProductId;
+    @Schema(description = "上次餵食飼料名稱（多種以頓號分隔）", example = "小白鼠 M、無毛")
+    private String lastFedFeederNames;
 
-    @Schema(description = "建議飼料產品名稱（從 feeder_products 取得）", example = "小白鼠 M")
-    private String recommendedFeederProductName;
+    @Schema(description = "上次餵食飼料 ID（單一飼料時才有值，多種時為 null）", example = "2")
+    private Integer lastFedFeederProductId;
 
 }

@@ -78,8 +78,8 @@ public class SnakeJdbcRepository {
         }
         snake.setVetNotes(rs.getString("vet_notes"));
         snake.setFeedIntervalDays(rs.getObject("feed_interval_days") != null ? rs.getInt("feed_interval_days") : null);
-        snake.setRecommendedFeederProductId(rs.getObject("recommended_feeder_product_id") != null ? rs.getInt("recommended_feeder_product_id") : null);
-        snake.setRecommendedFeederProductName(rs.getString("recommended_feeder_product_name"));
+        snake.setLastFedFeederNames(rs.getString("last_fed_feeder_names"));
+        snake.setLastFedFeederProductId(rs.getObject("last_fed_feeder_product_id") != null ? rs.getInt("last_fed_feeder_product_id") : null);
         if (rs.getTimestamp("created_at") != null) {
             snake.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         }
@@ -92,13 +92,12 @@ public class SnakeJdbcRepository {
         return snake;
     };
 
-    // 基礎查詢：JOIN species、父母代、studio、最新一筆健康記錄的獸醫備註（ROW_NUMBER 取最新）、餵食規則（依品種/階段/性別對應）
+    // 基礎查詢：JOIN species、父母代、studio、最新一筆健康記錄的獸醫備註（ROW_NUMBER 取最新）、餵食規則（餵食週期）、最新一筆 ATE 記錄的飼料名稱
     private static final String BASE_SELECT =
         "SELECT s.*, sp.code AS species_code, sp.name_zh AS species_name, " +
         "f.code AS father_code, m.code AS mother_code, st.name AS studio_name, " +
         "hr.vet_notes, fr_rule.feeding_interval_days AS feed_interval_days, " +
-        "fr_rule.feeder_product_id AS recommended_feeder_product_id, " +
-        "fp.name AS recommended_feeder_product_name " +
+        "last_feed.last_fed_feeder_names, last_feed.last_fed_feeder_product_id " +
         "FROM snakes s " +
         "LEFT JOIN species sp ON s.species_id = sp.id " +
         "LEFT JOIN snakes f ON s.father_id = f.id " +
@@ -112,7 +111,18 @@ public class SnakeJdbcRepository {
         "LEFT JOIN feeding_rules fr_rule ON fr_rule.species_id = s.species_id " +
         "  AND fr_rule.stage = s.growth_stage " +
         "  AND (fr_rule.gender = s.gender OR fr_rule.gender = 'BOTH') " +
-        "LEFT JOIN feeder_products fp ON fr_rule.feeder_product_id = fp.id ";
+        "LEFT JOIN (" +
+        "  SELECT fr.snake_id, " +
+        "    GROUP_CONCAT(fp.name ORDER BY fri.id SEPARATOR '、') AS last_fed_feeder_names, " +
+        "    CASE WHEN COUNT(*) = 1 THEN MAX(fri.feeder_product_id) ELSE NULL END AS last_fed_feeder_product_id " +
+        "  FROM feeding_records fr " +
+        "  JOIN feeding_record_items fri ON fri.feeding_record_id = fr.id " +
+        "  JOIN feeder_products fp ON fp.id = fri.feeder_product_id " +
+        "  JOIN (SELECT snake_id, MAX(id) AS max_id FROM feeding_records " +
+        "        WHERE result = 'ATE' AND deleted_at IS NULL GROUP BY snake_id) latest " +
+        "    ON latest.snake_id = fr.snake_id AND latest.max_id = fr.id " +
+        "  GROUP BY fr.snake_id " +
+        ") last_feed ON last_feed.snake_id = s.id ";
 
     /**
      * 依年月查詢有入手成本的蛇隻（for 財務計算）
