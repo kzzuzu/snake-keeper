@@ -496,22 +496,22 @@
         width="500px"
     >
       <el-form :model="breedingForm" label-width="110px">
-        <el-form-item label="公蛇代號">
+        <el-form-item label="公蛇代號" required>
           <el-select
-              v-model="breedingForm.maleSnakeCode"
+              v-model="breedingForm.maleSnakeId"
               placeholder="請選擇公蛇"
               style="width: 100%"
               filterable
           >
             <el-option
                 v-for="snake in maleSnakeOptions"
-                :key="snake.code"
+                :key="snake.id"
                 :label="snake.label"
-                :value="snake.code"
+                :value="snake.id"
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="交配開始日期">
+        <el-form-item label="交配開始日期" required>
           <el-date-picker
               v-model="breedingForm.breedingStartDate"
               type="date"
@@ -685,10 +685,10 @@ const sheddingForm = ref({
 
 const breedingDialogVisible = ref(false)
 const breedingDialogTitle = ref('新增交配記錄')
-const maleSnakeOptions = ref<{ code: string; label: string }[]>([])
+const maleSnakeOptions = ref<{ id: number; code: string; label: string }[]>([])
 const breedingForm = ref({
   id: 0,
-  maleSnakeCode: '',
+  maleSnakeId: null as number | null,
   breedingStartDate: '' as string | null,
   breedingEndDate: '' as string | null,
   eggLayingDate: '' as string | null,
@@ -883,7 +883,7 @@ const handleAddFeeding = async () => {
   const today = new Date().toISOString().split('T')[0]!
   const snake = snakeStore.snakes.find(s => s.code === snakeData.value.code)
   const intervalDays = snake?.feedIntervalDays ?? null
-  const defaultProductId = snake?.recommendedFeederProductId ?? feederProducts.value[0]?.id ?? 0
+  const defaultProductId = snake?.lastFedFeederProductId ?? feederProducts.value[0]?.id ?? 0
   feedForm.value = {
     fedDate: today,
     result: 'ATE',
@@ -966,8 +966,9 @@ const loadMaleSnakeOptions = async () => {
     maleSnakeOptions.value = snakeStore.snakes
       .filter(s => s.gender === 'M' && s.speciesName === currentSpecies && s.status === 'IN_STOCK')
       .map(s => ({
+        id: s.id!,
         code: s.code,
-        label: s.morphEn ? `${s.code}（${s.morphEn}）` : s.code
+        label: (s.morphEn || s.morphZh) ? `${s.code} - ${s.morphEn || s.morphZh}` : s.code
       }))
   } catch (error) {
     console.error('載入公蛇列表失敗', error)
@@ -978,7 +979,7 @@ const handleAddBreeding = async () => {
   breedingDialogTitle.value = '新增交配記錄'
   breedingForm.value = {
     id: 0,
-    maleSnakeCode: '',
+    maleSnakeId: null,
     breedingStartDate: new Date().toISOString().split('T')[0] ?? null,
     breedingEndDate: null,
     eggLayingDate: null,
@@ -995,7 +996,7 @@ const handleEditBreeding = async (row: BreedingRecord) => {
   breedingDialogTitle.value = '編輯交配記錄'
   breedingForm.value = {
     id: row.id ?? 0,
-    maleSnakeCode: row.maleSnakeCode || '',
+    maleSnakeId: row.maleSnakeId ?? null,
     breedingStartDate: row.breedingStartDate || null,
     breedingEndDate: row.breedingEndDate || null,
     eggLayingDate: row.eggLayingDate || null,
@@ -1028,7 +1029,7 @@ const handleSaveBreeding = async () => {
     const form = breedingForm.value
     const payload = {
       femaleSnakeId: snakeId.value,
-      maleSnakeCode: form.maleSnakeCode || null,
+      maleSnakeId: form.maleSnakeId,
       breedingStartDate: form.breedingStartDate || null,
       breedingEndDate: form.breedingEndDate || null,
       eggLayingDate: form.eggLayingDate || null,
