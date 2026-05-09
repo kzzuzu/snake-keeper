@@ -264,6 +264,15 @@ public class OrderService {
         }
     }
 
+    /**
+     * 刪除訂單，僅允許刪除已取消（CANCELLED）狀態的訂單。
+     * 若仍有殘留的 ACTIVE 品項，依傳入的蛇隻狀態 map 更新蛇隻（未指定者預設為 IN_STOCK）。
+     *
+     * @param id            訂單 ID
+     * @param snakeStatuses 蛇隻 ID 到目標狀態的對應（可為 null）
+     * @throws ResourceNotFoundException 找不到對應訂單時
+     * @throws BusinessException         訂單狀態不為 CANCELLED 時
+     */
     @Caching(evict = {
         @CacheEvict(value = "finance", allEntries = true),
         @CacheEvict(value = "snakes",  allEntries = true)

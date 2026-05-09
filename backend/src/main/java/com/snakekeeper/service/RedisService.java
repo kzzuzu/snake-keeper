@@ -17,6 +17,14 @@ public class RedisService {
 
     private final StringRedisTemplate stringRedisTemplate;
 
+    /**
+     * 建立使用者登入 session，將帳號、角色與登入時間寫入 Redis。
+     * Redis 連線失敗時僅記錄錯誤，不拋出例外。
+     *
+     * @param username 使用者帳號
+     * @param role     使用者角色
+     * @param ttlMs    存活時間（毫秒），與 JWT 到期時間一致
+     */
     public void addSession(String username, String role, long ttlMs) {
         try {
             String loginAt = java.time.LocalDateTime.now()
@@ -30,6 +38,12 @@ public class RedisService {
         }
     }
 
+    /**
+     * 刪除使用者登入 session。
+     * Redis 連線失敗時僅記錄錯誤，不拋出例外。
+     *
+     * @param username 使用者帳號
+     */
     public void removeSession(String username) {
         try {
             stringRedisTemplate.delete(SESSION_PREFIX + username);
@@ -38,6 +52,14 @@ public class RedisService {
         }
     }
 
+    /**
+     * 將 JWT token 加入黑名單，防止登出後的 token 繼續使用。
+     * Redis 連線失敗時僅記錄錯誤，不拋出例外。
+     *
+     * @param token    要加入黑名單的 JWT token
+     * @param username 對應的使用者帳號
+     * @param ttlMs    存活時間（毫秒），與 token 剩餘有效期一致
+     */
     public void addToBlacklist(String token, String username, long ttlMs) {
         String key = BLACKLIST_PREFIX + token;
         try {
@@ -52,6 +74,13 @@ public class RedisService {
         }
     }
 
+    /**
+     * 查詢 JWT token 是否在黑名單中。
+     * Redis 連線失敗時視為未登出（回傳 false），僅記錄錯誤，不拋出例外。
+     *
+     * @param token 要查詢的 JWT token
+     * @return 在黑名單中回傳 true，否則回傳 false
+     */
     public boolean isBlacklisted(String token) {
         try {
             return Boolean.TRUE.equals(stringRedisTemplate.hasKey(BLACKLIST_PREFIX + token));

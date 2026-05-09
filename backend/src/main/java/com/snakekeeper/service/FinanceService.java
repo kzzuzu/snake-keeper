@@ -42,6 +42,12 @@ public class FinanceService {
         new String[]{"OTHER",             "其他支出"}
     );
 
+    /**
+     * 計算指定月份的財務摘要，包含訂單收入、各類支出分類與淨利。
+     *
+     * @param yearMonth 月份字串，格式為 yyyy-MM
+     * @return 月度財務 DTO，含收入、支出分類明細與淨利率
+     */
     @Cacheable(value = "finance", key = "'monthly:' + #yearMonth")
     @Transactional(readOnly = true)
     public MonthlyFinanceDTO getMonthlyFinance(String yearMonth) {
@@ -118,6 +124,12 @@ public class FinanceService {
         return dto;
     }
 
+    /**
+     * 計算指定年份的財務摘要，包含 12 個月的收支趨勢與年度總計。
+     *
+     * @param year 年份字串，格式為 yyyy
+     * @return 年度財務 DTO，含各月收支明細與年度淨利率
+     */
     @Cacheable(value = "finance", key = "'yearly:' + #year")
     @Transactional(readOnly = true)
     public YearlyFinanceDTO getYearlyFinance(String year) {
@@ -209,6 +221,13 @@ public class FinanceService {
         return dto;
     }
 
+    /**
+     * 計算單隻蛇的損益，包含入手成本、飼料費、醫療費與售出金額。
+     *
+     * @param code 蛇隻代號
+     * @return 單蛇損益 DTO，含各項成本明細與毛利
+     * @throws ResourceNotFoundException 找不到對應代號的蛇隻時
+     */
     @Cacheable(value = "finance", key = "'snake:' + #code")
     @Transactional(readOnly = true)
     public SnakeProfitLossDTO getSnakeProfitLoss(String code) {
