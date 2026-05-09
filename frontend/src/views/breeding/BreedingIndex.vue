@@ -138,7 +138,7 @@
             <el-option
                 v-for="s in maleSnakes"
                 :key="s.id"
-                :label="(s.morphEn || s.morphZh) ? `${s.code} - ${s.morphEn || s.morphZh}` : s.code"
+                :label="snakeOptionLabel(s)"
                 :value="s.id!"
             />
           </el-select>
@@ -155,7 +155,7 @@
             <el-option
                 v-for="s in femaleSnakes"
                 :key="s.id"
-                :label="(s.morphEn || s.morphZh) ? `${s.code} - ${s.morphEn || s.morphZh}` : s.code"
+                :label="snakeOptionLabel(s)"
                 :value="s.id!"
             />
           </el-select>
@@ -254,6 +254,7 @@ import {ElMessage, ElMessageBox} from 'element-plus'
 import {breedingApi, type BreedingRecord} from '@/api/breedingApi'
 import type {SnakeData} from '@/api/snakeApi'
 import {useSnakeStore} from '@/stores/snakeStore'
+import {snakeOptionLabel} from '@/utils/snakeUtils'
 
 const router = useRouter()
 const loading = ref(false)
