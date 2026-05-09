@@ -468,7 +468,7 @@ const handleFeedSubmit = async () => {
           .map(i => feederProducts.value.find(p => p.id === i.feederProductId)?.name ?? '')
           .filter(Boolean)
           .join('、') || undefined
-        snake.lastFedFeederProductId = items.length === 1 ? items[0]!.feederProductId : undefined
+        snake.lastFedFeederProductId = items.length === 1 ? items[0]?.feederProductId : undefined
       }
       if (feedForm.value.nextFeedDate) {
         snake.nextFeedDate = feedForm.value.nextFeedDate
