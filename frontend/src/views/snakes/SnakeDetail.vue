@@ -581,6 +581,7 @@ import type {FormInstance, FormRules} from 'element-plus'
 import {feedingApi, type FeedingRecordItem, type FeederProduct} from '@/api/feedingApi'
 import {snakeApi} from '@/api/snakeApi'
 import {useSnakeStore} from '@/stores/snakeStore'
+import {snakeOptionLabel} from '@/utils/snakeUtils'
 import {breedingApi, type BreedingRecord} from '@/api/breedingApi'
 import {
   weightRecordApi, sheddingRecordApi, healthRecordApi,
@@ -968,7 +969,7 @@ const loadMaleSnakeOptions = async () => {
       .map(s => ({
         id: s.id!,
         code: s.code,
-        label: (s.morphEn || s.morphZh) ? `${s.code} - ${s.morphEn || s.morphZh}` : s.code
+        label: snakeOptionLabel(s)
       }))
   } catch (error) {
     console.error('載入公蛇列表失敗', error)

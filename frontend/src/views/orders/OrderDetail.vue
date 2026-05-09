@@ -401,7 +401,7 @@
             <el-option
                 v-for="s in availableSnakes"
                 :key="s.id"
-                :label="`${s.code}${(s.morphEn || s.morphZh) ? ' - ' + (s.morphEn || s.morphZh) : ''}`"
+                :label="snakeOptionLabel(s)"
                 :value="s.id"
             />
           </el-select>
@@ -522,6 +522,7 @@ import type {FormInstance, FormRules} from 'element-plus'
 import {orderApi, type OrderData, type OrderItemData} from '@/api/orderApi'
 import {useSnakeStore} from '@/stores/snakeStore'
 import {useCustomerStore} from '@/stores/customerStore'
+import {snakeOptionLabel} from '@/utils/snakeUtils'
 
 const route = useRoute()
 const router = useRouter()
