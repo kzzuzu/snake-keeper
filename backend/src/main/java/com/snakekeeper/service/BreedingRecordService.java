@@ -19,18 +19,36 @@ public class BreedingRecordService {
 
     private final BreedingRecordJdbcRepository breedingRecordRepository;
 
+    /**
+     * 查詢所有交配記錄。
+     *
+     * @return 所有交配記錄列表
+     */
     @Transactional(readOnly = true)
     public List<BreedingRecordDTO> getAll() {
         return breedingRecordRepository.findAll()
                 .stream().map(this::toDTO).collect(Collectors.toList());
     }
 
+    /**
+     * 查詢指定母蛇的所有交配記錄。
+     *
+     * @param femaleSnakeId 母蛇 ID
+     * @return 該母蛇的交配記錄列表
+     */
     @Transactional(readOnly = true)
     public List<BreedingRecordDTO> getByFemaleSnakeId(Long femaleSnakeId) {
         return breedingRecordRepository.findByFemaleSnakeId(femaleSnakeId)
                 .stream().map(this::toDTO).collect(Collectors.toList());
     }
 
+    /**
+     * 新增交配記錄。
+     *
+     * @param dto 交配記錄資料
+     * @return 新增後的交配記錄 DTO
+     * @throws ResourceNotFoundException 新增後查無資料時
+     */
     @Transactional
     public BreedingRecordDTO create(BreedingRecordDTO dto) {
         BreedingRecord record = toEntity(dto);
@@ -40,6 +58,14 @@ public class BreedingRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("交配紀錄新增後查無資料，ID: " + newId));
     }
 
+    /**
+     * 更新交配記錄。
+     *
+     * @param id  交配記錄 ID
+     * @param dto 更新後的交配記錄資料
+     * @return 更新後的交配記錄 DTO
+     * @throws ResourceNotFoundException 找不到對應記錄時
+     */
     @Transactional
     public BreedingRecordDTO update(Long id, BreedingRecordDTO dto) {
         BreedingRecord record = toEntity(dto);
@@ -51,6 +77,12 @@ public class BreedingRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("找不到交配紀錄，ID: " + id));
     }
 
+    /**
+     * 軟刪除交配記錄。
+     *
+     * @param id 交配記錄 ID
+     * @throws ResourceNotFoundException 找不到對應記錄時
+     */
     @Transactional
     public void delete(Long id) {
         int affected = breedingRecordRepository.softDelete(id);

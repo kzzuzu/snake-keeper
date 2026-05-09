@@ -19,23 +19,48 @@ public class ExpenseService {
 
     private final ExpenseRepository expenseRepository;
 
+    /**
+     * 查詢所有支出記錄。
+     *
+     * @return 所有支出記錄列表
+     */
     public List<ExpenseDTO> getAllExpenses() {
         log.info("查詢所有支出記錄");
         return expenseRepository.findAll().stream().map(this::toDTO).toList();
     }
 
+    /**
+     * 依 ID 查詢支出記錄。
+     *
+     * @param id 支出記錄 ID
+     * @return 對應的支出記錄 DTO
+     * @throws ResourceNotFoundException 找不到對應記錄時
+     */
     public ExpenseDTO getExpenseById(Long id) {
         log.info("查詢支出記錄 ID={}", id);
         return toDTO(expenseRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("支出記錄不存在")));
     }
 
+    /**
+     * 依健康記錄 ID 查詢關聯的支出記錄。
+     *
+     * @param healthRecordId 健康記錄 ID
+     * @return 對應的支出記錄 DTO
+     * @throws ResourceNotFoundException 找不到關聯的支出記錄時
+     */
     public ExpenseDTO getExpenseByHealthRecordId(Long healthRecordId) {
         log.info("查詢健康記錄關聯的支出記錄 healthRecordId={}", healthRecordId);
         return toDTO(expenseRepository.findByHealthRecordId(healthRecordId)
             .orElseThrow(() -> new ResourceNotFoundException("找不到關聯的支出記錄")));
     }
 
+    /**
+     * 新增支出記錄。
+     *
+     * @param dto 支出記錄資料
+     * @return 新增後的支出記錄 DTO
+     */
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public ExpenseDTO createExpense(ExpenseDTO dto) {
@@ -43,6 +68,14 @@ public class ExpenseService {
         return toDTO(expenseRepository.create(toEntity(dto)));
     }
 
+    /**
+     * 更新支出記錄。
+     *
+     * @param id  支出記錄 ID
+     * @param dto 更新後的支出記錄資料
+     * @return 更新後的支出記錄 DTO
+     * @throws ResourceNotFoundException 找不到對應記錄時
+     */
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public ExpenseDTO updateExpense(Long id, ExpenseDTO dto) {
@@ -52,6 +85,12 @@ public class ExpenseService {
         return toDTO(expenseRepository.update(id, toEntity(dto)));
     }
 
+    /**
+     * 刪除支出記錄。
+     *
+     * @param id 支出記錄 ID
+     * @throws ResourceNotFoundException 找不到對應記錄時
+     */
     @CacheEvict(value = "finance", allEntries = true)
     @Transactional
     public void deleteExpense(Long id) {

@@ -20,12 +20,25 @@ public class SheddingRecordService {
 
     private final SheddingRecordJdbcRepository sheddingRecordRepository;
 
+    /**
+     * 查詢指定蛇隻的所有蛻皮記錄。
+     *
+     * @param snakeId 蛇隻 ID
+     * @return 該蛇隻的蛻皮記錄列表
+     */
     @Transactional(readOnly = true)
     public List<SheddingRecordDTO> getBySnakeId(Long snakeId) {
         return sheddingRecordRepository.findBySnakeId(snakeId)
                 .stream().map(this::toDTO).collect(Collectors.toList());
     }
 
+    /**
+     * 新增蛻皮記錄。
+     *
+     * @param dto 蛻皮記錄資料
+     * @return 新增後的蛻皮記錄 DTO
+     * @throws ResourceNotFoundException 新增後查無資料時
+     */
     @Transactional
     public SheddingRecordDTO create(SheddingRecordDTO dto) {
         SheddingRecord record = new SheddingRecord();
@@ -36,6 +49,14 @@ public class SheddingRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("蛻皮記錄新增後查無資料，ID: " + newId));
     }
 
+    /**
+     * 更新蛻皮記錄。
+     *
+     * @param id  蛻皮記錄 ID
+     * @param dto 更新後的蛻皮記錄資料
+     * @return 更新後的蛻皮記錄 DTO
+     * @throws ResourceNotFoundException 找不到對應記錄時
+     */
     @Transactional
     public SheddingRecordDTO update(Long id, SheddingRecordDTO dto) {
         SheddingRecord record = new SheddingRecord();
@@ -48,6 +69,12 @@ public class SheddingRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("找不到蛻皮記錄，ID: " + id));
     }
 
+    /**
+     * 軟刪除蛻皮記錄。
+     *
+     * @param id 蛻皮記錄 ID
+     * @throws ResourceNotFoundException 找不到對應記錄時
+     */
     @Transactional
     public void delete(Long id) {
         int affected = sheddingRecordRepository.softDelete(id);
