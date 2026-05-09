@@ -109,8 +109,8 @@
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           class="pagination"
-          @current-change="() => { router.replace({ query: { page: currentPage, pageSize } }); loadSnakes(true) }"
-          @size-change="() => { currentPage = 1; router.replace({ query: { page: 1, pageSize } }); loadSnakes(true) }"
+          @current-change="handlePageChange"
+          @size-change="handleSizeChange"
       />
     </el-card>
 
@@ -374,6 +374,17 @@ const loadSpecies = async () => {
     console.error('載入品種資料失敗:', error)
     ElMessage.error('無法載入品種資料')
   }
+}
+
+const handlePageChange = () => {
+  router.replace({ query: { page: currentPage.value, pageSize: pageSize.value } })
+  loadSnakes(true)
+}
+
+const handleSizeChange = () => {
+  currentPage.value = 1
+  router.replace({ query: { page: 1, pageSize: pageSize.value } })
+  loadSnakes(true)
 }
 
 onMounted(() => {
