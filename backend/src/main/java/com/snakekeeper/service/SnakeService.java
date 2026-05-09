@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -31,12 +32,30 @@ public class SnakeService {
     private final SnakeJdbcRepository snakeRepository;
     private final OrderItemJdbcRepository orderItemRepository;
 
+    /**
+     * 分頁查詢蛇隻列表。
+     *
+     * @param page 頁碼（從 0 開始）
+     * @param size 每頁筆數
+     * @return 分頁結果，包含蛇隻列表與總筆數
+     */
     @Transactional(readOnly = true)
     public PageResponse<SnakeDTO> getAllSnakes(int page, int size) {
         log.info("查詢蛇隻資料，page={}, size={}", page, size);
         int offset = page * size;
-        List<SnakeDTO> content = snakeRepository.findPage(offset, size)
-                .stream().map(this::convertToDTO).collect(Collectors.toList());
+        List<Snake> snakes = snakeRepository.findPage(offset, size);
+
+        List<Long> snakeIds = snakes.stream().map(Snake::getId).collect(Collectors.toList());
+        Map<Long, Snake> lastFeedMap = snakeRepository.findLastFeedBySnakeIds(snakeIds);
+        snakes.forEach(s -> {
+            Snake lastFeed = lastFeedMap.get(s.getId());
+            if (lastFeed != null) {
+                s.setLastFedFeederNames(lastFeed.getLastFedFeederNames());
+                s.setLastFedFeederProductId(lastFeed.getLastFedFeederProductId());
+            }
+        });
+
+        List<SnakeDTO> content = snakes.stream().map(this::convertToDTO).collect(Collectors.toList());
         long total = snakeRepository.count();
         return new PageResponse<>(content, page, size, total);
     }
@@ -53,6 +72,13 @@ public class SnakeService {
         return codes;
     }
 
+    /**
+     * 依代號查詢蛇隻資料。
+     *
+     * @param code 蛇隻代號
+     * @return 對應的蛇隻 DTO
+     * @throws ResourceNotFoundException 找不到對應代號的蛇隻時
+     */
     @Cacheable(value = "snakes", key = "'code:' + #code")
     @Transactional(readOnly = true)
     public SnakeDTO getSnakeByCode(String code) {
@@ -61,6 +87,14 @@ public class SnakeService {
         return convertToDTO(snake);
     }
 
+    /**
+     * 新增蛇隻。
+     *
+     * @param snakeDTO 蛇隻資料
+     * @return 新增後的蛇隻 DTO（含系統產生的 ID）
+     * @throws DuplicateResourceException 蛇隻代號已存在時
+     * @throws BusinessException 日期邏輯驗證失敗時
+     */
     @Caching(evict = {
         @CacheEvict(value = "snakes",  allEntries = true),
         @CacheEvict(value = "finance", allEntries = true)
@@ -81,6 +115,16 @@ public class SnakeService {
         return result;
     }
 
+    /**
+     * 更新蛇隻資料。
+     *
+     * @param id 蛇隻 ID
+     * @param snakeDTO 更新後的蛇隻資料
+     * @return 更新後的蛇隻 DTO
+     * @throws ResourceNotFoundException 找不到對應 ID 的蛇隻時
+     * @throws DuplicateResourceException 新代號與其他蛇隻衝突時
+     * @throws BusinessException 有效訂單存在而試圖變更狀態，或日期邏輯驗證失敗時
+     */
     @Caching(evict = {
         @CacheEvict(value = "snakes",  allEntries = true),
         @CacheEvict(value = "finance", allEntries = true)
@@ -109,10 +153,13 @@ public class SnakeService {
     }
 
     /**
-     * 日期邏輯防呆：
+     * 驗證蛇隻相關日期邏輯：
      * 1. 離場日期不得早於到場日期
      * 2. 父代出生日期必須早於當前蛇隻出生日期
      * 3. 母代出生日期必須早於當前蛇隻出生日期
+     *
+     * @param dto 蛇隻資料
+     * @throws BusinessException 任一日期驗證失敗時
      */
     private void validateDates(SnakeDTO dto) {
         // 1. 離場日期 >= 到場日期
@@ -145,6 +192,12 @@ public class SnakeService {
         }
     }
 
+    /**
+     * 軟刪除蛇隻。
+     *
+     * @param id 蛇隻 ID
+     * @throws ResourceNotFoundException 找不到對應 ID 的蛇隻時
+     */
     @Caching(evict = {
         @CacheEvict(value = "snakes",  allEntries = true),
         @CacheEvict(value = "finance", allEntries = true)

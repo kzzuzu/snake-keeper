@@ -11,8 +11,11 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * 蛇隻資料 Repository (JDBC 實作)
@@ -92,12 +95,7 @@ public class SnakeJdbcRepository {
         return snake;
     };
 
-    // 基礎查詢：JOIN species、父母代、studio、最新一筆健康記錄的獸醫備註（ROW_NUMBER 取最新）、餵食規則（餵食週期）、最新一筆 ATE 記錄的飼料名稱
-    private static final String BASE_SELECT =
-        "SELECT s.*, sp.code AS species_code, sp.name_zh AS species_name, " +
-        "f.code AS father_code, m.code AS mother_code, st.name AS studio_name, " +
-        "hr.vet_notes, fr_rule.feeding_interval_days AS feed_interval_days, " +
-        "last_feed.last_fed_feeder_names, last_feed.last_fed_feeder_product_id " +
+    private static final String BASE_JOINS =
         "FROM snakes s " +
         "LEFT JOIN species sp ON s.species_id = sp.id " +
         "LEFT JOIN snakes f ON s.father_id = f.id " +
@@ -110,7 +108,15 @@ public class SnakeJdbcRepository {
         ") hr ON hr.snake_id = s.id AND hr.rn = 1 " +
         "LEFT JOIN feeding_rules fr_rule ON fr_rule.species_id = s.species_id " +
         "  AND fr_rule.stage = s.growth_stage " +
-        "  AND (fr_rule.gender = s.gender OR fr_rule.gender = 'BOTH') " +
+        "  AND (fr_rule.gender = s.gender OR fr_rule.gender = 'BOTH') ";
+
+    // 完整查詢（含上次餵食飼料）：用於單筆查詢及財務查詢，資料量小，全表掃描無礙
+    private static final String BASE_SELECT =
+        "SELECT s.*, sp.code AS species_code, sp.name_zh AS species_name, " +
+        "f.code AS father_code, m.code AS mother_code, st.name AS studio_name, " +
+        "hr.vet_notes, fr_rule.feeding_interval_days AS feed_interval_days, " +
+        "last_feed.last_fed_feeder_names, last_feed.last_fed_feeder_product_id " +
+        BASE_JOINS +
         "LEFT JOIN (" +
         "  SELECT fr.snake_id, " +
         "    GROUP_CONCAT(fp.name ORDER BY fri.id SEPARATOR '、') AS last_fed_feeder_names, " +
@@ -123,6 +129,14 @@ public class SnakeJdbcRepository {
         "    ON latest.snake_id = fr.snake_id AND latest.max_id = fr.id " +
         "  GROUP BY fr.snake_id " +
         ") last_feed ON last_feed.snake_id = s.id ";
+
+    // 分頁查詢用（不帶 last_feed 子查詢）：上次餵食飼料由 service 層另行查詢後合併，避免全表掃描
+    private static final String BASE_SELECT_WITHOUT_LAST_FEED =
+        "SELECT s.*, sp.code AS species_code, sp.name_zh AS species_name, " +
+        "f.code AS father_code, m.code AS mother_code, st.name AS studio_name, " +
+        "hr.vet_notes, fr_rule.feeding_interval_days AS feed_interval_days, " +
+        "NULL AS last_fed_feeder_names, NULL AS last_fed_feeder_product_id " +
+        BASE_JOINS;
 
     /**
      * 依年月查詢有入手成本的蛇隻（for 財務計算）
@@ -144,14 +158,37 @@ public class SnakeJdbcRepository {
         return jdbcTemplate.query(sql, snakeRowMapper, Integer.parseInt(year));
     }
 
-    public List<Snake> findAll() {
-        String sql = BASE_SELECT + "WHERE s.deleted_at IS NULL ORDER BY s.created_at DESC";
-        return jdbcTemplate.query(sql, snakeRowMapper);
+    public List<Snake> findPage(int offset, int size) {
+        String sql = BASE_SELECT_WITHOUT_LAST_FEED + "WHERE s.deleted_at IS NULL ORDER BY s.created_at DESC LIMIT ? OFFSET ?";
+        return jdbcTemplate.query(sql, snakeRowMapper, size, offset);
     }
 
-    public List<Snake> findPage(int offset, int size) {
-        String sql = BASE_SELECT + "WHERE s.deleted_at IS NULL ORDER BY s.created_at DESC LIMIT ? OFFSET ?";
-        return jdbcTemplate.query(sql, snakeRowMapper, size, offset);
+    public Map<Long, Snake> findLastFeedBySnakeIds(List<Long> snakeIds) {
+        if (snakeIds.isEmpty()) return Map.of();
+        String placeholders = snakeIds.stream().map(id -> "?").collect(Collectors.joining(","));
+        String sql =
+            "SELECT fr.snake_id, " +
+            "  GROUP_CONCAT(fp.name ORDER BY fri.id SEPARATOR '、') AS last_fed_feeder_names, " +
+            "  CASE WHEN COUNT(*) = 1 THEN MAX(fri.feeder_product_id) ELSE NULL END AS last_fed_feeder_product_id " +
+            "FROM feeding_records fr " +
+            "JOIN feeding_record_items fri ON fri.feeding_record_id = fr.id " +
+            "JOIN feeder_products fp ON fp.id = fri.feeder_product_id " +
+            "JOIN (SELECT snake_id, MAX(id) AS max_id FROM feeding_records " +
+            "      WHERE result = 'ATE' AND deleted_at IS NULL AND snake_id IN (" + placeholders + ") " +
+            "      GROUP BY snake_id) latest " +
+            "  ON latest.snake_id = fr.snake_id AND latest.max_id = fr.id " +
+            "GROUP BY fr.snake_id";
+
+        Map<Long, Snake> result = new HashMap<>();
+        jdbcTemplate.query(sql, rs -> {
+            long snakeId = rs.getLong("snake_id");
+            Snake s = new Snake();
+            s.setId(snakeId);
+            s.setLastFedFeederNames(rs.getString("last_fed_feeder_names"));
+            s.setLastFedFeederProductId(rs.getObject("last_fed_feeder_product_id") != null ? rs.getInt("last_fed_feeder_product_id") : null);
+            result.put(snakeId, s);
+        }, snakeIds.toArray());
+        return result;
     }
 
     public long count() {
