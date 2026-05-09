@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,12 +37,14 @@ class SnakeKeeperApplicationTest {
         snake.setCode("BP001");
         when(snakeRepository.findPage(0, 20)).thenReturn(List.of(snake));
         when(snakeRepository.count()).thenReturn(1L);
+        when(snakeRepository.findLastFeedBySnakeIds(List.of(1L))).thenReturn(Map.of());
 
         PageResponse<SnakeDTO> result = snakeService.getAllSnakes(0, 20);
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getCode()).isEqualTo("BP001");
         verify(snakeRepository).findPage(0, 20);
+        verify(snakeRepository).findLastFeedBySnakeIds(List.of(1L));
     }
 
     @Test
