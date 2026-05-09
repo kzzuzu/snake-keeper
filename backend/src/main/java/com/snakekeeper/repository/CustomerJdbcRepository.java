@@ -61,14 +61,6 @@ public class CustomerJdbcRepository {
         return c;
     };
 
-    /**
-     * 查詢所有客戶（軟刪除排除）
-     */
-    public List<Customer> findAll() {
-        String sql = "SELECT * FROM customers WHERE deleted_at IS NULL ORDER BY id DESC";
-        return jdbcTemplate.query(sql, rowMapper);
-    }
-
     public List<Customer> findPage(int offset, int size, String keyword) {
         List<Object> params = new java.util.ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT * FROM customers WHERE deleted_at IS NULL");

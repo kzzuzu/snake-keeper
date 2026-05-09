@@ -78,14 +78,6 @@ public class OrderJdbcRepository {
     };
 
     /**
-     * 查詢所有訂單（排除軟刪除）
-     */
-    public List<Order> findAll() {
-        String sql = "SELECT * FROM orders WHERE deleted_at IS NULL ORDER BY id DESC";
-        return jdbcTemplate.query(sql, rowMapper);
-    }
-
-    /**
      * 分頁查詢訂單，支援依訂單狀態及客戶 ID 篩選
      */
     public List<Order> findPage(int offset, int size, String orderStatus, Long customerId) {

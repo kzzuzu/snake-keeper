@@ -110,17 +110,6 @@ public class FeedingRecordJdbcRepository {
         return jdbcTemplate.query(sql, feedingRecordRowMapper, snakeId);
     }
 
-    /**
-     * 查詢所有餵食記錄（所有蛇隻）
-     * 每一筆 feeding_record_item 都會顯示為一行
-     */
-    public List<FeedingRecord> findAll() {
-        String sql = BASE_SELECT +
-                     "WHERE fr.deleted_at IS NULL " +
-                     "ORDER BY fr.fed_date DESC, fr.created_at DESC, fri.id ASC";
-        return jdbcTemplate.query(sql, feedingRecordRowMapper);
-    }
-
     public List<FeedingRecord> findPage(int offset, int size) {
         String sql = BASE_SELECT +
                      "WHERE fr.deleted_at IS NULL " +
