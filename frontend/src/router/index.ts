@@ -111,11 +111,18 @@ const router = createRouter({
     ]
 })
 
-// Navigation guard：未登入一律導向 /login
-router.beforeEach((to) => {
-    const token = localStorage.getItem('token')
-    if (!to.meta.public && !token) {
-        return {path: '/login', query: {redirect: to.fullPath}}
+// Navigation guard：未登入時嘗試以 refresh token 恢復登入狀態，失敗才導向 /login
+router.beforeEach(async (to) => {
+    if (to.meta.public) return
+
+    const { useAuthStore } = await import('@/stores/auth')
+    const authStore = useAuthStore()
+
+    if (authStore.isLoggedIn()) return
+
+    const success = await authStore.tryRefresh()
+    if (!success) {
+        return { path: '/login', query: { redirect: to.fullPath } }
     }
 })
 
