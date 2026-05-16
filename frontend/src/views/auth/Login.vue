@@ -91,22 +91,18 @@ const handleLogin = async () => {
   loading.value = true
   try {
     const res = await authApi.login(form.value)
-    if (res.code === 200) {
-      const { token, username, displayName, role } = res.data
-      if (rememberMe.value) {
-        localStorage.setItem('remembered_credentials', JSON.stringify({ username: form.value.username, password: form.value.password }))
-      } else {
-        localStorage.removeItem('remembered_credentials')
-      }
-      authStore.setAuth(token, username, displayName, role)
-      ElMessage.success('登入成功')
-      const redirect = (route.query.redirect as string) || '/feeding'
-      router.push(redirect)
+    const { token, username, displayName, role } = res.data
+    if (rememberMe.value) {
+      localStorage.setItem('remembered_credentials', JSON.stringify({ username: form.value.username, password: form.value.password }))
     } else {
-      ElMessage.error(res.message || '登入失敗')
+      localStorage.removeItem('remembered_credentials')
     }
-  } catch {
-    ElMessage.error('帳號或密碼錯誤')
+    authStore.setAuth(token, username, displayName, role)
+    ElMessage.success('登入成功')
+    const redirect = (route.query.redirect as string) || '/feeding'
+    router.push(redirect)
+  } catch (error: any) {
+    ElMessage.error(error.response?.data?.message || '帳號或密碼錯誤')
   } finally {
     loading.value = false
   }
