@@ -1,8 +1,12 @@
 package com.snakekeeper.util;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.SignatureException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -10,29 +14,42 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+@Slf4j
 @Component
 public class JwtUtils {
 
     private final SecretKey key;
     private final long expiration;
+    private final long refreshExpiration;
 
     public JwtUtils(
-            @Value("${jwt.secret}")
-            String secret,
-            @Value("${jwt.expiration}")
-            long expiration) {
+            @Value("${jwt.secret}") String secret,
+            @Value("${jwt.expiration}") long expiration,
+            @Value("${jwt.refresh-expiration}") long refreshExpiration) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiration = expiration;
+        this.refreshExpiration = refreshExpiration;
     }
 
     public String generateToken(String username, String role) {
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + expiration);
         return Jwts.builder()
                 .subject(username)
                 .claim("role", role)
+                .claim("type", "access")
                 .issuedAt(now)
-                .expiration(expiryDate)
+                .expiration(new Date(now.getTime() + expiration))
+                .signWith(key)
+                .compact();
+    }
+
+    public String generateRefreshToken(String username) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(username)
+                .claim("type", "refresh")
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + refreshExpiration))
                 .signWith(key)
                 .compact();
     }
@@ -49,25 +66,46 @@ public class JwtUtils {
         return parseToken(token).getSubject();
     }
 
+    /** 驗證 access token：簽名合法、未過期、且 type 不是 refresh */
     public boolean validateToken(String token) {
         try {
-            parseToken(token);
-            return true;
+            Claims claims = parseToken(token);
+            return !"refresh".equals(claims.get("type", String.class));
+        } catch (ExpiredJwtException e) {
+            log.debug("JWT token 已過期");
+        } catch (SignatureException e) {
+            log.warn("JWT 簽名驗證失敗，可能遭竄改");
+        } catch (MalformedJwtException e) {
+            log.warn("JWT 格式錯誤");
         } catch (Exception e) {
-            return false;
+            log.warn("JWT 驗證失敗: {}", e.getMessage());
         }
+        return false;
+    }
+
+    /** 驗證 refresh token：簽名合法、未過期、且 type 必須是 refresh */
+    public boolean validateRefreshToken(String token) {
+        try {
+            Claims claims = parseToken(token);
+            return "refresh".equals(claims.get("type", String.class));
+        } catch (ExpiredJwtException e) {
+            log.debug("Refresh token 已過期");
+        } catch (SignatureException e) {
+            log.warn("Refresh token 簽名驗證失敗，可能遭竄改");
+        } catch (MalformedJwtException e) {
+            log.warn("Refresh token 格式錯誤");
+        } catch (Exception e) {
+            log.warn("Refresh token 驗證失敗: {}", e.getMessage());
+        }
+        return false;
     }
 
     public long getRemainingExpiration(String token) {
-        // 解析 JWT，取出 Payload 中的過期時間（exp 欄位）
         Date expiry = parseToken(token).getExpiration();
-
-        // expiry.getTime()：過期時間的毫秒數
-        // System.currentTimeMillis()：當下時間的毫秒數
-        // 相減得到剩餘有效時間，Math.max(0, ...) 防止 token 已過期時回傳負數
         return Math.max(0, expiry.getTime() - System.currentTimeMillis());
+    }
 
-        // 用於登出時設定 Redis 黑名單的 TTL
-        // TTL 設為剩餘有效時間即可，token 過期後黑名單自動清除，避免 Redis 存無用資料
+    public long getRefreshExpiration() {
+        return refreshExpiration;
     }
 }
