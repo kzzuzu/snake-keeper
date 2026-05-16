@@ -17,19 +17,19 @@ services:
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_ROOT_PASSWORD:  ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_ROOT_PASSWORD:  ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE:       ${DB_NAME:-snakekeeper_dev}
       MYSQL_USER:           ${DB_USERNAME:-snakekeeper}
-      MYSQL_PASSWORD:       ${DB_PASSWORD:-snakekeeper}
+      MYSQL_PASSWORD:       ${DB_PASSWORD}
       REPLICATION_USER:     ${REPLICATION_USER:-replicator}
-      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicatorpassword}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
       BACKUP_USERNAME:      ${BACKUP_USERNAME:-backup}
-      BACKUP_PASSWORD:      ${BACKUP_PASSWORD:-backuppassword}
+      BACKUP_PASSWORD:      ${BACKUP_PASSWORD}
     volumes:
       - mysql-primary-data:/var/lib/mysql
       - ./docker/mysql/create-replication-user.sh:/docker-entrypoint-initdb.d/02-create-replication-user.sh:ro
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     networks:
       - snake-keeper-network
     restart: unless-stopped
@@ -58,11 +58,11 @@ services:
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     volumes:
       - mysql-replica-data:/var/lib/mysql
     ports:
-      - "3308:3306"
+      - "127.0.0.1:3308:3306"
     depends_on:
       mysql-primary:
         condition: service_healthy
