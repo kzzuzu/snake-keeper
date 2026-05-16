@@ -32,6 +32,10 @@ export const authApi = {
     return http.post('/auth/login', data)
   },
 
+  refresh(): Promise<ApiResponse<LoginData>> {
+    return http.post('/auth/refresh')
+  },
+
   logout(): Promise<ApiResponse<void>> {
     return http.post('/auth/logout')
   }
