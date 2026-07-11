@@ -54,7 +54,7 @@ class SnakeControllerTest {
         snake.setGender("M");
         snake.setStatus("IN_STOCK");
         PageResponse<SnakeDTO> page = new PageResponse<>(List.of(snake), 0, 20, 1);
-        when(snakeService.getAllSnakes(anyInt(), anyInt())).thenReturn(page);
+        when(snakeService.getAllSnakes(anyInt(), anyInt(), any())).thenReturn(page);
 
         mockMvc.perform(get("/api/snakes"))
                 .andExpect(status().isOk())
