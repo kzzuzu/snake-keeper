@@ -136,6 +136,7 @@ services:
         condition: service_started
     environment:
       - SPRING_PROFILES_ACTIVE=prod
+      - TZ=Asia/Taipei
     volumes:
       - ./deploy/snake-keeper.jar:/app/snake-keeper.jar
       - ./logs:/app/logs
