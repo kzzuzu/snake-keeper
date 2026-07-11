@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
@@ -53,7 +54,8 @@ public class OrderItemJdbcRepository {
         dto.setOrderId(rs.getLong("order_id"));
         dto.setSnakeId(rs.getLong("snake_id"));
         dto.setSnakeCode(rs.getString("snake_code"));
-        dto.setSnakeMorph(rs.getString("morph_zh"));
+        String morphEn = rs.getString("morph_en");
+        dto.setSnakeMorph(StringUtils.hasText(morphEn) ? morphEn : rs.getString("morph_zh"));
         dto.setOriginalPrice(rs.getBigDecimal("original_price"));
         dto.setDiscountAmount(rs.getBigDecimal("discount_amount"));
         dto.setDiscountNotes(rs.getString("discount_notes"));
@@ -74,7 +76,7 @@ public class OrderItemJdbcRepository {
      * 查詢訂單品項（JOIN 蛇隻資訊，用於詳情頁顯示）
      */
     public List<OrderItemDTO> findDTOsByOrderId(Long orderId) {
-        String sql = "SELECT oi.*, s.code AS snake_code, s.morph_zh " +
+        String sql = "SELECT oi.*, s.code AS snake_code, s.morph_zh, s.morph_en " +
                      "FROM order_items oi " +
                      "LEFT JOIN snakes s ON oi.snake_id = s.id " +
                      "WHERE oi.order_id = ? " +

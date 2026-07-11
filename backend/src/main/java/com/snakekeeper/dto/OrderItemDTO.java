@@ -29,7 +29,7 @@ public class OrderItemDTO {
     @Schema(description = "蛇的代碼")
     private String snakeCode;
 
-    @Schema(description = "蛇的品系（中文）")
+    @Schema(description = "蛇的品系（英文優先，無英文才顯示中文）")
     private String snakeMorph;
 
     @Schema(description = "原價")
