@@ -1,0 +1,2 @@
+ALTER TABLE customers
+    MODIFY COLUMN phone VARCHAR(20) NULL COMMENT '手機號碼';

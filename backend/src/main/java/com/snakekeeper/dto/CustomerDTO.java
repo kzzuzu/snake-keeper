@@ -34,7 +34,6 @@ public class CustomerDTO {
     @Schema(description = "生日", example = "1990-01-01")
     private LocalDate birthday;
 
-    @NotBlank(message = "手機號碼不得為空")
     @Schema(description = "手機號碼", example = "0912345678")
     private String phone;
 
