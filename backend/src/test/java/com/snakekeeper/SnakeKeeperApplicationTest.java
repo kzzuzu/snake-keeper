@@ -35,15 +35,15 @@ class SnakeKeeperApplicationTest {
         Snake snake = new Snake();
         snake.setId(1L);
         snake.setCode("BP001");
-        when(snakeRepository.findPage(0, 20)).thenReturn(List.of(snake));
-        when(snakeRepository.count()).thenReturn(1L);
+        when(snakeRepository.findPage(0, 20, null)).thenReturn(List.of(snake));
+        when(snakeRepository.count(null)).thenReturn(1L);
         when(snakeRepository.findLastFeedBySnakeIds(List.of(1L))).thenReturn(Map.of());
 
         PageResponse<SnakeDTO> result = snakeService.getAllSnakes(0, 20);
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getCode()).isEqualTo("BP001");
-        verify(snakeRepository).findPage(0, 20);
+        verify(snakeRepository).findPage(0, 20, null);
         verify(snakeRepository).findLastFeedBySnakeIds(List.of(1L));
     }
 

@@ -41,9 +41,19 @@ public class SnakeService {
      */
     @Transactional(readOnly = true)
     public PageResponse<SnakeDTO> getAllSnakes(int page, int size) {
-        log.info("查詢蛇隻資料，page={}, size={}", page, size);
+        return getAllSnakes(page, size, null);
+    }
+
+    /**
+     * 分頁查詢蛇隻列表，可依狀態篩選（例如在庫頁面查 IN_STOCK + SICK）。
+     *
+     * @param statuses 狀態清單，null 或空清單代表不篩選
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<SnakeDTO> getAllSnakes(int page, int size, List<String> statuses) {
+        log.info("查詢蛇隻資料，page={}, size={}, statuses={}", page, size, statuses);
         int offset = page * size;
-        List<Snake> snakes = snakeRepository.findPage(offset, size);
+        List<Snake> snakes = snakeRepository.findPage(offset, size, statuses);
 
         List<Long> snakeIds = snakes.stream().map(Snake::getId).collect(Collectors.toList());
         Map<Long, Snake> lastFeedMap = snakeRepository.findLastFeedBySnakeIds(snakeIds);
@@ -56,7 +66,7 @@ public class SnakeService {
         });
 
         List<SnakeDTO> content = snakes.stream().map(this::convertToDTO).collect(Collectors.toList());
-        long total = snakeRepository.count();
+        long total = snakeRepository.count(statuses);
         return new PageResponse<>(content, page, size, total);
     }
 

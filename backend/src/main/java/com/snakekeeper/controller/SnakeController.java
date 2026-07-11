@@ -34,13 +34,14 @@ public class SnakeController {
 
     private final SnakeService snakeService;
 
-    @Operation(summary = "查詢蛇隻列表（分頁）", description = "回傳分頁蛇隻清單")
+    @Operation(summary = "查詢蛇隻列表（分頁）", description = "回傳分頁蛇隻清單，可用 statuses 依狀態篩選（例如 IN_STOCK,SICK）")
     @GetMapping
     public ApiResponse<PageResponse<SnakeDTO>> getAllSnakes(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        log.info("API: 查詢蛇隻列表，page={}, size={}", page, size);
-        return ApiResponse.success(snakeService.getAllSnakes(page, size));
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) List<String> statuses) {
+        log.info("API: 查詢蛇隻列表，page={}, size={}, statuses={}", page, size, statuses);
+        return ApiResponse.success(snakeService.getAllSnakes(page, size, statuses));
     }
 
     @Operation(summary = "查詢所有蛇隻代號", description = "包含已離場的蛇隻代號，供表單下拉選用")

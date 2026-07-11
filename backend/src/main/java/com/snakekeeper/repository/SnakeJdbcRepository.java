@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -163,6 +164,20 @@ public class SnakeJdbcRepository {
         return jdbcTemplate.query(sql, snakeRowMapper, size, offset);
     }
 
+    public List<Snake> findPage(int offset, int size, List<String> statuses) {
+        if (statuses == null || statuses.isEmpty()) {
+            return findPage(offset, size);
+        }
+        String placeholders = statuses.stream().map(s -> "?").collect(Collectors.joining(","));
+        String sql = BASE_SELECT_WITHOUT_LAST_FEED +
+                     "WHERE s.deleted_at IS NULL AND s.status IN (" + placeholders + ") " +
+                     "ORDER BY s.created_at DESC LIMIT ? OFFSET ?";
+        List<Object> params = new ArrayList<>(statuses);
+        params.add(size);
+        params.add(offset);
+        return jdbcTemplate.query(sql, snakeRowMapper, params.toArray());
+    }
+
     public Map<Long, Snake> findLastFeedBySnakeIds(List<Long> snakeIds) {
         if (snakeIds.isEmpty()) return Map.of();
         String placeholders = snakeIds.stream().map(id -> "?").collect(Collectors.joining(","));
@@ -194,6 +209,16 @@ public class SnakeJdbcRepository {
     public long count() {
         String sql = "SELECT COUNT(*) FROM snakes WHERE deleted_at IS NULL";
         Long count = jdbcTemplate.queryForObject(sql, Long.class);
+        return count != null ? count : 0L;
+    }
+
+    public long count(List<String> statuses) {
+        if (statuses == null || statuses.isEmpty()) {
+            return count();
+        }
+        String placeholders = statuses.stream().map(s -> "?").collect(Collectors.joining(","));
+        String sql = "SELECT COUNT(*) FROM snakes WHERE deleted_at IS NULL AND status IN (" + placeholders + ")";
+        Long count = jdbcTemplate.queryForObject(sql, Long.class, statuses.toArray());
         return count != null ? count : 0L;
     }
 
