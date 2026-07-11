@@ -12,6 +12,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -57,7 +58,7 @@ public class CustomerService {
     @Transactional
     public CustomerDTO createCustomer(CustomerDTO dto) {
         log.info("新增客戶: {}", dto.getName());
-        if (customerRepository.existsByPhone(dto.getPhone())) {
+        if (StringUtils.hasText(dto.getPhone()) && customerRepository.existsByPhone(dto.getPhone())) {
             throw new DuplicateResourceException("手機號碼已存在: " + dto.getPhone());
         }
         Customer customer = toEntity(dto);
@@ -76,7 +77,7 @@ public class CustomerService {
         log.info("更新客戶 ID={}", id);
         customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到客戶資料，ID: " + id));
-        if (customerRepository.existsByPhoneExcludeId(dto.getPhone(), id)) {
+        if (StringUtils.hasText(dto.getPhone()) && customerRepository.existsByPhoneExcludeId(dto.getPhone(), id)) {
             throw new DuplicateResourceException("手機號碼已存在: " + dto.getPhone());
         }
         Customer customer = toEntity(dto);
