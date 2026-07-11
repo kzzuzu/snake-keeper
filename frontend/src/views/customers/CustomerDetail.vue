@@ -96,7 +96,7 @@
           />
         </el-form-item>
         <el-form-item label="手機號碼" prop="phone">
-          <el-input v-model="formData.phone" placeholder="請輸入手機號碼" />
+          <el-input v-model="formData.phone" placeholder="選填" />
         </el-form-item>
         <el-form-item label="Email">
           <el-input v-model="formData.email" placeholder="選填" />
@@ -166,8 +166,7 @@ const customer = ref<CustomerData>({
 const formData = ref<CustomerData>({ name: '', phone: '' })
 
 const formRules: FormRules = {
-  name: [{ required: true, message: '請輸入姓名', trigger: 'blur' }],
-  phone: [{ required: true, message: '請輸入手機號碼', trigger: 'blur' }]
+  name: [{ required: true, message: '請輸入姓名', trigger: 'blur' }]
 }
 
 const orders = ref<OrderData[]>([])
