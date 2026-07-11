@@ -408,6 +408,8 @@ function computeNextFeedDate(fromDate: string, intervalDays: number | null): str
 }
 
 const autoFillNextFeedDate = () => {
+  // 拒食不自動預設下次餵食日期，next_feed_date 維持原值，讓蛇隻自然落回「餵食情況」區塊
+  if (feedForm.value.result === 'REFUSED') return
   if (feedForm.value.fedDate && feedForm.value.feedIntervalDays) {
     feedForm.value.nextFeedDate = computeNextFeedDate(feedForm.value.fedDate, feedForm.value.feedIntervalDays)
   }
@@ -417,8 +419,11 @@ const autoFillNextFeedDate = () => {
 watch(() => feedForm.value.result, (newResult) => {
   if (newResult !== 'ATE') {
     feedForm.value.foodItems = []
-    // 如果選擇拒食、脫皮跳過、繁殖跳過，自動設定下次餵食日期為餵食日期加上間隔天數
-    if (feedForm.value.feedIntervalDays && feedForm.value.fedDate) {
+    if (newResult === 'REFUSED') {
+      // 拒食：不自動預設下次餵食日期，next_feed_date 維持原值不送出更新
+      feedForm.value.nextFeedDate = ''
+    } else if (feedForm.value.feedIntervalDays && feedForm.value.fedDate) {
+      // 脫皮跳過、繁殖跳過屬於計畫性跳過，自動設定下次餵食日期為餵食日期加上間隔天數
       feedForm.value.nextFeedDate = computeNextFeedDate(feedForm.value.fedDate, feedForm.value.feedIntervalDays)
     }
   } else if (feedForm.value.foodItems.length === 0) {
