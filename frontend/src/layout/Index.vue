@@ -18,7 +18,10 @@
             <el-icon><List /></el-icon>
             <span>蛇隻管理</span>
           </template>
-          <el-menu-item index="/snakes">蛇隻基本資料</el-menu-item>
+          <el-menu-item index="/snakes">在庫蛇隻資料</el-menu-item>
+          <el-menu-item index="/snakes/sick">生病蛇隻資料</el-menu-item>
+          <el-menu-item index="/snakes/sold">售出蛇隻資料</el-menu-item>
+          <el-menu-item index="/snakes/dead">死亡蛇隻資料</el-menu-item>
         </el-sub-menu>
 
         <el-sub-menu index="2">

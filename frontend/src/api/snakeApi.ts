@@ -43,8 +43,10 @@ export interface SnakeData {
 }
 
 export const snakeApi = {
-  getAllSnakes(page = 0, size = 20): Promise<ApiResponse<PageResponse<SnakeData>>> {
-    return http.get(`/snakes?page=${page}&size=${size}`)
+  getAllSnakes(page = 0, size = 20, statuses?: string[]): Promise<ApiResponse<PageResponse<SnakeData>>> {
+    const params = new URLSearchParams({ page: String(page), size: String(size) })
+    statuses?.forEach(s => params.append('statuses', s))
+    return http.get(`/snakes?${params.toString()}`)
   },
 
   getSnakeByCode(code: string): Promise<ApiResponse<SnakeData>> {

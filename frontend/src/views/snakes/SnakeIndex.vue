@@ -14,6 +14,8 @@
             placeholder="搜尋蛇代號"
             class="search-input"
             clearable
+            @blur="updateQuery"
+            @clear="updateQuery"
         >
           <template #prefix>
             <el-icon>
@@ -26,6 +28,8 @@
             placeholder="搜尋品系"
             class="search-input"
             clearable
+            @blur="updateQuery"
+            @clear="updateQuery"
         >
           <template #prefix>
             <el-icon>
@@ -33,6 +37,7 @@
             </el-icon>
           </template>
         </el-input>
+        <el-checkbox v-model="includeSick" @change="handleIncludeSickChange">顯示生病蛇隻</el-checkbox>
       </div>
 
       <!-- 表格 -->
@@ -239,6 +244,10 @@ const router = useRouter()
 const route = useRoute()
 const snakeStore = useSnakeStore()
 
+// 本頁預設只顯示在庫的蛇隻，勾選「顯示生病蛇隻」後才一併顯示生病的
+const includeSick = ref(false)
+const pageStatuses = computed(() => includeSick.value ? ['IN_STOCK', 'SICK'] : ['IN_STOCK'])
+
 // 表單 ref
 const formRef = ref<FormInstance>()
 
@@ -336,7 +345,7 @@ const loadSnakes = async (silent = false) => {
   const seq = ++loadSnakesSeq
   loading.value = true
   try {
-    const response = await snakeApi.getAllSnakes(currentPage.value - 1, pageSize.value)
+    const response = await snakeApi.getAllSnakes(currentPage.value - 1, pageSize.value, pageStatuses.value)
     if (seq !== loadSnakesSeq) return
     if (response.code === 200) {
       tableData.value = response.data.content
@@ -376,20 +385,40 @@ const loadSpecies = async () => {
   }
 }
 
+// 將目前頁碼、每頁筆數與搜尋條件同步進網址，返回列表頁時才不用重打
+const updateQuery = () => {
+  router.replace({
+    query: {
+      page: currentPage.value,
+      pageSize: pageSize.value,
+      ...(searchKeyword.value ? { searchKeyword: searchKeyword.value } : {}),
+      ...(searchMorph.value ? { searchMorph: searchMorph.value } : {})
+    }
+  })
+}
+
 const handlePageChange = () => {
-  router.replace({ query: { page: currentPage.value, pageSize: pageSize.value } })
+  updateQuery()
   loadSnakes(true)
 }
 
 const handleSizeChange = () => {
   currentPage.value = 1
-  router.replace({ query: { page: 1, pageSize: pageSize.value } })
+  updateQuery()
+  loadSnakes(true)
+}
+
+const handleIncludeSickChange = () => {
+  currentPage.value = 1
+  updateQuery()
   loadSnakes(true)
 }
 
 onMounted(() => {
   if (route.query.page) currentPage.value = Number(route.query.page)
   if (route.query.pageSize) pageSize.value = Number(route.query.pageSize)
+  if (route.query.searchKeyword) searchKeyword.value = String(route.query.searchKeyword)
+  if (route.query.searchMorph) searchMorph.value = String(route.query.searchMorph)
   loadSnakes()
   loadSpecies()
 })
@@ -699,8 +728,15 @@ const handleSave = async () => {
       ElMessage.success(response.message || '儲存成功')
       if (formData.value.id) {
         const idx = tableData.value.findIndex(s => s.id === formData.value.id)
-        if (idx !== -1) tableData.value[idx] = response.data
-      } else {
+        if (idx !== -1) {
+          if (pageStatuses.value.includes(response.data.status)) {
+            tableData.value[idx] = response.data
+          } else {
+            tableData.value.splice(idx, 1)
+            total.value--
+          }
+        }
+      } else if (pageStatuses.value.includes(response.data.status)) {
         tableData.value.unshift(response.data)
         total.value++
       }
