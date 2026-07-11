@@ -18,6 +18,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -340,7 +341,7 @@ public class OrderService {
         dto.setStatus("ACTIVE");
         dto.setStatusLabel(itemStatusLabel("ACTIVE"));
         dto.setSnakeCode(snake.getCode());
-        dto.setSnakeMorph(snake.getMorphZh());
+        dto.setSnakeMorph(StringUtils.hasText(snake.getMorphEn()) ? snake.getMorphEn() : snake.getMorphZh());
         return dto;
     }
 
