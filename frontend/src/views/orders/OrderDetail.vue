@@ -735,7 +735,7 @@ const handleEditRefund = () => {
   refundFormData.value = {
     refundAmount: order.value?.refundAmount || 0,
     refundDirection: order.value?.refundDirection || 'TO_CUSTOMER',
-    refundDate: order.value?.refundDate || new Date().toISOString().split('T')[0],
+    refundDate: order.value?.refundDate || new Date().toISOString().split('T')[0]!,
     refundNotes: order.value?.refundNotes || ''
   }
   refundFormRef.value?.clearValidate()
@@ -1002,7 +1002,7 @@ const handleSaveReturn = async () => {
           order.value.orderStatusLabel = '已取消'
         }
       }
-      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDirection: 'TO_CUSTOMER', refundDate: new Date().toISOString().split('T')[0], refundNotes: '' }
+      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDirection: 'TO_CUSTOMER', refundDate: new Date().toISOString().split('T')[0]!, refundNotes: '' }
       editRefundVisible.value = true
     } else {
       ElMessage.error(res.message || '退貨失敗')
