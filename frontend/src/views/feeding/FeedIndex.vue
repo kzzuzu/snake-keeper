@@ -157,11 +157,11 @@
 
     <!-- 餵食記錄 Dialog -->
     <el-dialog v-model="feedDialogVisible" title="記錄餵食" width="580px" :close-on-click-modal="false">
-      <el-form :model="feedForm" label-width="100px">
+      <el-form ref="feedFormRef" :model="feedForm" :rules="feedFormRules" label-width="100px">
         <el-form-item label="蛇代號">
           <el-input :value="feedForm.snakeCode" disabled/>
         </el-form-item>
-        <el-form-item label="餵食日期">
+        <el-form-item label="餵食日期" prop="fedDate">
           <el-date-picker
               v-model="feedForm.fedDate"
               type="date"
@@ -199,8 +199,7 @@
                 <el-col :span="6">
                   <el-input-number
                       v-model="item.quantity"
-                      :min="1"
-                      :max="20"
+                      :precision="0"
                       style="width: 100%"
                   />
                 </el-col>
@@ -221,7 +220,7 @@
           </div>
         </el-form-item>
 
-        <el-form-item label="下次餵食">
+        <el-form-item label="下次餵食" prop="nextFeedDate">
           <el-date-picker
               v-model="feedForm.nextFeedDate"
               type="date"
@@ -246,10 +245,12 @@
 <script setup lang="ts">
 import {ref, computed, watch, onMounted} from 'vue'
 import {ElMessage} from 'element-plus'
+import type {FormInstance, FormRules} from 'element-plus'
 import {Warning} from '@element-plus/icons-vue'
 import type {SnakeData} from '@/api/snakeApi'
 import {feedingApi, type FeederProduct} from '@/api/feedingApi'
 import {useSnakeStore} from '@/stores/snakeStore'
+import {createFeedingRecordFormRules} from '@/validators/feedingRecordRules'
 
 // ── 常數 ──────────────────────────────────────────────
 const _now = new Date()
@@ -384,6 +385,8 @@ const feedForm = ref<{
   notes: '',
   foodItems: [{feederProductId: 0, quantity: 1}],
 })
+const feedFormRef = ref<FormInstance>()
+const feedFormRules: FormRules = createFeedingRecordFormRules({ formData: feedForm })
 
 const openFeedDialog = (row: SnakeData) => {
   const defaultProductId = row.lastFedFeederProductId ?? feederProducts.value[0]?.id ?? 0
@@ -397,6 +400,7 @@ const openFeedDialog = (row: SnakeData) => {
     notes: '',
     foodItems: [{feederProductId: defaultProductId, quantity: 1}],
   }
+  feedFormRef.value?.clearValidate()
   feedDialogVisible.value = true
 }
 
@@ -444,12 +448,22 @@ const removeFoodItem = (index: number) => {
 }
 
 const handleFeedSubmit = async () => {
+  try {
+    await feedFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
   if (!feedForm.value.snakeId) {
     ElMessage.error('蛇隻 ID 遺失，請重新開啟記錄視窗')
     return
   }
   if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !i.feederProductId)) {
     ElMessage.warning('請選擇飼料品項')
+    return
+  }
+  if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 20)) {
+    ElMessage.warning('飼料數量須為 1~20 的整數')
     return
   }
 

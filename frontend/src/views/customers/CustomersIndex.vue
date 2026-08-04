@@ -107,7 +107,7 @@
         <el-form-item label="手機號碼" prop="phone">
           <el-input v-model="formData.phone" placeholder="選填" />
         </el-form-item>
-        <el-form-item label="Email">
+        <el-form-item label="Email" prop="email">
           <el-input v-model="formData.email" placeholder="選填" />
         </el-form-item>
         <el-form-item label="客戶類型">
@@ -138,6 +138,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { customerApi, type CustomerData } from '@/api/customerApi'
 import { useCustomerStore } from '@/stores/customerStore'
+import { createCustomerFormRules } from '@/validators/customerRules'
 
 const router = useRouter()
 const customerStore = useCustomerStore()
@@ -145,11 +146,7 @@ const customerStore = useCustomerStore()
 const formRef = ref<FormInstance>()
 const saving = ref(false)
 
-const formRules: FormRules = {
-  name: [
-    { required: true, message: '請輸入姓名', trigger: 'blur' }
-  ]
-}
+const formRules: FormRules = createCustomerFormRules()
 
 // 表格資料
 const tableData = ref<CustomerData[]>([])

@@ -169,12 +169,12 @@
         <!-- 入手成本 | 售出價格 -->
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="入手成本">
+            <el-form-item label="入手成本" prop="acquisitionCost">
               <el-input v-model="formData.acquisitionCost" type="number" placeholder="NT$"/>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="售出價格">
+            <el-form-item label="售出價格" prop="salePrice">
               <el-input v-model="formData.salePrice" type="number" placeholder="NT$"/>
             </el-form-item>
           </el-col>
@@ -288,6 +288,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { snakeApi, type SnakeData } from '@/api/snakeApi'
 import { studioApi, type StudioData } from '@/api/studioApi'
 import { useSnakeStore } from '@/stores/snakeStore'
+import { createSnakeFormRules } from '@/validators/snakeRules'
 
 const route = useRoute()
 const router = useRouter()
@@ -345,62 +346,7 @@ const formData = ref<SnakeData>({
   notes: ''
 })
 
-const formRules: FormRules = {
-  speciesId: [{ required: true, message: '請選擇品種', trigger: 'change' }],
-  gender: [{ required: true, message: '請選擇性別', trigger: 'change' }],
-  birthYear: [
-    { required: true, message: '請輸入出生年', trigger: 'blur' },
-    { pattern: /^\d{2}$/, message: '請輸入兩位數字', trigger: 'blur' }
-  ],
-  growthStage: [{ required: true, message: '請選擇階段', trigger: 'change' }],
-  source: [{ required: true, message: '請選擇來源', trigger: 'change' }],
-  arrivalDate: [{ required: true, message: '請選擇到場日期', trigger: 'change' }],
-  status: [{ required: true, message: '請選擇目前狀態', trigger: 'change' }],
-  departureDate: [
-    {
-      validator: (rule, value, callback) => {
-        if (value && formData.value.arrivalDate) {
-          if (new Date(value) < new Date(formData.value.arrivalDate)) {
-            callback(new Error('離場日期不能早於到場日期'))
-            return
-          }
-        }
-        callback()
-      },
-      trigger: 'change'
-    }
-  ],
-  fatherCode: [
-    {
-      validator: (rule, value, callback) => {
-        if (!value || !formData.value.birthDate) { callback(); return }
-        const father = allSnakes.value.find(s => s.code === value)
-        if (!father?.birthDate) { callback(); return }
-        if (new Date(father.birthDate) >= new Date(formData.value.birthDate)) {
-          callback(new Error(`父代（${value}）出生日期 ${father.birthDate} 必須早於當前蛇隻出生日期`))
-          return
-        }
-        callback()
-      },
-      trigger: 'change'
-    }
-  ],
-  motherCode: [
-    {
-      validator: (rule, value, callback) => {
-        if (!value || !formData.value.birthDate) { callback(); return }
-        const mother = allSnakes.value.find(s => s.code === value)
-        if (!mother?.birthDate) { callback(); return }
-        if (new Date(mother.birthDate) >= new Date(formData.value.birthDate)) {
-          callback(new Error(`母代（${value}）出生日期 ${mother.birthDate} 必須早於當前蛇隻出生日期`))
-          return
-        }
-        callback()
-      },
-      trigger: 'change'
-    }
-  ]
-}
+const formRules: FormRules = createSnakeFormRules({ formData, allSnakes })
 
 // 載入蛇隻資料
 const loadSnakeData = async () => {

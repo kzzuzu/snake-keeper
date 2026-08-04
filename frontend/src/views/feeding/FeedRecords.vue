@@ -109,13 +109,13 @@
         width="540px"
         :close-on-click-modal="false"
     >
-      <el-form :model="form" label-width="95px">
+      <el-form ref="formRef" :model="form" :rules="formRules" label-width="95px">
 
         <el-form-item label="蛇代號">
           <el-input v-model="form.snakeCode" disabled/>
         </el-form-item>
 
-        <el-form-item label="餵食日期">
+        <el-form-item label="餵食日期" prop="fedDate">
           <el-date-picker
               v-model="form.fedDate"
               type="date"
@@ -134,7 +134,7 @@
           </el-radio-group>
         </el-form-item>
 
-        <el-form-item v-if="form.result === '接受'" label="飼料">
+        <el-form-item v-if="form.result === '接受'" label="飼料" prop="feederProductId">
           <el-select v-model="form.feederProductId" placeholder="選擇飼料" style="width:100%">
             <el-option
                 v-for="product in feederProducts"
@@ -145,8 +145,8 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item v-if="form.result === '接受'" label="數量">
-          <el-input-number v-model="form.quantity" :min="1" :max="20" style="width:100%"/>
+        <el-form-item v-if="form.result === '接受'" label="數量" prop="quantity">
+          <el-input-number v-model="form.quantity" :precision="0" style="width:100%"/>
         </el-form-item>
 
         <el-form-item label="備註">
@@ -167,8 +167,10 @@
 import {ref, computed, onMounted} from 'vue'
 import {useRouter, useRoute} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
+import type {FormInstance, FormRules} from 'element-plus'
 import {Search} from '@element-plus/icons-vue'
 import {feedingApi} from '@/api/feedingApi'
+import {createFeedRecordFormRules} from '@/validators/feedRecordsRules'
 
 interface FeedRecord {
   id: number
@@ -313,10 +315,12 @@ const emptyForm = (): {
   feedingRecordItemId: null,
   feederProductId: null,
   quantity: 1,
-  result: 'ATE',
+  result: '接受',
   notes: ''
 })
 const form = ref(emptyForm())
+const formRef = ref<FormInstance>()
+const formRules: FormRules = createFeedRecordFormRules({ formData: form })
 
 
 const openEditDialog = (row: any) => {
@@ -330,12 +334,20 @@ const openEditDialog = (row: any) => {
     result: row.result,
     notes: row.notes || ''
   }
+  formRef.value?.clearValidate()
   dialogVisible.value = true
 }
 
 const handleSubmit = async () => {
   if (editId.value == null) {
     dialogVisible.value = false
+    return
+  }
+
+  try {
+    await formRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
     return
   }
 

@@ -267,8 +267,8 @@
         :title="measurementDialogTitle"
         width="500px"
     >
-      <el-form :model="measurementForm" label-width="100px">
-        <el-form-item label="記錄日期">
+      <el-form ref="measurementFormRef" :model="measurementForm" :rules="measurementFormRules" label-width="100px">
+        <el-form-item label="記錄日期" prop="weighedDate">
           <el-date-picker
               v-model="measurementForm.weighedDate"
               type="date"
@@ -278,7 +278,7 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="體重(g)">
+        <el-form-item label="體重(g)" prop="weightG" required>
           <el-input v-model="measurementForm.weightG" type="number"/>
         </el-form-item>
         <el-form-item label="備註">
@@ -297,8 +297,8 @@
         :title="sheddingDialogTitle"
         width="500px"
     >
-      <el-form :model="sheddingForm" label-width="100px">
-        <el-form-item label="蛻皮日期">
+      <el-form ref="sheddingFormRef" :model="sheddingForm" :rules="sheddingFormRules" label-width="100px">
+        <el-form-item label="蛻皮日期" prop="shedDate">
           <el-date-picker
               v-model="sheddingForm.shedDate"
               type="date"
@@ -308,7 +308,7 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="霧白開始日期">
+        <el-form-item label="霧白開始日期" prop="bluePhaseStartDate">
           <el-date-picker
               v-model="sheddingForm.bluePhaseStartDate"
               type="date"
@@ -342,8 +342,8 @@
         :title="healthDialogTitle"
         width="600px"
     >
-      <el-form :model="healthForm" label-width="100px">
-        <el-form-item label="記錄日期">
+      <el-form ref="healthFormRef" :model="healthForm" :rules="healthFormRules" label-width="100px">
+        <el-form-item label="記錄日期" prop="recordDate">
           <el-date-picker
               v-model="healthForm.recordDate"
               type="date"
@@ -353,7 +353,7 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="類型">
+        <el-form-item label="類型" prop="type">
           <el-select v-model="healthForm.type" placeholder="請選擇類型" style="width: 100%">
             <el-option label="健康檢查" value="CHECKUP"/>
             <el-option label="疾病" value="ILLNESS"/>
@@ -375,7 +375,7 @@
           </el-radio-group>
         </el-form-item>
         <template v-if="healthForm.hasVetVisit">
-          <el-form-item label="看診日期" required>
+          <el-form-item label="看診日期" prop="consultationDate" required>
             <el-date-picker
               v-model="healthForm.consultationDate"
               type="date"
@@ -384,12 +384,10 @@
               style="width: 100%;"
             />
           </el-form-item>
-          <el-form-item label="看診金額" required>
+          <el-form-item label="看診金額" prop="consultationCost" required>
             <el-input-number
               v-model="healthForm.consultationCost"
-              :min="0"
               :step="100"
-              :precision="0"
               placeholder="輸入看診費用"
               style="width: 100%;"
             />
@@ -424,8 +422,8 @@
     </el-dialog>
     <!-- 餵食記錄對話框 -->
     <el-dialog v-model="feedDialogVisible" title="新增餵食記錄" width="580px" :close-on-click-modal="false">
-      <el-form :model="feedForm" label-width="100px">
-        <el-form-item label="餵食日期">
+      <el-form ref="feedFormRef" :model="feedForm" :rules="feedFormRules" label-width="100px">
+        <el-form-item label="餵食日期" prop="fedDate">
           <el-date-picker
               v-model="feedForm.fedDate"
               type="date"
@@ -459,7 +457,7 @@
                   </el-select>
                 </el-col>
                 <el-col :span="6">
-                  <el-input-number v-model="item.quantity" :min="1" :max="20" style="width: 100%"/>
+                  <el-input-number v-model="item.quantity" :precision="0" style="width: 100%"/>
                 </el-col>
                 <el-col :span="4">
                   <el-button type="danger" size="small" @click="removeFeedItem(index)" :disabled="feedForm.foodItems.length === 1">刪除</el-button>
@@ -469,7 +467,7 @@
             <el-button type="primary" plain size="small" @click="addFeedItem" style="width: 100%">＋ 新增飼料</el-button>
           </div>
         </el-form-item>
-        <el-form-item label="下次餵食">
+        <el-form-item label="下次餵食" prop="nextFeedDate">
           <el-date-picker
               v-model="feedForm.nextFeedDate"
               type="date"
@@ -495,8 +493,8 @@
         :title="breedingDialogTitle"
         width="500px"
     >
-      <el-form :model="breedingForm" label-width="110px">
-        <el-form-item label="公蛇代號" required>
+      <el-form ref="breedingFormRef" :model="breedingForm" :rules="breedingFormRules" label-width="110px">
+        <el-form-item label="公蛇代號" prop="maleSnakeId">
           <el-select
               v-model="breedingForm.maleSnakeId"
               placeholder="請選擇公蛇"
@@ -511,7 +509,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="交配開始日期" required>
+        <el-form-item label="交配開始日期" prop="breedingStartDate">
           <el-date-picker
               v-model="breedingForm.breedingStartDate"
               type="date"
@@ -519,9 +517,10 @@
               format="YYYY-MM-DD"
               value-format="YYYY-MM-DD"
               style="width: 100%"
+              @change="revalidateBreedingFields(['breedingEndDate', 'eggLayingDate', 'hatchingDate'])"
           />
         </el-form-item>
-        <el-form-item label="交配結束日期">
+        <el-form-item label="交配結束日期" prop="breedingEndDate">
           <el-date-picker
               v-model="breedingForm.breedingEndDate"
               type="date"
@@ -530,9 +529,10 @@
               value-format="YYYY-MM-DD"
               style="width: 100%"
               clearable
+              @change="revalidateBreedingFields(['eggLayingDate'])"
           />
         </el-form-item>
-        <el-form-item label="產卵日期">
+        <el-form-item label="產卵日期" prop="eggLayingDate">
           <el-date-picker
               v-model="breedingForm.eggLayingDate"
               type="date"
@@ -541,9 +541,10 @@
               value-format="YYYY-MM-DD"
               style="width: 100%"
               clearable
+              @change="revalidateBreedingFields(['hatchingDate'])"
           />
         </el-form-item>
-        <el-form-item label="孵化日期">
+        <el-form-item label="孵化日期" prop="hatchingDate">
           <el-date-picker
               v-model="breedingForm.hatchingDate"
               type="date"
@@ -554,10 +555,10 @@
               clearable
           />
         </el-form-item>
-        <el-form-item label="生蛋數">
-          <el-input v-model="breedingForm.eggCount" type="number" placeholder="選填"/>
+        <el-form-item label="生蛋數" prop="eggCount">
+          <el-input v-model="breedingForm.eggCount" type="number" placeholder="選填" @change="revalidateBreedingFields(['survivalCount'])"/>
         </el-form-item>
-        <el-form-item label="成功存活數">
+        <el-form-item label="成功存活數" prop="survivalCount">
           <el-input v-model="breedingForm.survivalCount" type="number" placeholder="選填"/>
         </el-form-item>
         <el-form-item label="備註">
@@ -588,6 +589,11 @@ import {
   type WeightRecordItem, type SheddingRecordItem, type HealthRecordItem
 } from '@/api/recordApi'
 import { expenseApi } from '@/api/expenseApi'
+import { createHealthRecordFormRules } from '@/validators/healthRecordRules'
+import { createWeightRecordFormRules } from '@/validators/weightRecordRules'
+import { createSheddingRecordFormRules } from '@/validators/sheddingRecordRules'
+import { createFeedingRecordFormRules } from '@/validators/feedingRecordRules'
+import { createBreedingRecordFormRules } from '@/validators/breedingRecordRules'
 
 const route = useRoute()
 const router = useRouter()
@@ -655,6 +661,7 @@ const feedingLoading = ref(false)
 const feederProducts = ref<FeederProduct[]>([])
 const feedDialogVisible = ref(false)
 const feedSubmitting = ref(false)
+const feedFormRef = ref<FormInstance>()
 const feedForm = ref({
   fedDate: '',
   result: 'ATE',
@@ -663,19 +670,23 @@ const feedForm = ref({
   feedIntervalDays: null as number | null,
   foodItems: [{ feederProductId: 0, quantity: 1 }] as Array<{ feederProductId: number; quantity: number }>
 })
+const feedFormRules: FormRules = createFeedingRecordFormRules({ formData: feedForm })
 
 // 對話框相關
 const measurementDialogVisible = ref(false)
 const measurementDialogTitle = ref('新增體重記錄')
+const measurementFormRef = ref<FormInstance>()
 const measurementForm = ref({
   id: 0,
   weighedDate: '',
   weightG: 0,
   notes: ''
 })
+const measurementFormRules: FormRules = createWeightRecordFormRules()
 
 const sheddingDialogVisible = ref(false)
 const sheddingDialogTitle = ref('新增蛻皮記錄')
+const sheddingFormRef = ref<FormInstance>()
 const sheddingForm = ref({
   id: 0,
   shedDate: '',
@@ -683,9 +694,11 @@ const sheddingForm = ref({
   status: 'COMPLETE' as 'COMPLETE' | 'PARTIAL' | 'ASSISTED',
   notes: ''
 })
+const sheddingFormRules: FormRules = createSheddingRecordFormRules({ formData: sheddingForm })
 
 const breedingDialogVisible = ref(false)
 const breedingDialogTitle = ref('新增交配記錄')
+const breedingFormRef = ref<FormInstance>()
 const maleSnakeOptions = ref<{ id: number; code: string; label: string }[]>([])
 const breedingForm = ref({
   id: 0,
@@ -698,9 +711,14 @@ const breedingForm = ref({
   survivalCount: null as number | null,
   notes: ''
 })
+const breedingFormRules: FormRules = createBreedingRecordFormRules({ formData: breedingForm })
+const revalidateBreedingFields = (fields: string[]) => {
+  breedingFormRef.value?.validateField(fields, () => {})
+}
 
 const healthDialogVisible = ref(false)
 const healthDialogTitle = ref('新增健康記錄')
+const healthFormRef = ref<FormInstance>()
 const healthForm = ref({
   id: 0,
   recordDate: '',
@@ -715,6 +733,7 @@ const healthForm = ref({
   status: 'ONGOING' as 'ONGOING' | 'RESOLVED',
   notes: ''
 })
+const healthFormRules: FormRules = createHealthRecordFormRules({ formData: healthForm })
 
 // 載入蛇隻資料
 const loadSnakeData = async () => {
@@ -895,6 +914,7 @@ const handleAddFeeding = async () => {
     feedIntervalDays: intervalDays,
     foodItems: [{ feederProductId: defaultProductId, quantity: 1 }]
   }
+  feedFormRef.value?.clearValidate()
   feedDialogVisible.value = true
 }
 
@@ -924,8 +944,18 @@ const removeFeedItem = (index: number) => {
 }
 
 const handleFeedSubmit = async () => {
+  try {
+    await feedFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
   if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !i.feederProductId)) {
     ElMessage.warning('請選擇飼料品項')
+    return
+  }
+  if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 20)) {
+    ElMessage.warning('飼料數量須為 1~20 的整數')
     return
   }
   feedSubmitting.value = true
@@ -996,6 +1026,7 @@ const handleAddBreeding = async () => {
     notes: ''
   }
   await loadMaleSnakeOptions()
+  breedingFormRef.value?.clearValidate()
   breedingDialogVisible.value = true
 }
 
@@ -1013,6 +1044,7 @@ const handleEditBreeding = async (row: BreedingRecord) => {
     notes: row.notes || ''
   }
   await loadMaleSnakeOptions()
+  breedingFormRef.value?.clearValidate()
   breedingDialogVisible.value = true
 }
 
@@ -1032,6 +1064,13 @@ const handleDeleteBreeding = async (row: BreedingRecord) => {
 }
 
 const handleSaveBreeding = async () => {
+  try {
+    await breedingFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
+
   try {
     const form = breedingForm.value
     const payload = {
@@ -1082,6 +1121,7 @@ const handleAddMeasurement = () => {
     weightG: 0,
     notes: ''
   }
+  measurementFormRef.value?.clearValidate()
   measurementDialogVisible.value = true
 }
 
@@ -1093,6 +1133,7 @@ const handleEditMeasurement = (row: WeightRecordItem) => {
     weightG: row.weightG,
     notes: row.notes || ''
   }
+  measurementFormRef.value?.clearValidate()
   measurementDialogVisible.value = true
 }
 
@@ -1112,6 +1153,13 @@ const handleDeleteMeasurement = async (row: WeightRecordItem) => {
 }
 
 const handleSaveMeasurement = async () => {
+  try {
+    await measurementFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
+
   try {
     const form = measurementForm.value
     const payload = {
@@ -1158,6 +1206,7 @@ const handleAddShedding = () => {
     status: 'COMPLETE',
     notes: ''
   }
+  sheddingFormRef.value?.clearValidate()
   sheddingDialogVisible.value = true
 }
 
@@ -1170,6 +1219,7 @@ const handleEditShedding = (row: SheddingRecordItem) => {
     status: row.status,
     notes: row.notes || ''
   }
+  sheddingFormRef.value?.clearValidate()
   sheddingDialogVisible.value = true
 }
 
@@ -1189,6 +1239,13 @@ const handleDeleteShedding = async (row: SheddingRecordItem) => {
 }
 
 const handleSaveShedding = async () => {
+  try {
+    await sheddingFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
+
   try {
     const form = sheddingForm.value
     const payload = {
@@ -1243,6 +1300,7 @@ const handleAddHealth = () => {
     status: 'ONGOING',
     notes: ''
   }
+  healthFormRef.value?.clearValidate()
   healthDialogVisible.value = true
 }
 
@@ -1281,6 +1339,7 @@ const handleEditHealth = async (row: HealthRecordItem) => {
     }
   }
 
+  healthFormRef.value?.clearValidate()
   healthDialogVisible.value = true
 }
 
@@ -1313,19 +1372,14 @@ const handleDeleteHealth = async (row: HealthRecordItem) => {
 
 const handleSaveHealth = async () => {
   try {
-    const form = healthForm.value
+    await healthFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
 
-    // 验证：如果有就医，必须填写看诊日期和金额
-    if (form.hasVetVisit) {
-      if (!form.consultationDate) {
-        ElMessage.warning('請填寫看診日期')
-        return
-      }
-      if (!form.consultationCost || form.consultationCost <= 0) {
-        ElMessage.warning('請填寫看診金額')
-        return
-      }
-    }
+  try {
+    const form = healthForm.value
 
     const payload = {
       snakeId: snakeId.value,

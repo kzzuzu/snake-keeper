@@ -209,10 +209,10 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="入手成本">
+        <el-form-item label="入手成本" prop="acquisitionCost">
           <el-input v-model="formData.acquisitionCost" type="number"/>
         </el-form-item>
-        <el-form-item label="售出價格">
+        <el-form-item label="售出價格" prop="salePrice">
           <el-input v-model="formData.salePrice" type="number"/>
         </el-form-item>
         <el-form-item label="預計用途">
@@ -238,6 +238,7 @@ import type {FormInstance, FormRules} from 'element-plus'
 import {snakeApi, type SnakeData} from '@/api/snakeApi'
 import {speciesApi, type SpeciesData} from '@/api/speciesApi'
 import {useSnakeStore} from '@/stores/snakeStore'
+import {createSnakeFormRules} from '@/validators/snakeRules'
 
 const router = useRouter()
 const route = useRoute()
@@ -248,50 +249,6 @@ const PAGE_STATUSES = ['DEAD']
 
 // 表單 ref
 const formRef = ref<FormInstance>()
-
-// 表單驗證規則
-const formRules: FormRules = {
-  speciesId: [
-    {required: true, message: '請選擇品種', trigger: 'change'}
-  ],
-  gender: [
-    {required: true, message: '請選擇性別', trigger: 'change'}
-  ],
-  birthYear: [
-    {required: true, message: '請輸入出生年', trigger: 'blur'},
-    {pattern: /^\d{2}$/, message: '請輸入兩位數字', trigger: 'blur'}
-  ],
-  growthStage: [
-    {required: true, message: '請選擇階段', trigger: 'change'}
-  ],
-  source: [
-    {required: true, message: '請選擇來源', trigger: 'change'}
-  ],
-  arrivalDate: [
-    {required: true, message: '請選擇到場日期', trigger: 'change'}
-  ],
-  status: [
-    {required: true, message: '請選擇目前狀態', trigger: 'change'}
-  ],
-  departureDate: [
-    {
-      validator: (rule, value, callback) => {
-        if (value && formData.value.arrivalDate) {
-          const arrival = new Date(formData.value.arrivalDate)
-          const departure = new Date(value)
-          if (departure < arrival) {
-            callback(new Error('離場日期不能早於到場日期'))
-          } else {
-            callback()
-          }
-        } else {
-          callback()
-        }
-      },
-      trigger: 'change'
-    }
-  ]
-}
 
 
 // 品種選項（從後端動態載入）
@@ -462,6 +419,7 @@ const defaultForm = (): SnakeData => ({
   notes: ''
 })
 const formData = ref<SnakeData>(defaultForm())
+const formRules: FormRules = createSnakeFormRules({ formData })
 
 const handleViewDetail = (row: SnakeData) => {
   router.push(`/snakes/detail/${row.code}`)

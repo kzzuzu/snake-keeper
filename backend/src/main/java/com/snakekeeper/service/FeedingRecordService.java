@@ -60,7 +60,7 @@ public class FeedingRecordService {
         if (request.getFedDate() == null)  throw new BusinessException("fedDate 不能為空");
         if (request.getResult() == null)   throw new BusinessException("result 不能為空");
 
-        String result = request.getResult().toUpperCase();
+        String result = convertResultToEnglish(request.getResult());
         boolean ate = "ATE".equals(result);
 
         if (ate && (request.getItems() == null || request.getItems().isEmpty())) {
