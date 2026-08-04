@@ -139,7 +139,7 @@
 
     <!-- 編輯訂單對話框 -->
     <el-dialog v-model="editDialogVisible" title="編輯訂單" width="600px" top="5vh">
-      <el-form ref="editFormRef" :model="editFormData" label-width="110px">
+      <el-form ref="editFormRef" :model="editFormData" :rules="editFormRules" label-width="110px">
         <el-form-item label="客戶" prop="customerId">
           <el-select
             v-model="editFormData.customerId"
@@ -155,7 +155,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="訂單日期">
+        <el-form-item label="訂單日期" prop="orderDate">
           <el-date-picker
             v-model="editFormData.orderDate"
             type="date"
@@ -164,7 +164,7 @@
             style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="配送方式">
+        <el-form-item label="配送方式" prop="deliveryMethod">
           <el-select v-model="editFormData.deliveryMethod" style="width: 100%">
             <el-option label="宅配(黑貓)" value="KURONEKO" />
             <el-option label="宅配(空軍)" value="AIR" />
@@ -172,7 +172,7 @@
             <el-option label="親送" value="PERSONAL" />
           </el-select>
         </el-form-item>
-        <el-form-item label="付款方式">
+        <el-form-item label="付款方式" prop="paymentMethod">
           <el-select v-model="editFormData.paymentMethod" style="width: 100%">
             <el-option label="銀行轉帳" value="BANK_TRANSFER" />
             <el-option label="現金" value="CASH" />
@@ -180,7 +180,7 @@
             <el-option label="行動支付" value="MOBILE_PAYMENT" />
           </el-select>
         </el-form-item>
-        <el-form-item label="訂單狀態">
+        <el-form-item label="訂單狀態" prop="orderStatus">
           <el-select v-model="editFormData.orderStatus" style="width: 100%">
             <el-option label="待確認" value="PENDING" />
             <el-option label="已確認" value="CONFIRMED" />
@@ -189,7 +189,7 @@
             <el-option label="已取消" value="CANCELLED" />
           </el-select>
         </el-form-item>
-        <el-form-item label="付款狀態">
+        <el-form-item label="付款狀態" prop="paymentStatus">
           <el-select v-model="editFormData.paymentStatus" style="width: 100%">
             <el-option label="未付款" value="UNPAID" />
             <el-option label="訂金已付" value="DEPOSIT_PAID" />
@@ -197,17 +197,17 @@
             <el-option label="已退款" value="REFUNDED" />
           </el-select>
         </el-form-item>
-        <el-form-item label="原價合計">
-          <el-input-number v-model="editFormData.subtotal" :min="0" :precision="0" style="width: 100%" />
+        <el-form-item label="原價合計" prop="subtotal">
+          <el-input-number v-model="editFormData.subtotal" :precision="0" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="整筆折扣">
-          <el-input-number v-model="editFormData.discountAmount" :min="0" :precision="0" style="width: 100%" />
+        <el-form-item label="整筆折扣" prop="discountAmount">
+          <el-input-number v-model="editFormData.discountAmount" :precision="0" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="總金額">
-          <el-input-number v-model="editFormData.totalAmount" :min="0" :precision="0" style="width: 100%" />
+        <el-form-item label="總金額" prop="totalAmount">
+          <el-input-number v-model="editFormData.totalAmount" :precision="0" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="訂金金額">
-          <el-input-number v-model="editFormData.depositAmount" :min="0" :precision="0" style="width: 100%" />
+        <el-form-item label="訂金金額" prop="depositAmount">
+          <el-input-number v-model="editFormData.depositAmount" :precision="0" style="width: 100%" />
         </el-form-item>
         <el-form-item label="訂金付款日期">
           <el-date-picker
@@ -338,6 +338,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { orderApi, type OrderData, type OrderItemData } from '@/api/orderApi'
 import { useCustomerStore } from '@/stores/customerStore'
 import { WarnTriangleFilled } from '@element-plus/icons-vue'
+import { createOrderEditFormRules } from '@/validators/orderEditRules'
 
 const router = useRouter()
 const route = useRoute()
@@ -346,7 +347,9 @@ const pendingSnakeId = ref<number | null>(null)
 const formRef = ref<FormInstance>()
 const saving = ref(false)
 const editDialogVisible = ref(false)
+const editFormRef = ref<FormInstance>()
 const editFormData = ref<OrderData>({} as OrderData)
+const editFormRules: FormRules = createOrderEditFormRules({ formData: editFormData })
 
 const formRules: FormRules = {
   customerId:     [{ required: true, message: '請選擇客戶', trigger: 'change' }],
@@ -459,6 +462,7 @@ const handleAdd = () => {
 
 const handleEditOrder = (row: OrderData) => {
   editFormData.value = { ...row }
+  editFormRef.value?.clearValidate()
   editDialogVisible.value = true
 }
 
@@ -474,6 +478,12 @@ const cancelActiveItems = ref<OrderItemData[]>([])
 
 const handleSaveEdit = async () => {
   if (saving.value) return
+  try {
+    await editFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
   const originalStatus = tableData.value.find(o => o.id === editFormData.value.id)?.orderStatus
   const isChangingToCancel = editFormData.value.orderStatus === 'CANCELLED' && originalStatus !== 'CANCELLED'
 

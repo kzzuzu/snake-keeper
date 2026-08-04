@@ -207,14 +207,14 @@
 
     <!-- 編輯基本資訊 -->
     <el-dialog v-model="editBasicVisible" title="編輯基本資訊" width="500px">
-      <el-form :model="basicFormData" label-width="100px">
-        <el-form-item label="訂單日期">
+      <el-form ref="basicFormRef" :model="basicFormData" :rules="basicFormRules" label-width="100px">
+        <el-form-item label="訂單日期" prop="orderDate">
           <el-date-picker
               v-model="basicFormData.orderDate"
               type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="配送方式">
+        <el-form-item label="配送方式" prop="deliveryMethod">
           <el-select v-model="basicFormData.deliveryMethod" style="width: 100%">
             <el-option label="宅配(黑貓)" value="KURONEKO"/>
             <el-option label="宅配(空軍)" value="AIR"/>
@@ -222,7 +222,7 @@
             <el-option label="親送" value="PERSONAL"/>
           </el-select>
         </el-form-item>
-        <el-form-item label="訂單狀態">
+        <el-form-item label="訂單狀態" prop="orderStatus">
           <el-select v-model="basicFormData.orderStatus" style="width: 100%">
             <el-option label="待確認" value="PENDING"/>
             <el-option label="已確認" value="CONFIRMED"/>
@@ -244,8 +244,8 @@
 
     <!-- 編輯付款資訊 -->
     <el-dialog v-model="editPaymentVisible" title="編輯付款資訊" width="500px">
-      <el-form :model="paymentFormData" label-width="120px">
-        <el-form-item label="付款狀態">
+      <el-form ref="paymentFormRef" :model="paymentFormData" :rules="paymentFormRules" label-width="120px">
+        <el-form-item label="付款狀態" prop="paymentStatus">
           <el-select v-model="paymentFormData.paymentStatus" style="width: 100%">
             <el-option label="未付款" value="UNPAID"/>
             <el-option label="訂金已付" value="DEPOSIT_PAID"/>
@@ -278,8 +278,8 @@
           <el-input :value="`$${computedItemsDiscount}`" disabled style="width: 100%"/>
           <div style="font-size: 12px; color: #909399; margin-top: 4px;">由訂單品項自動計算</div>
         </el-form-item>
-        <el-form-item label="整筆折扣">
-          <el-input-number v-model="paymentFormData.discountAmount" :min="0" :precision="0" style="width: 100%"/>
+        <el-form-item label="整筆折扣" prop="discountAmount">
+          <el-input-number v-model="paymentFormData.discountAmount" :precision="0" style="width: 100%"/>
         </el-form-item>
         <el-form-item label="總金額">
           <el-input :value="`$${formTotalAmount}`" disabled style="width: 100%"/>
@@ -288,10 +288,10 @@
             <div v-if="paymentFormData.discountAmount > 0 && formTotalAmount === 0" style="font-size: 12px; color: #e6a23c; margin-top: 4px;">整筆折扣超過品項實際售價合計，總金額以 $0 計算</div>
           </div>
         </el-form-item>
-        <el-form-item label="訂金金額">
-          <el-input-number v-model="paymentFormData.depositAmount" :min="0" :precision="0" style="width: 100%"/>
+        <el-form-item label="訂金金額" prop="depositAmount">
+          <el-input-number v-model="paymentFormData.depositAmount" :precision="0" style="width: 100%"/>
         </el-form-item>
-        <el-form-item label="訂金付款日期">
+        <el-form-item label="訂金付款日期" prop="depositPaidDate">
           <el-date-picker
               v-model="paymentFormData.depositPaidDate"
               type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%"
@@ -301,7 +301,7 @@
           <el-input :value="`$${formBalanceAmount}`" disabled style="width: 100%"/>
           <div style="font-size: 12px; color: #909399; margin-top: 4px;">總金額 - 訂金金額</div>
         </el-form-item>
-        <el-form-item label="尾款付款日期">
+        <el-form-item label="尾款付款日期" prop="balancePaidDate">
           <el-date-picker
               v-model="paymentFormData.balancePaidDate"
               type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%"
@@ -322,7 +322,7 @@
 
     <!-- 編輯物流資訊 -->
     <el-dialog v-model="editLogisticsVisible" title="編輯物流資訊" width="500px">
-      <el-form :model="logisticsFormData" label-width="100px">
+      <el-form ref="logisticsFormRef" :model="logisticsFormData" :rules="logisticsFormRules" label-width="100px">
         <el-form-item label="物流種類">
           <el-select v-model="logisticsFormData.deliveryMethod" style="width: 100%">
             <el-option label="宅配(黑貓)" value="KURONEKO"/>
@@ -340,7 +340,7 @@
               type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="送達日期">
+        <el-form-item label="送達日期" prop="deliveredDate">
           <el-date-picker
               v-model="logisticsFormData.deliveredDate"
               type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%"
@@ -362,17 +362,17 @@
       >
         此欄位為手動填寫，系統不會自動累加。若有多次退款或補款，請自行加總後填入最終金額。
       </el-alert>
-      <el-form :model="refundFormData" label-width="100px">
+      <el-form ref="refundFormRef" :model="refundFormData" :rules="refundFormRules" label-width="100px">
         <el-form-item label="款項類型">
           <el-radio-group v-model="refundFormData.refundDirection" style="width: 100%">
             <el-radio-button value="TO_CUSTOMER">退款給客戶</el-radio-button>
             <el-radio-button value="FROM_CUSTOMER">客戶需補款</el-radio-button>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="退款金額">
-          <el-input-number v-model="refundFormData.refundAmount" :min="0" :precision="0" style="width: 100%"/>
+        <el-form-item label="退款金額" prop="refundAmount">
+          <el-input-number v-model="refundFormData.refundAmount" :precision="0" style="width: 100%"/>
         </el-form-item>
-        <el-form-item label="退款日期">
+        <el-form-item label="退款日期" prop="refundDate">
           <el-date-picker
               v-model="refundFormData.refundDate"
               type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%"
@@ -407,10 +407,10 @@
           </el-select>
         </el-form-item>
         <el-form-item label="原價" prop="originalPrice">
-          <el-input-number v-model="itemFormData.originalPrice" :min="0" :precision="0" style="width: 100%"/>
+          <el-input-number v-model="itemFormData.originalPrice" :precision="0" style="width: 100%"/>
         </el-form-item>
-        <el-form-item label="品項折扣">
-          <el-input-number v-model="itemFormData.discountAmount" :min="0" :precision="0" style="width: 100%"/>
+        <el-form-item label="品項折扣" prop="discountAmount">
+          <el-input-number v-model="itemFormData.discountAmount" :precision="0" style="width: 100%"/>
         </el-form-item>
         <el-form-item label="折扣備註">
           <el-input v-model="itemFormData.discountNotes" placeholder="選填"/>
@@ -430,17 +430,17 @@
     </el-dialog>
     <!-- 編輯品項對話框 -->
     <el-dialog v-model="editItemDialogVisible" title="編輯品項" width="500px">
-      <el-form :model="editItemFormData" label-width="120px">
-        <el-form-item label="原價" required>
-          <el-input-number v-model="editItemFormData.originalPrice" :min="0" :precision="0" style="width: 100%"/>
+      <el-form ref="editItemFormRef" :model="editItemFormData" :rules="editItemFormRules" label-width="120px">
+        <el-form-item label="原價" prop="originalPrice">
+          <el-input-number v-model="editItemFormData.originalPrice" :precision="0" style="width: 100%"/>
         </el-form-item>
-        <el-form-item label="品項折扣">
-          <el-input-number v-model="editItemFormData.discountAmount" :min="0" :precision="0" style="width: 100%"/>
+        <el-form-item label="品項折扣" prop="discountAmount">
+          <el-input-number v-model="editItemFormData.discountAmount" :precision="0" style="width: 100%"/>
         </el-form-item>
         <el-form-item label="折扣備註">
           <el-input v-model="editItemFormData.discountNotes" placeholder="選填"/>
         </el-form-item>
-        <el-form-item label="實際售價" required>
+        <el-form-item label="實際售價" prop="actualPrice">
           <el-input-number v-model="editItemFormData.actualPrice" :min="0" :precision="0" style="width: 100%" disabled/>
           <div style="width: 100%">
             <div style="font-size: 12px; color: #909399; margin-top: 4px;">原價 - 品項折扣</div>
@@ -488,8 +488,8 @@
       >
         此為訂單最後一筆有效品項，退貨後訂單狀態將自動變更為「已取消」。
       </el-alert>
-      <el-form :model="returnFormData" label-width="100px">
-        <el-form-item label="退貨原因" required>
+      <el-form ref="returnFormRef" :model="returnFormData" :rules="returnFormRules" label-width="100px">
+        <el-form-item label="退貨原因" prop="returnReason">
           <el-radio-group v-model="returnFormData.returnReason">
             <el-radio value="DEAD">死亡</el-radio>
             <el-radio value="SICK">生病</el-radio>
@@ -523,6 +523,11 @@ import {orderApi, type OrderData, type OrderItemData} from '@/api/orderApi'
 import {useSnakeStore} from '@/stores/snakeStore'
 import {useCustomerStore} from '@/stores/customerStore'
 import {snakeOptionLabel} from '@/utils/snakeUtils'
+import {createOrderBasicFormRules} from '@/validators/orderBasicRules'
+import {createOrderPaymentFormRules} from '@/validators/orderPaymentRules'
+import {createOrderLogisticsFormRules} from '@/validators/orderLogisticsRules'
+import {createOrderRefundFormRules} from '@/validators/orderRefundRules'
+import {createOrderEditItemFormRules, createOrderReturnFormRules} from '@/validators/orderItemRules'
 
 const route = useRoute()
 const router = useRouter()
@@ -659,6 +664,23 @@ const refundFormData = ref({
   refundNotes: ''
 })
 
+const basicFormRef = ref<FormInstance>()
+const basicFormRules: FormRules = createOrderBasicFormRules()
+
+const paymentFormRef = ref<FormInstance>()
+const paymentOrderDate = computed(() => order.value?.orderDate)
+const paymentFormRules: FormRules = createOrderPaymentFormRules({
+  formData: paymentFormData,
+  totalAmount: formTotalAmount,
+  orderDate: paymentOrderDate
+})
+
+const logisticsFormRef = ref<FormInstance>()
+const logisticsFormRules: FormRules = createOrderLogisticsFormRules({ formData: logisticsFormData })
+
+const refundFormRef = ref<FormInstance>()
+const refundFormRules: FormRules = createOrderRefundFormRules({ formData: refundFormData })
+
 const handleEditBasic = () => {
   basicFormData.value = {
     orderDate: order.value?.orderDate || '',
@@ -666,6 +688,7 @@ const handleEditBasic = () => {
     orderStatus: order.value?.orderStatus || '',
     notes: order.value?.notes || ''
   }
+  basicFormRef.value?.clearValidate()
   editBasicVisible.value = true
 }
 
@@ -693,6 +716,7 @@ const handleEditPayment = () => {
     balancePaidDate: order.value?.balancePaidDate || '',
     paymentNotes: order.value?.paymentNotes || ''
   }
+  paymentFormRef.value?.clearValidate()
   editPaymentVisible.value = true
 }
 
@@ -703,6 +727,7 @@ const handleEditLogistics = () => {
     shippedDate: order.value?.shippedDate || '',
     deliveredDate: order.value?.deliveredDate || ''
   }
+  logisticsFormRef.value?.clearValidate()
   editLogisticsVisible.value = true
 }
 
@@ -710,9 +735,10 @@ const handleEditRefund = () => {
   refundFormData.value = {
     refundAmount: order.value?.refundAmount || 0,
     refundDirection: order.value?.refundDirection || 'TO_CUSTOMER',
-    refundDate: order.value?.refundDate || '',
+    refundDate: order.value?.refundDate || new Date().toISOString().split('T')[0],
     refundNotes: order.value?.refundNotes || ''
   }
+  refundFormRef.value?.clearValidate()
   editRefundVisible.value = true
 }
 
@@ -725,6 +751,12 @@ watch(() => basicFormData.value.deliveryMethod, (method) => {
 
 // 基本資訊保存
 const handleSaveBasic = async () => {
+  try {
+    await basicFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
   if (basicFormData.value.orderStatus === 'CANCELLED' && order.value?.orderStatus !== 'CANCELLED') {
     editBasicVisible.value = false
     const statuses: Record<number, string> = {}
@@ -785,9 +817,10 @@ const handleConfirmCancel = async () => {
 
 // 付款資訊保存
 const handleSavePayment = async () => {
-  const deposit = Number(paymentFormData.value.depositAmount ?? 0)
-  if (deposit > formTotalAmount.value) {
-    ElMessage.warning('訂金金額不能超過總金額')
+  try {
+    await paymentFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
     return
   }
   loading.value = true
@@ -814,6 +847,12 @@ const handleSavePayment = async () => {
 
 // 物流資訊保存
 const handleSaveLogistics = async () => {
+  try {
+    await logisticsFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
   loading.value = true
   try {
     const res = await orderApi.updateLogisticsInfo(orderId, logisticsFormData.value)
@@ -833,6 +872,12 @@ const handleSaveLogistics = async () => {
 
 // 退款資訊保存
 const handleSaveRefund = async () => {
+  try {
+    await refundFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
   loading.value = true
   try {
     const res = await orderApi.updateRefundInfo(orderId, refundFormData.value)
@@ -856,9 +901,8 @@ const itemDialogVisible = ref(false)
 const itemFormRef = ref<FormInstance>()
 
 const itemFormRules: FormRules = {
-  snakeId: [{required: true, message: '請選擇代號', trigger: 'change'}],
-  originalPrice: [{required: true, message: '請輸入原價', trigger: 'blur'}],
-  actualPrice: [{required: true, message: '請輸入實際售價', trigger: 'blur'}]
+  ...createOrderEditItemFormRules(),
+  snakeId: [{required: true, message: '請選擇代號', trigger: 'change'}]
 }
 
 const defaultItemForm = (): OrderItemData => ({
@@ -910,10 +954,13 @@ const handleSaveItem = async () => {
 const returnDialogVisible = ref(false)
 const returnTargetItem = ref<OrderItemData | null>(null)
 const returnFormData = ref({returnReason: '', returnNotes: ''})
+const returnFormRef = ref<FormInstance>()
+const returnFormRules: FormRules = createOrderReturnFormRules()
 
 const handleReturnItem = (row: OrderItemData) => {
   returnTargetItem.value = row
   returnFormData.value = {returnReason: '', returnNotes: ''}
+  returnFormRef.value?.clearValidate()
   returnDialogVisible.value = true
 }
 
@@ -922,8 +969,10 @@ const RETURN_REASON_LABELS: Record<string, string> = {
 }
 
 const handleSaveReturn = async () => {
-  if (!returnFormData.value.returnReason) {
-    ElMessage.warning('請選擇退貨原因')
+  try {
+    await returnFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
     return
   }
   loading.value = true
@@ -953,7 +1002,7 @@ const handleSaveReturn = async () => {
           order.value.orderStatusLabel = '已取消'
         }
       }
-      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDirection: 'TO_CUSTOMER', refundDate: '', refundNotes: '' }
+      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDirection: 'TO_CUSTOMER', refundDate: new Date().toISOString().split('T')[0], refundNotes: '' }
       editRefundVisible.value = true
     } else {
       ElMessage.error(res.message || '退貨失敗')
@@ -970,6 +1019,8 @@ const handleSaveReturn = async () => {
 const editItemDialogVisible = ref(false)
 const editItemTargetId = ref<number | null>(null)
 const editItemFormData = ref({originalPrice: 0, discountAmount: 0, discountNotes: '', actualPrice: 0})
+const editItemFormRef = ref<FormInstance>()
+const editItemFormRules: FormRules = createOrderEditItemFormRules()
 
 watch(
     [() => itemFormData.value.originalPrice, () => itemFormData.value.discountAmount],
@@ -997,11 +1048,18 @@ const handleEditItem = (row: OrderItemData) => {
     discountNotes: row.discountNotes ?? '',
     actualPrice: row.actualPrice
   }
+  editItemFormRef.value?.clearValidate()
   editItemDialogVisible.value = true
 }
 
 const handleSaveEditItem = async () => {
   if (!editItemTargetId.value) return
+  try {
+    await editItemFormRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
+    return
+  }
   loading.value = true
   try {
     const res = await orderApi.updateOrderItem(orderId, editItemTargetId.value, editItemFormData.value)

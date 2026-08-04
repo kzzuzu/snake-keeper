@@ -126,9 +126,9 @@
         width="600px"
         :close-on-click-modal="false"
     >
-      <el-form :model="form" label-width="100px">
+      <el-form ref="formRef" :model="form" :rules="formRules" label-width="100px">
 
-        <el-form-item label="公蛇" required>
+        <el-form-item label="公蛇" prop="maleSnakeId">
           <el-select
               v-model="form.maleSnakeId"
               placeholder="選擇公蛇"
@@ -144,7 +144,7 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="母蛇" required>
+        <el-form-item label="母蛇" prop="femaleSnakeId">
           <el-select
               v-model="form.femaleSnakeId"
               placeholder="選擇母蛇"
@@ -170,7 +170,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="交配開始" required>
+        <el-form-item label="交配開始" prop="breedingStartDate">
           <el-date-picker
               v-model="form.breedingStartDate"
               type="date"
@@ -178,10 +178,11 @@
               format="YYYY-MM-DD"
               value-format="YYYY-MM-DD"
               style="width: 100%"
+              @change="revalidateBreedingFields(['breedingEndDate', 'eggLayingDate', 'hatchingDate'])"
           />
         </el-form-item>
 
-        <el-form-item label="交配結束">
+        <el-form-item label="交配結束" prop="breedingEndDate">
           <el-date-picker
               v-model="form.breedingEndDate"
               type="date"
@@ -189,10 +190,11 @@
               format="YYYY-MM-DD"
               value-format="YYYY-MM-DD"
               style="width: 100%"
+              @change="revalidateBreedingFields(['eggLayingDate'])"
           />
         </el-form-item>
 
-          <el-form-item label="產卵日期">
+          <el-form-item label="產卵日期" prop="eggLayingDate">
             <el-date-picker
                 v-model="form.eggLayingDate"
                 type="date"
@@ -200,10 +202,11 @@
                 format="YYYY-MM-DD"
                 value-format="YYYY-MM-DD"
                 style="width: 100%"
+                @change="revalidateBreedingFields(['hatchingDate'])"
             />
           </el-form-item>
 
-          <el-form-item label="孵化日期">
+          <el-form-item label="孵化日期" prop="hatchingDate">
             <el-date-picker
                 v-model="form.hatchingDate"
                 type="date"
@@ -214,21 +217,20 @@
             />
           </el-form-item>
 
-          <el-form-item label="生蛋數">
+          <el-form-item label="生蛋數" prop="eggCount">
             <el-input-number
                 v-model="form.eggCount"
-                :min="0"
-                :max="999"
+                :precision="0"
                 placeholder="選填"
                 style="width: 100%"
+                @change="revalidateBreedingFields(['survivalCount'])"
             />
           </el-form-item>
 
-          <el-form-item label="成功存活數">
+          <el-form-item label="成功存活數" prop="survivalCount">
             <el-input-number
                 v-model="form.survivalCount"
-                :min="0"
-                :max="999"
+                :precision="0"
                 placeholder="選填"
                 style="width: 100%"
             />
@@ -251,10 +253,12 @@
 import {ref, computed, onMounted} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
+import type {FormInstance, FormRules} from 'element-plus'
 import {breedingApi, type BreedingRecord} from '@/api/breedingApi'
 import type {SnakeData} from '@/api/snakeApi'
 import {useSnakeStore} from '@/stores/snakeStore'
 import {snakeOptionLabel} from '@/utils/snakeUtils'
+import {createBreedingIndexFormRules} from '@/validators/breedingIndexRules'
 
 const router = useRouter()
 const loading = ref(false)
@@ -384,12 +388,19 @@ const emptyForm = (): BreedingRecord => ({
 })
 
 const form = ref<BreedingRecord>(emptyForm())
+const formRef = ref<FormInstance>()
+const formRules: FormRules = createBreedingIndexFormRules({ formData: form })
+
+const revalidateBreedingFields = (fields: string[]) => {
+  formRef.value?.validateField(fields, () => {})
+}
 
 const openCreateDialog = () => {
   isEditing.value = false
   editId.value = null
   form.value = emptyForm()
   generateBatchCode()
+  formRef.value?.clearValidate()
   dialogVisible.value = true
 }
 
@@ -397,6 +408,7 @@ const openEditDialog = (row: BreedingRecord) => {
   isEditing.value = true
   editId.value = row.id!
   form.value = {...row}
+  formRef.value?.clearValidate()
   dialogVisible.value = true
 }
 
@@ -424,8 +436,10 @@ const generateBatchCode = () => {
 }
 
 const handleSubmit = async () => {
-  if (!form.value.maleSnakeId || !form.value.femaleSnakeId) {
-    ElMessage.warning('請選擇公蛇與母蛇')
+  try {
+    await formRef.value?.validate()
+  } catch {
+    ElMessage.warning('請檢查表單必填欄位')
     return
   }
 

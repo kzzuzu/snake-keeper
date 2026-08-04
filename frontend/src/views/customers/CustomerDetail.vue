@@ -98,7 +98,7 @@
         <el-form-item label="手機號碼" prop="phone">
           <el-input v-model="formData.phone" placeholder="選填" />
         </el-form-item>
-        <el-form-item label="Email">
+        <el-form-item label="Email" prop="email">
           <el-input v-model="formData.email" placeholder="選填" />
         </el-form-item>
         <el-form-item label="國家">
@@ -110,7 +110,7 @@
         <el-form-item label="郵遞區號">
           <el-input v-model="formData.postalCode" placeholder="選填" style="width: 160px" />
         </el-form-item>
-        <el-form-item label="統一編號">
+        <el-form-item label="統一編號" prop="taxId">
           <el-input v-model="formData.taxId" placeholder="選填" style="width: 200px" />
         </el-form-item>
         <el-form-item label="偏好配送時間">
@@ -128,7 +128,7 @@
         <el-form-item label="銀行">
           <el-input v-model="formData.bank" clearable placeholder="選填" />
         </el-form-item>
-        <el-form-item label="帳號末五碼">
+        <el-form-item label="帳號末五碼" prop="accountLastFive">
           <el-input v-model="formData.accountLastFive" clearable placeholder="選填" maxlength="5" />
         </el-form-item>
         <el-form-item label="備註">
@@ -151,6 +151,7 @@ import { ArrowLeft } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { customerApi, type CustomerData } from '@/api/customerApi'
 import { orderApi, type OrderData } from '@/api/orderApi'
+import { createCustomerFormRules } from '@/validators/customerRules'
 
 const route = useRoute()
 const router = useRouter()
@@ -165,9 +166,7 @@ const customer = ref<CustomerData>({
 
 const formData = ref<CustomerData>({ name: '', phone: '' })
 
-const formRules: FormRules = {
-  name: [{ required: true, message: '請輸入姓名', trigger: 'blur' }]
-}
+const formRules: FormRules = createCustomerFormRules()
 
 const orders = ref<OrderData[]>([])
 const ordersLoading = ref(false)
