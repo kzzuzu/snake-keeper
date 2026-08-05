@@ -2,8 +2,11 @@ import type { FormRules } from 'element-plus'
 import type { Ref } from 'vue'
 import { isDateBefore } from '@/utils/dateCompare'
 
+const ACCOUNT_LAST_FIVE_PATTERN = /^\d{5}$/
+
 interface OrderPaymentFormData {
   paymentStatus: string
+  accountLastFive?: string | null
   discountAmount?: number | null
   depositAmount?: number | null
   depositPaidDate?: string | null
@@ -21,6 +24,18 @@ export function createOrderPaymentFormRules(ctx: OrderPaymentRuleContext): FormR
 
   return {
     paymentStatus: [{ required: true, message: '請選擇付款狀態', trigger: 'change' }],
+    accountLastFive: [
+      {
+        validator: (_rule, value, callback) => {
+          if (value && !ACCOUNT_LAST_FIVE_PATTERN.test(value)) {
+            callback(new Error('帳號末五碼需為 5 碼數字'))
+            return
+          }
+          callback()
+        },
+        trigger: 'blur'
+      }
+    ],
     discountAmount: [
       {
         validator: (_rule, value, callback) => {

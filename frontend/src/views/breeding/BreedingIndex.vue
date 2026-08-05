@@ -439,7 +439,6 @@ const handleSubmit = async () => {
   try {
     await formRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
 

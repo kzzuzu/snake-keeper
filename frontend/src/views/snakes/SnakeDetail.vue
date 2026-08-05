@@ -447,23 +447,32 @@
             <div v-for="(item, index) in feedForm.foodItems" :key="index" style="margin-bottom: 8px">
               <el-row :gutter="8" align="middle">
                 <el-col :span="14">
-                  <el-select v-model="item.feederProductId" placeholder="選擇飼料" style="width: 100%">
-                    <el-option
-                        v-for="p in feederProducts"
-                        :key="p.id"
-                        :label="p.name"
-                        :value="p.id"
-                    />
-                  </el-select>
+                  <el-form-item :prop="`foodItems.${index}.feederProductId`" :rules="foodItemFeederProductIdRules" :show-message="false" label-width="0" style="margin-bottom: 0">
+                    <el-select v-model="item.feederProductId" placeholder="選擇飼料" style="width: 100%">
+                      <el-option
+                          v-for="p in feederProducts"
+                          :key="p.id"
+                          :label="p.name"
+                          :value="p.id"
+                      />
+                    </el-select>
+                  </el-form-item>
                 </el-col>
                 <el-col :span="6">
-                  <el-input-number v-model="item.quantity" :precision="0" style="width: 100%"/>
+                  <el-form-item :prop="`foodItems.${index}.quantity`" :rules="foodItemQuantityRules" :show-message="false" label-width="0" style="margin-bottom: 0">
+                    <el-input-number v-model="item.quantity" :precision="0" style="width: 100%"/>
+                  </el-form-item>
                 </el-col>
                 <el-col :span="4">
                   <el-button type="danger" size="small" @click="removeFeedItem(index)" :disabled="feedForm.foodItems.length === 1">刪除</el-button>
                 </el-col>
               </el-row>
             </div>
+            <!-- 純粹用來顯示整體錯誤訊息，刻意不包住上面的欄位，避免 Element Plus 的
+                 .el-form-item.is-error 樣式往下波及所有巢狀 input（不分是哪一列出錯都會標紅）。
+                 margin-bottom 需明確指定，否則會被 .el-form-item .el-form-item{margin-bottom:0}
+                 這條巢狀規則蓋掉，導致絕對定位的錯誤文字跟下方的「＋新增飼料」按鈕重疊 -->
+            <el-form-item prop="foodItems" label-width="0" style="margin-bottom: 18px"/>
             <el-button type="primary" plain size="small" @click="addFeedItem" style="width: 100%">＋ 新增飼料</el-button>
           </div>
         </el-form-item>
@@ -592,7 +601,7 @@ import { expenseApi } from '@/api/expenseApi'
 import { createHealthRecordFormRules } from '@/validators/healthRecordRules'
 import { createWeightRecordFormRules } from '@/validators/weightRecordRules'
 import { createSheddingRecordFormRules } from '@/validators/sheddingRecordRules'
-import { createFeedingRecordFormRules } from '@/validators/feedingRecordRules'
+import { createFeedingRecordFormRules, foodItemFeederProductIdRules, foodItemQuantityRules } from '@/validators/feedingRecordRules'
 import { createBreedingRecordFormRules } from '@/validators/breedingRecordRules'
 
 const route = useRoute()
@@ -940,6 +949,7 @@ const addFeedItem = () => {
 const removeFeedItem = (index: number) => {
   if (feedForm.value.foodItems.length > 1) {
     feedForm.value.foodItems.splice(index, 1)
+    feedFormRef.value?.clearValidate()
   }
 }
 
@@ -947,15 +957,6 @@ const handleFeedSubmit = async () => {
   try {
     await feedFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
-    return
-  }
-  if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !i.feederProductId)) {
-    ElMessage.warning('請選擇飼料品項')
-    return
-  }
-  if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 20)) {
-    ElMessage.warning('飼料數量須為 1~20 的整數')
     return
   }
   feedSubmitting.value = true
@@ -1067,7 +1068,6 @@ const handleSaveBreeding = async () => {
   try {
     await breedingFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
 
@@ -1156,7 +1156,6 @@ const handleSaveMeasurement = async () => {
   try {
     await measurementFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
 
@@ -1242,7 +1241,6 @@ const handleSaveShedding = async () => {
   try {
     await sheddingFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
 
