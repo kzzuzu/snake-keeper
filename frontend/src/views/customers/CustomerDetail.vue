@@ -107,8 +107,8 @@
         <el-form-item label="地址">
           <el-input v-model="formData.address" placeholder="選填" />
         </el-form-item>
-        <el-form-item label="郵遞區號">
-          <el-input v-model="formData.postalCode" placeholder="選填" style="width: 160px" />
+        <el-form-item label="郵遞區號" prop="postalCode">
+          <el-input v-model="formData.postalCode" placeholder="選填" maxlength="6" style="width: 160px" />
         </el-form-item>
         <el-form-item label="統一編號" prop="taxId">
           <el-input v-model="formData.taxId" placeholder="選填" style="width: 200px" />

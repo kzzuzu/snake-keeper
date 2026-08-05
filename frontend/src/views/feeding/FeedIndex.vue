@@ -187,21 +187,25 @@
             <div v-for="(item, index) in feedForm.foodItems" :key="index" style="margin-bottom: 8px">
               <el-row :gutter="8" align="middle">
                 <el-col :span="14">
-                  <el-select v-model="item.feederProductId" placeholder="選擇飼料" style="width: 100%">
-                    <el-option
-                        v-for="p in feederProducts"
-                        :key="p.id"
-                        :label="`${p.name}`"
-                        :value="p.id"
-                    />
-                  </el-select>
+                  <el-form-item :prop="`foodItems.${index}.feederProductId`" :rules="foodItemFeederProductIdRules" :show-message="false" label-width="0" style="margin-bottom: 0">
+                    <el-select v-model="item.feederProductId" placeholder="選擇飼料" style="width: 100%">
+                      <el-option
+                          v-for="p in feederProducts"
+                          :key="p.id"
+                          :label="`${p.name}`"
+                          :value="p.id"
+                      />
+                    </el-select>
+                  </el-form-item>
                 </el-col>
                 <el-col :span="6">
-                  <el-input-number
-                      v-model="item.quantity"
-                      :precision="0"
-                      style="width: 100%"
-                  />
+                  <el-form-item :prop="`foodItems.${index}.quantity`" :rules="foodItemQuantityRules" :show-message="false" label-width="0" style="margin-bottom: 0">
+                    <el-input-number
+                        v-model="item.quantity"
+                        :precision="0"
+                        style="width: 100%"
+                    />
+                  </el-form-item>
                 </el-col>
                 <el-col :span="4">
                   <el-button
@@ -214,6 +218,11 @@
                 </el-col>
               </el-row>
             </div>
+            <!-- 純粹用來顯示整體錯誤訊息，刻意不包住上面的欄位，避免 Element Plus 的
+                 .el-form-item.is-error 樣式往下波及所有巢狀 input（不分是哪一列出錯都會標紅）。
+                 margin-bottom 需明確指定，否則會被 .el-form-item .el-form-item{margin-bottom:0}
+                 這條巢狀規則蓋掉，導致絕對定位的錯誤文字跟下方的「＋新增飼料」按鈕重疊 -->
+            <el-form-item prop="foodItems" label-width="0" style="margin-bottom: 18px"/>
             <el-button type="primary" plain size="small" @click="addFoodItem" style="width: 100%">
               ＋ 新增飼料
             </el-button>
@@ -250,7 +259,7 @@ import {Warning} from '@element-plus/icons-vue'
 import type {SnakeData} from '@/api/snakeApi'
 import {feedingApi, type FeederProduct} from '@/api/feedingApi'
 import {useSnakeStore} from '@/stores/snakeStore'
-import {createFeedingRecordFormRules} from '@/validators/feedingRecordRules'
+import {createFeedingRecordFormRules, foodItemFeederProductIdRules, foodItemQuantityRules} from '@/validators/feedingRecordRules'
 
 // ── 常數 ──────────────────────────────────────────────
 const _now = new Date()
@@ -444,6 +453,7 @@ const addFoodItem = () => {
 const removeFoodItem = (index: number) => {
   if (feedForm.value.foodItems.length > 1) {
     feedForm.value.foodItems.splice(index, 1)
+    feedFormRef.value?.clearValidate()
   }
 }
 
@@ -451,19 +461,10 @@ const handleFeedSubmit = async () => {
   try {
     await feedFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
   if (!feedForm.value.snakeId) {
     ElMessage.error('蛇隻 ID 遺失，請重新開啟記錄視窗')
-    return
-  }
-  if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !i.feederProductId)) {
-    ElMessage.warning('請選擇飼料品項')
-    return
-  }
-  if (feedForm.value.result === 'ATE' && feedForm.value.foodItems.some(i => !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 20)) {
-    ElMessage.warning('飼料數量須為 1~20 的整數')
     return
   }
 

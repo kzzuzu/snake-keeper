@@ -267,7 +267,7 @@
             <el-button @click="fillCustomerDefaultBank">帶入客戶預設</el-button>
           </div>
         </el-form-item>
-        <el-form-item label="帳號末五碼">
+        <el-form-item label="帳號末五碼" prop="accountLastFive">
           <el-input v-model="paymentFormData.accountLastFive" clearable placeholder="選填" maxlength="5"/>
         </el-form-item>
         <el-form-item label="原價合計">
@@ -324,15 +324,26 @@
     <el-dialog v-model="editLogisticsVisible" title="編輯物流資訊" width="500px">
       <el-form ref="logisticsFormRef" :model="logisticsFormData" :rules="logisticsFormRules" label-width="100px">
         <el-form-item label="物流種類">
-          <el-select v-model="logisticsFormData.deliveryMethod" style="width: 100%">
+          <el-select
+              v-model="logisticsFormData.deliveryMethod"
+              style="width: 100%"
+              @change="logisticsFormData.trackingNumber ? logisticsFormRef?.validateField('trackingNumber') : logisticsFormRef?.clearValidate('trackingNumber')"
+          >
             <el-option label="宅配(黑貓)" value="KURONEKO"/>
             <el-option label="宅配(空軍)" value="AIR"/>
             <el-option label="自取" value="PICKUP"/>
             <el-option label="親送" value="PERSONAL"/>
           </el-select>
         </el-form-item>
-        <el-form-item label="物流單號">
-          <el-input v-model="logisticsFormData.trackingNumber" placeholder="選填"/>
+        <el-form-item
+            label="物流單號"
+            prop="trackingNumber"
+            :required="logisticsFormData.deliveryMethod === 'KURONEKO' || logisticsFormData.deliveryMethod === 'AIR'"
+        >
+          <el-input
+              v-model="logisticsFormData.trackingNumber"
+              :placeholder="logisticsFormData.deliveryMethod === 'PICKUP' || logisticsFormData.deliveryMethod === 'PERSONAL' ? '選填' : '請輸入物流單號'"
+          />
         </el-form-item>
         <el-form-item label="出貨日期">
           <el-date-picker
@@ -754,7 +765,6 @@ const handleSaveBasic = async () => {
   try {
     await basicFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
   if (basicFormData.value.orderStatus === 'CANCELLED' && order.value?.orderStatus !== 'CANCELLED') {
@@ -850,7 +860,6 @@ const handleSaveLogistics = async () => {
   try {
     await logisticsFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
   loading.value = true
@@ -875,7 +884,6 @@ const handleSaveRefund = async () => {
   try {
     await refundFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
   loading.value = true
@@ -972,7 +980,6 @@ const handleSaveReturn = async () => {
   try {
     await returnFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
   loading.value = true
@@ -1057,7 +1064,6 @@ const handleSaveEditItem = async () => {
   try {
     await editItemFormRef.value?.validate()
   } catch {
-    ElMessage.warning('請檢查表單必填欄位')
     return
   }
   loading.value = true
