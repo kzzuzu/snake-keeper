@@ -76,7 +76,7 @@
     <el-dialog v-model="dialogVisible" title="編輯客戶詳細資料" width="600px" top="5vh">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px">
         <el-form-item label="姓名" prop="name">
-          <el-input v-model="formData.name" placeholder="請輸入姓名或公司名稱" />
+          <el-input v-model="formData.name" placeholder="請輸入姓名或公司名稱" maxlength="100" />
         </el-form-item>
         <el-form-item label="性別">
           <el-select v-model="formData.gender" placeholder="請選擇" clearable style="width: 100%">
@@ -96,37 +96,37 @@
           />
         </el-form-item>
         <el-form-item label="手機號碼" prop="phone">
-          <el-input v-model="formData.phone" placeholder="選填" />
+          <el-input v-model="formData.phone" placeholder="選填" maxlength="20" />
         </el-form-item>
         <el-form-item label="Email" prop="email">
-          <el-input v-model="formData.email" placeholder="選填" />
+          <el-input v-model="formData.email" placeholder="選填" maxlength="100" />
         </el-form-item>
         <el-form-item label="國家">
-          <el-input v-model="formData.country" placeholder="選填" />
+          <el-input v-model="formData.country" placeholder="選填" maxlength="50" />
         </el-form-item>
         <el-form-item label="地址">
-          <el-input v-model="formData.address" placeholder="選填" />
+          <el-input v-model="formData.address" placeholder="選填" maxlength="200" />
         </el-form-item>
         <el-form-item label="郵遞區號" prop="postalCode">
           <el-input v-model="formData.postalCode" placeholder="選填" maxlength="6" style="width: 160px" />
         </el-form-item>
         <el-form-item label="統一編號" prop="taxId">
-          <el-input v-model="formData.taxId" placeholder="選填" style="width: 200px" />
+          <el-input v-model="formData.taxId" placeholder="選填" maxlength="8" style="width: 200px" />
         </el-form-item>
         <el-form-item label="偏好配送時間">
-          <el-input v-model="formData.preferredDeliveryTime" placeholder="如：下午、週末" />
+          <el-input v-model="formData.preferredDeliveryTime" placeholder="如：下午、週末" maxlength="50" />
         </el-form-item>
         <el-form-item label="客戶類型">
-          <el-input v-model="formData.customerType" placeholder="如：一般客戶、企業客戶" />
+          <el-input v-model="formData.customerType" placeholder="如：一般客戶、企業客戶" maxlength="50" />
         </el-form-item>
         <el-form-item label="客戶等級">
-          <el-input v-model="formData.customerLevel" placeholder="如：VIP、普通" />
+          <el-input v-model="formData.customerLevel" placeholder="如：VIP、普通" maxlength="50" />
         </el-form-item>
         <el-form-item label="黑名單">
           <el-switch v-model="formData.blacklisted" active-text="是" inactive-text="否" />
         </el-form-item>
         <el-form-item label="銀行">
-          <el-input v-model="formData.bank" clearable placeholder="選填" />
+          <el-input v-model="formData.bank" clearable placeholder="選填" maxlength="100" />
         </el-form-item>
         <el-form-item label="帳號末五碼" prop="accountLastFive">
           <el-input v-model="formData.accountLastFive" clearable placeholder="選填" maxlength="5" />

@@ -351,13 +351,6 @@ const editFormRef = ref<FormInstance>()
 const editFormData = ref<OrderData>({} as OrderData)
 const editFormRules: FormRules = createOrderEditFormRules({ formData: editFormData })
 
-const formRules: FormRules = {
-  customerId:     [{ required: true, message: '請選擇客戶', trigger: 'change' }],
-  orderDate:      [{ required: true, message: '請選擇訂單日期', trigger: 'change' }],
-  deliveryMethod:  [{ required: true, message: '請選擇配送方式', trigger: 'change' }],
-  paymentMethod:   [{ required: true, message: '請選擇付款方式', trigger: 'change' }]
-}
-
 const tableData = ref<OrderData[]>([])
 const total = ref(0)
 const customers = computed(() => customerStore.customers)
@@ -453,6 +446,7 @@ const defaultForm = (): OrderData => ({
 })
 
 const formData = ref<OrderData>(defaultForm())
+const formRules: FormRules = createOrderEditFormRules({ formData })
 
 const handleAdd = () => {
   formData.value = defaultForm()
