@@ -55,12 +55,12 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="品系(英文)">
-              <el-input v-model="formData.morphEn" placeholder="選填"/>
+              <el-input v-model="formData.morphEn" placeholder="選填" maxlength="100"/>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="品系(中文)">
-              <el-input v-model="formData.morphZh" placeholder="選填"/>
+              <el-input v-model="formData.morphZh" placeholder="選填" maxlength="100"/>
             </el-form-item>
           </el-col>
         </el-row>
@@ -161,7 +161,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="預計用途">
-              <el-input v-model="formData.intendedUse" placeholder="如：繁殖、寵物、展示等"/>
+              <el-input v-model="formData.intendedUse" placeholder="如：繁殖、寵物、展示等" maxlength="50"/>
             </el-form-item>
           </el-col>
         </el-row>

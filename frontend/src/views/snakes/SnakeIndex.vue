@@ -131,10 +131,10 @@
           </el-select>
         </el-form-item>
         <el-form-item label="品系(英文)">
-          <el-input v-model="formData.morphEn" placeholder="選填"/>
+          <el-input v-model="formData.morphEn" placeholder="選填" maxlength="100"/>
         </el-form-item>
         <el-form-item label="品系(中文)">
-          <el-input v-model="formData.morphZh" placeholder="選填"/>
+          <el-input v-model="formData.morphZh" placeholder="選填" maxlength="100"/>
         </el-form-item>
         <el-form-item label="性別" prop="gender" required>
           <el-radio-group v-model="formData.gender" @change="generateSnakeCode">
@@ -217,7 +217,7 @@
           <el-input v-model="formData.salePrice" type="number"/>
         </el-form-item>
         <el-form-item label="預計用途">
-          <el-input v-model="formData.intendedUse" placeholder="如：繁殖、寵物、展示等"/>
+          <el-input v-model="formData.intendedUse" placeholder="如：繁殖、寵物、展示等" maxlength="50"/>
         </el-form-item>
         <el-form-item label="備註">
           <el-input v-model="formData.notes" type="textarea" :rows="3"/>

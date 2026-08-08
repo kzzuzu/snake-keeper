@@ -18,6 +18,7 @@
             v-model="form.username"
             placeholder="請輸入帳號"
             :prefix-icon="User"
+            maxlength="50"
             autofocus
           />
         </el-form-item>
@@ -28,6 +29,7 @@
             type="password"
             placeholder="請輸入密碼"
             :prefix-icon="Lock"
+            maxlength="72"
             show-password
           />
         </el-form-item>

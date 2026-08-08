@@ -103,13 +103,11 @@
           </el-select>
         </el-form-item>
         <el-form-item label="說明" prop="description">
-          <el-input v-model="form.description" placeholder="費用說明" />
+          <el-input v-model="form.description" placeholder="費用說明" maxlength="200" />
         </el-form-item>
         <el-form-item label="金額" prop="amount">
           <el-input-number
             v-model="form.amount"
-            :min="0"
-            :precision="0"
             style="width: 100%"
             controls-position="right"
           />
@@ -131,6 +129,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { expenseApi, type ExpenseItem } from '@/api/expenseApi'
+import { createExpenseFormRules } from '@/validators/expenseRules'
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -174,12 +173,7 @@ const defaultForm = (): Omit<ExpenseItem, 'id'> => ({
 
 const form = ref<Omit<ExpenseItem, 'id'> & { id?: number }>(defaultForm())
 
-const formRules: FormRules = {
-  expenseDate: [{ required: true, message: '請選擇日期', trigger: 'change' }],
-  category:    [{ required: true, message: '請選擇類別', trigger: 'change' }],
-  description: [{ required: true, message: '請填寫說明', trigger: 'blur' }],
-  amount:      [{ required: true, type: 'number', min: 1, message: '金額需大於 0', trigger: 'blur' }],
-}
+const formRules: FormRules = createExpenseFormRules()
 
 const filteredData = computed(() => {
   let data = tableData.value

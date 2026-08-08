@@ -263,7 +263,7 @@
         </el-form-item>
         <el-form-item label="銀行">
           <div style="display: flex; gap: 8px; width: 100%">
-            <el-input v-model="paymentFormData.bank" clearable placeholder="選填" style="flex: 1"/>
+            <el-input v-model="paymentFormData.bank" clearable placeholder="選填" maxlength="100" style="flex: 1"/>
             <el-button @click="fillCustomerDefaultBank">帶入客戶預設</el-button>
           </div>
         </el-form-item>
@@ -308,7 +308,7 @@
           />
         </el-form-item>
         <el-form-item label="折扣備註">
-          <el-input v-model="paymentFormData.discountNotes" placeholder="選填"/>
+          <el-input v-model="paymentFormData.discountNotes" placeholder="選填" maxlength="200"/>
         </el-form-item>
         <el-form-item label="付款備註">
           <el-input v-model="paymentFormData.paymentNotes" type="textarea" :rows="2" placeholder="選填"/>
@@ -343,6 +343,7 @@
           <el-input
               v-model="logisticsFormData.trackingNumber"
               :placeholder="logisticsFormData.deliveryMethod === 'PICKUP' || logisticsFormData.deliveryMethod === 'PERSONAL' ? '選填' : '請輸入物流單號'"
+              maxlength="100"
           />
         </el-form-item>
         <el-form-item label="出貨日期">
@@ -390,7 +391,7 @@
           />
         </el-form-item>
         <el-form-item label="退款備註">
-          <el-input v-model="refundFormData.refundNotes" placeholder="選填"/>
+          <el-input v-model="refundFormData.refundNotes" placeholder="選填" maxlength="200"/>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -424,7 +425,7 @@
           <el-input-number v-model="itemFormData.discountAmount" :precision="0" style="width: 100%"/>
         </el-form-item>
         <el-form-item label="折扣備註">
-          <el-input v-model="itemFormData.discountNotes" placeholder="選填"/>
+          <el-input v-model="itemFormData.discountNotes" placeholder="選填" maxlength="200"/>
         </el-form-item>
         <el-form-item label="實際售價" prop="actualPrice">
           <el-input-number v-model="itemFormData.actualPrice" :min="0" :precision="0" style="width: 100%" disabled/>
@@ -449,7 +450,7 @@
           <el-input-number v-model="editItemFormData.discountAmount" :precision="0" style="width: 100%"/>
         </el-form-item>
         <el-form-item label="折扣備註">
-          <el-input v-model="editItemFormData.discountNotes" placeholder="選填"/>
+          <el-input v-model="editItemFormData.discountNotes" placeholder="選填" maxlength="200"/>
         </el-form-item>
         <el-form-item label="實際售價" prop="actualPrice">
           <el-input-number v-model="editItemFormData.actualPrice" :min="0" :precision="0" style="width: 100%" disabled/>
