@@ -2,6 +2,7 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.SheddingRecordDTO;
 import com.snakekeeper.entity.SheddingRecord;
+import com.snakekeeper.exception.BusinessException;
 import com.snakekeeper.repository.SheddingRecordJdbcRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +17,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -61,6 +64,20 @@ class SheddingRecordServiceTest {
 
         assertThat(result.getId()).isEqualTo(1L);
         assertThat(result.getStatus()).isEqualTo("COMPLETE");
+    }
+
+    @Test
+    void create_whenBluePhaseStartDateAfterShedDate_shouldThrow() {
+        SheddingRecordDTO dto = new SheddingRecordDTO();
+        dto.setSnakeId(1L);
+        dto.setShedDate(LocalDate.of(2024, 2, 15));
+        dto.setBluePhaseStartDate(LocalDate.of(2024, 2, 20));
+
+        assertThatThrownBy(() -> sheddingRecordService.create(dto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("霧白開始日期不能晚於蛻皮日期");
+
+        verify(sheddingRecordRepository, never()).save(any(SheddingRecord.class));
     }
 
     @Test

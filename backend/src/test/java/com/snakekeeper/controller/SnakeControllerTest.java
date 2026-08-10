@@ -69,11 +69,12 @@ class SnakeControllerTest {
         input.setCode("TEST001");
         input.setSpeciesId(2);
         input.setGender("M");
+        input.setBirthYear("24");
         input.setGrowthStage("JUVENILE");
         input.setStatus("IN_STOCK");
         input.setSource("SELF_BRED");
         input.setArrivalDate(LocalDate.now());
-        input.setAcquisitionCost(new BigDecimal("5000.00"));
+        input.setAcquisitionCost(new BigDecimal("5000"));
 
         SnakeDTO created = new SnakeDTO();
         created.setId(1L);
@@ -91,12 +92,36 @@ class SnakeControllerTest {
 
     @Test
     @WithMockUser
+    void createSnake_whenBirthYearMissing_shouldReturnBadRequest() throws Exception {
+        SnakeDTO input = new SnakeDTO();
+        input.setCode("TEST003");
+        input.setSpeciesId(2);
+        input.setGender("M");
+        input.setGrowthStage("JUVENILE");
+        input.setStatus("IN_STOCK");
+        input.setSource("SELF_BRED");
+        input.setArrivalDate(LocalDate.now());
+        // birthYear 故意不填
+
+        mockMvc.perform(post("/api/snakes")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(input)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
     void updateSnake_shouldReturnUpdated() throws Exception {
         SnakeDTO input = new SnakeDTO();
         input.setCode("BP001");
         input.setSpeciesId(1);
         input.setGender("F");
+        input.setBirthYear("24");
+        input.setGrowthStage("JUVENILE");
         input.setStatus("IN_STOCK");
+        input.setSource("SELF_BRED");
+        input.setArrivalDate(LocalDate.now());
 
         SnakeDTO updated = new SnakeDTO();
         updated.setId(1L);

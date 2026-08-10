@@ -2,6 +2,7 @@ package com.snakekeeper.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -53,6 +54,7 @@ public class CreateFeedingRecordRequest {
 
         @NotNull(message = "數量不得為空")
         @Positive(message = "數量必須大於零")
+        @Max(value = 20, message = "數量不能超過 20")
         @Schema(description = "數量", example = "1")
         private Integer quantity;
     }

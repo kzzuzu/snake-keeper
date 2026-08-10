@@ -3,6 +3,8 @@ package com.snakekeeper.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -60,24 +62,29 @@ public class OrderDTO {
     @Schema(description = "付款方式中文標籤")
     private String paymentMethodLabel;
 
+    @PositiveOrZero(message = "原價合計不能為負數")
     @Schema(description = "原價合計")
     private BigDecimal subtotal;
 
+    @PositiveOrZero(message = "整筆折扣金額不能為負數")
     @Schema(description = "整筆折扣金額")
     private BigDecimal discountAmount;
 
     @Schema(description = "整筆折扣備註")
     private String discountNotes;
 
+    @PositiveOrZero(message = "總金額不能為負數")
     @Schema(description = "總金額")
     private BigDecimal totalAmount;
 
+    @PositiveOrZero(message = "訂金金額不能為負數")
     @Schema(description = "訂金金額")
     private BigDecimal depositAmount;
 
     @Schema(description = "訂金付款日期")
     private LocalDate depositPaidDate;
 
+    @PositiveOrZero(message = "尾款金額不能為負數")
     @Schema(description = "尾款金額")
     private BigDecimal balanceAmount;
 
@@ -93,6 +100,7 @@ public class OrderDTO {
     @Schema(description = "送達日期")
     private LocalDate deliveredDate;
 
+    @PositiveOrZero(message = "退款金額不能為負數")
     @Schema(description = "退款金額（正數）")
     private BigDecimal refundAmount;
 
@@ -111,6 +119,7 @@ public class OrderDTO {
     @Schema(description = "銀行名稱")
     private String bank;
 
+    @Pattern(regexp = "^$|^\\d{5}$", message = "帳號末五碼需為 5 碼數字")
     @Schema(description = "帳號末五碼")
     private String accountLastFive;
 

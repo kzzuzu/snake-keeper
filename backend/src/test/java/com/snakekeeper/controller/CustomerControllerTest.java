@@ -113,6 +113,20 @@ class CustomerControllerTest {
 
     @Test
     @WithMockUser
+    void createCustomer_whenPhoneFormatInvalid_shouldReturnBadRequest() throws Exception {
+        CustomerDTO input = new CustomerDTO();
+        input.setName("新客戶");
+        input.setPhone("abc"); // 不符合手機號碼格式
+
+        mockMvc.perform(post("/api/customers")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(input)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
     void updateCustomer_shouldReturnUpdated() throws Exception {
         CustomerDTO input = new CustomerDTO();
         input.setName("更新客戶");

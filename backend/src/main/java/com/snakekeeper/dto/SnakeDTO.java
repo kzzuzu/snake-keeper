@@ -1,8 +1,10 @@
 package com.snakekeeper.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -53,9 +55,12 @@ public class SnakeDTO {
     @Schema(description = "出生日期", example = "2023-05-01")
     private LocalDate birthDate;
 
+    @NotBlank(message = "出生年不得為空")
+    @Pattern(regexp = "^\\d{2}$", message = "出生年須為兩位數字")
     @Schema(description = "出生年份（不確定確切日期時使用）", example = "2023")
     private String birthYear;
 
+    @NotBlank(message = "生長階段不得為空")
     @Schema(description = "生長階段", example = "JUVENILE",
             allowableValues = {"JUVENILE", "SUB_ADULT", "ADULT", "BREEDER"})
     private String growthStage;
@@ -63,6 +68,7 @@ public class SnakeDTO {
     @Schema(description = "生長階段中文標籤", example = "幼體")
     private String growthStageLabel;
 
+    @NotBlank(message = "來源不得為空")
     @Schema(description = "來源", example = "SELF_BRED",
             allowableValues = {"SELF_BRED", "VENDOR", "EXCHANGE"})
     private String source;
@@ -70,6 +76,7 @@ public class SnakeDTO {
     @Schema(description = "來源中文標籤", example = "自繁")
     private String sourceLabel;
 
+    @NotNull(message = "入庫日期不得為空")
     @Schema(description = "入庫日期", example = "2023-06-15")
     private LocalDate arrivalDate;
 
@@ -85,9 +92,12 @@ public class SnakeDTO {
     private String statusLabel;
 
     @PositiveOrZero(message = "購入成本不得為負數")
+    @Digits(integer = 10, fraction = 0, message = "取得成本須為整數")
     @Schema(description = "購入成本", example = "3000.00")
     private BigDecimal acquisitionCost;
 
+    @PositiveOrZero(message = "售出價格不能為負數")
+    @Digits(integer = 10, fraction = 0, message = "售出價格須為整數")
     @Schema(description = "售出價格", example = "5000.00")
     private BigDecimal salePrice;
 

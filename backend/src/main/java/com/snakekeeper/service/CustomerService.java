@@ -3,6 +3,7 @@ package com.snakekeeper.service;
 import com.snakekeeper.dto.CustomerDTO;
 import com.snakekeeper.dto.PageResponse;
 import com.snakekeeper.entity.Customer;
+import com.snakekeeper.exception.BusinessException;
 import com.snakekeeper.exception.DuplicateResourceException;
 import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.CustomerJdbcRepository;
@@ -26,6 +27,8 @@ import java.util.stream.Collectors;
 public class CustomerService {
 
     private final CustomerJdbcRepository customerRepository;
+
+    private static final int[] TAX_ID_WEIGHTS = {1, 2, 1, 2, 1, 2, 4, 1};
 
     /**
      * 查詢客戶（分頁）
@@ -58,6 +61,7 @@ public class CustomerService {
     @Transactional
     public CustomerDTO createCustomer(CustomerDTO dto) {
         log.info("新增客戶: {}", dto.getName());
+        validateTaxId(dto.getTaxId());
         if (StringUtils.hasText(dto.getPhone()) && customerRepository.existsByPhone(dto.getPhone())) {
             throw new DuplicateResourceException("手機號碼已存在: " + dto.getPhone());
         }
@@ -75,6 +79,7 @@ public class CustomerService {
     @Transactional
     public CustomerDTO updateCustomer(Long id, CustomerDTO dto) {
         log.info("更新客戶 ID={}", id);
+        validateTaxId(dto.getTaxId());
         customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到客戶資料，ID: " + id));
         if (StringUtils.hasText(dto.getPhone()) && customerRepository.existsByPhoneExcludeId(dto.getPhone(), id)) {
@@ -98,6 +103,28 @@ public class CustomerService {
         customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到客戶資料，ID: " + id));
         customerRepository.deleteById(id);
+    }
+
+    /**
+     * 驗證統一編號格式與檢查碼（邏輯需與前端 customerRules.ts 的 isValidTaxId 保持一致）
+     */
+    private void validateTaxId(String taxId) {
+        if (!StringUtils.hasText(taxId)) {
+            return;
+        }
+        if (!taxId.matches("^\\d{8}$")) {
+            throw new BusinessException("統一編號需為 8 碼數字");
+        }
+        int sum = 0;
+        for (int i = 0; i < 8; i++) {
+            int product = Character.getNumericValue(taxId.charAt(i)) * TAX_ID_WEIGHTS[i];
+            sum += product / 10 + product % 10;
+        }
+        boolean valid = sum % 10 == 0
+                || (taxId.charAt(6) == '7' && (sum + 1) % 10 == 0);
+        if (!valid) {
+            throw new BusinessException("統一編號檢查碼不正確");
+        }
     }
 
     /**

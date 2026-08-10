@@ -110,6 +110,22 @@ class OrderControllerTest {
 
     @Test
     @WithMockUser
+    void createOrder_whenAccountLastFiveInvalid_shouldReturnBadRequest() throws Exception {
+        OrderDTO input = new OrderDTO();
+        input.setCustomerId(1L);
+        input.setOrderDate(LocalDate.of(2026, 3, 1));
+        input.setDeliveryMethod("PICKUP");
+        input.setAccountLastFive("ABC12"); // 不符合 5 碼數字格式
+
+        mockMvc.perform(post("/api/orders")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(input)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
     void deleteOrder_shouldReturnSuccess() throws Exception {
         doNothing().when(orderService).deleteOrder(eq(1L), any());
 

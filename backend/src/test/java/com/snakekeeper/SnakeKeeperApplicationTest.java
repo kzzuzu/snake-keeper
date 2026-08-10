@@ -93,6 +93,19 @@ class SnakeKeeperApplicationTest {
     }
 
     @Test
+    void createSnake_whenBirthYearMismatchesBirthDate_shouldThrow() {
+        SnakeDTO dto = new SnakeDTO();
+        dto.setCode("BP001");
+        dto.setBirthDate(LocalDate.of(2026, 5, 1));
+        dto.setBirthYear("24"); // 應該要是 "26" 才一致
+        when(snakeRepository.existsByCode("BP001")).thenReturn(false);
+
+        assertThatThrownBy(() -> snakeService.createSnake(dto))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("出生年");
+    }
+
+    @Test
     void deleteSnake_whenNotFound_shouldThrow() {
         when(snakeRepository.findById(999L)).thenReturn(Optional.empty());
 

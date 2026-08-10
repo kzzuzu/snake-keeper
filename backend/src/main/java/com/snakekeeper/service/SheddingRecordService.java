@@ -2,6 +2,7 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.SheddingRecordDTO;
 import com.snakekeeper.entity.SheddingRecord;
+import com.snakekeeper.exception.BusinessException;
 import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.SheddingRecordJdbcRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ public class SheddingRecordService {
      */
     @Transactional
     public SheddingRecordDTO create(SheddingRecordDTO dto) {
+        validateBluePhaseStartDate(dto);
         SheddingRecord record = new SheddingRecord();
         BeanUtils.copyProperties(dto, record);
         Long newId = sheddingRecordRepository.save(record);
@@ -59,6 +61,7 @@ public class SheddingRecordService {
      */
     @Transactional
     public SheddingRecordDTO update(Long id, SheddingRecordDTO dto) {
+        validateBluePhaseStartDate(dto);
         SheddingRecord record = new SheddingRecord();
         BeanUtils.copyProperties(dto, record);
         record.setId(id);
@@ -79,6 +82,13 @@ public class SheddingRecordService {
     public void delete(Long id) {
         int affected = sheddingRecordRepository.softDelete(id);
         if (affected == 0) throw new ResourceNotFoundException("找不到蛻皮記錄，ID: " + id);
+    }
+
+    private void validateBluePhaseStartDate(SheddingRecordDTO dto) {
+        if (dto.getBluePhaseStartDate() != null && dto.getShedDate() != null
+                && dto.getBluePhaseStartDate().isAfter(dto.getShedDate())) {
+            throw new BusinessException("霧白開始日期不能晚於蛻皮日期");
+        }
     }
 
     private SheddingRecordDTO toDTO(SheddingRecord record) {
