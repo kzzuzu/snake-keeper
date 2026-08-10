@@ -121,7 +121,7 @@ public class OrderController {
     @PostMapping("/{orderId}/items")
     public ApiResponse<OrderItemDTO> addOrderItem(
             @Parameter(description = "訂單 ID") @PathVariable Long orderId,
-            @RequestBody OrderItemDTO dto) {
+            @Valid @RequestBody OrderItemDTO dto) {
         log.info("API: 新增品項至訂單 ID={}", orderId);
         return ApiResponse.success("新增成功", orderService.addOrderItem(orderId, dto));
     }
@@ -152,7 +152,7 @@ public class OrderController {
     public ApiResponse<Void> updateOrderItem(
             @Parameter(description = "訂單 ID") @PathVariable Long orderId,
             @Parameter(description = "品項 ID") @PathVariable Long itemId,
-            @RequestBody OrderItemDTO dto) {
+            @Valid @RequestBody OrderItemDTO dto) {
         log.info("API: 更新訂單品項 ID={}", itemId);
         orderService.updateOrderItem(orderId, itemId, dto);
         return ApiResponse.success("更新成功", null);

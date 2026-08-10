@@ -2,6 +2,7 @@ package com.snakekeeper.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -34,9 +35,11 @@ public class CustomerDTO {
     @Schema(description = "生日", example = "1990-01-01")
     private LocalDate birthday;
 
+    @Pattern(regexp = "^$|^[0-9+\\-() ]{8,15}$", message = "手機號碼格式不正確")
     @Schema(description = "手機號碼", example = "0912345678")
     private String phone;
 
+    @Pattern(regexp = "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", message = "Email 格式不正確")
     @Schema(description = "電子郵件", example = "user@example.com")
     private String email;
 
@@ -46,6 +49,7 @@ public class CustomerDTO {
     @Schema(description = "地址", example = "台北市信義區信義路100號")
     private String address;
 
+    @Pattern(regexp = "^$|^\\d{3}(\\d{3})?$", message = "郵遞區號需為 3 碼或 6 碼數字")
     @Schema(description = "郵遞區號", example = "110")
     private String postalCode;
 
@@ -67,6 +71,7 @@ public class CustomerDTO {
     @Schema(description = "預設銀行名稱")
     private String bank;
 
+    @Pattern(regexp = "^$|^\\d{5}$", message = "帳號末五碼需為 5 碼數字")
     @Schema(description = "預設帳號末五碼")
     private String accountLastFive;
 

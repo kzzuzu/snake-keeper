@@ -1,7 +1,9 @@
 package com.snakekeeper.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -47,9 +49,13 @@ public class BreedingRecordDTO {
     @Schema(description = "孵化日期", example = "2024-05-20")
     private LocalDate hatchingDate;
 
+    @PositiveOrZero(message = "生蛋數不能為負數")
+    @Max(value = 999, message = "生蛋數不能超過 999")
     @Schema(description = "生蛋數", example = "6")
     private Integer eggCount;
 
+    @PositiveOrZero(message = "成功存活數不能為負數")
+    @Max(value = 999, message = "成功存活數不能超過 999")
     @Schema(description = "成功存活數", example = "5")
     private Integer survivalCount;
 

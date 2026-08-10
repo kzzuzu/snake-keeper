@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -37,6 +38,12 @@ public class OrderService {
     private final OrderItemJdbcRepository orderItemRepository;
     private final CustomerJdbcRepository customerRepository;
     private final SnakeJdbcRepository snakeRepository;
+
+    private static final java.util.Set<String> VALID_DELIVERY_METHODS = java.util.Set.of("KURONEKO", "AIR", "PICKUP", "PERSONAL");
+    private static final java.util.Set<String> VALID_ORDER_STATUSES = java.util.Set.of("PENDING", "CONFIRMED", "SHIPPED", "COMPLETED", "CANCELLED");
+    private static final java.util.Set<String> VALID_PAYMENT_STATUSES = java.util.Set.of("UNPAID", "DEPOSIT_PAID", "FULLY_PAID", "REFUNDED");
+    private static final java.util.Set<String> VALID_PAYMENT_METHODS = java.util.Set.of("BANK_TRANSFER", "CASH", "CREDIT_CARD", "MOBILE_PAYMENT");
+    private static final java.util.Set<String> VALID_REFUND_DIRECTIONS = java.util.Set.of("TO_CUSTOMER", "FROM_CUSTOMER");
 
     /**
      * 查詢所有訂單（分頁，不含品項，用於列表頁）
@@ -150,6 +157,13 @@ public class OrderService {
         Order existingOrder = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
 
+        if (dto.getDeliveryMethod() != null && !VALID_DELIVERY_METHODS.contains(dto.getDeliveryMethod())) {
+            throw new BusinessException("無效的配送方式: " + dto.getDeliveryMethod());
+        }
+        if (dto.getOrderStatus() != null && !VALID_ORDER_STATUSES.contains(dto.getOrderStatus())) {
+            throw new BusinessException("無效的訂單狀態: " + dto.getOrderStatus());
+        }
+
         if (dto.getOrderDate() != null) existingOrder.setOrderDate(dto.getOrderDate());
         if (dto.getDeliveryMethod() != null) existingOrder.setDeliveryMethod(dto.getDeliveryMethod());
         if (dto.getOrderStatus() != null) existingOrder.setOrderStatus(dto.getOrderStatus());
@@ -168,6 +182,28 @@ public class OrderService {
         log.info("更新訂單付款資訊 ID={}", id);
         Order existingOrder = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+
+        if (dto.getDiscountAmount() != null && dto.getDiscountAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException("整筆折扣不能為負數");
+        }
+        if (dto.getDepositAmount() != null && dto.getDepositAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException("訂金金額不能為負數");
+        }
+        if (dto.getPaymentStatus() != null && !VALID_PAYMENT_STATUSES.contains(dto.getPaymentStatus())) {
+            throw new BusinessException("無效的付款狀態: " + dto.getPaymentStatus());
+        }
+        if (dto.getPaymentMethod() != null && !VALID_PAYMENT_METHODS.contains(dto.getPaymentMethod())) {
+            throw new BusinessException("無效的付款方式: " + dto.getPaymentMethod());
+        }
+        if (dto.getAccountLastFive() != null && !dto.getAccountLastFive().matches("^$|^\\d{5}$")) {
+            throw new BusinessException("帳號末五碼需為 5 碼數字");
+        }
+        if (dto.getDepositPaidDate() != null && dto.getDepositPaidDate().isBefore(existingOrder.getOrderDate())) {
+            throw new BusinessException("訂金付款日期不能早於訂單日期");
+        }
+        if (dto.getBalancePaidDate() != null && dto.getBalancePaidDate().isBefore(existingOrder.getOrderDate())) {
+            throw new BusinessException("尾款付款日期不能早於訂單日期");
+        }
 
         if (dto.getDepositAmount() != null) {
             BigDecimal activeItemsTotal = orderItemRepository.findByOrderId(id).stream()
@@ -208,6 +244,30 @@ public class OrderService {
         Order existingOrder = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
 
+        if (dto.getDeliveryMethod() != null && !VALID_DELIVERY_METHODS.contains(dto.getDeliveryMethod())) {
+            throw new BusinessException("無效的配送方式: " + dto.getDeliveryMethod());
+        }
+
+        String effectiveDeliveryMethod = dto.getDeliveryMethod() != null
+                ? dto.getDeliveryMethod() : existingOrder.getDeliveryMethod();
+        String effectiveTrackingNumber = dto.getTrackingNumber() != null
+                ? dto.getTrackingNumber() : existingOrder.getTrackingNumber();
+        if ("KURONEKO".equals(effectiveDeliveryMethod) || "AIR".equals(effectiveDeliveryMethod)) {
+            if (!StringUtils.hasText(effectiveTrackingNumber)) {
+                throw new BusinessException("請輸入物流單號");
+            }
+            if ("KURONEKO".equals(effectiveDeliveryMethod) && !effectiveTrackingNumber.matches("^\\d{12}$")) {
+                throw new BusinessException("黑貓物流單號需為 12 碼數字");
+            }
+        }
+        if (dto.getDeliveredDate() != null) {
+            LocalDate effectiveShippedDate = dto.getShippedDate() != null
+                    ? dto.getShippedDate() : existingOrder.getShippedDate();
+            if (effectiveShippedDate != null && dto.getDeliveredDate().isBefore(effectiveShippedDate)) {
+                throw new BusinessException("送達日期不能早於出貨日期");
+            }
+        }
+
         if (dto.getDeliveryMethod() != null) existingOrder.setDeliveryMethod(dto.getDeliveryMethod());
         if (dto.getTrackingNumber() != null) existingOrder.setTrackingNumber(dto.getTrackingNumber());
         if (dto.getShippedDate() != null) existingOrder.setShippedDate(dto.getShippedDate());
@@ -226,6 +286,21 @@ public class OrderService {
         log.info("更新訂單退款資訊 ID={}", id);
         Order existingOrder = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + id));
+
+        if (dto.getRefundAmount() != null && dto.getRefundAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException("退款金額不能為負數");
+        }
+        if (dto.getRefundDirection() != null && !VALID_REFUND_DIRECTIONS.contains(dto.getRefundDirection())) {
+            throw new BusinessException("無效的退款方向: " + dto.getRefundDirection());
+        }
+        BigDecimal effectiveRefundAmount = dto.getRefundAmount() != null
+                ? dto.getRefundAmount() : existingOrder.getRefundAmount();
+        LocalDate effectiveRefundDate = dto.getRefundDate() != null
+                ? dto.getRefundDate() : existingOrder.getRefundDate();
+        if (effectiveRefundAmount != null && effectiveRefundAmount.compareTo(BigDecimal.ZERO) > 0
+                && effectiveRefundDate == null) {
+            throw new BusinessException("有退款金額時請填寫退款日期");
+        }
 
         if (dto.getRefundAmount() != null) existingOrder.setRefundAmount(dto.getRefundAmount());
         if (dto.getRefundDirection() != null) existingOrder.setRefundDirection(dto.getRefundDirection());
@@ -314,6 +389,22 @@ public class OrderService {
     @Transactional
     public OrderItemDTO addOrderItem(Long orderId, OrderItemDTO dto) {
         log.info("新增品項至訂單 ID={}", orderId);
+        if (dto.getSnakeId() == null) {
+            throw new BusinessException("蛇隻不得為空");
+        }
+        if (dto.getOriginalPrice() == null) {
+            throw new BusinessException("原價不得為空");
+        }
+        if (dto.getActualPrice() == null) {
+            throw new BusinessException("實際售價不得為空");
+        }
+        BigDecimal expectedActualPrice = dto.getOriginalPrice()
+                .subtract(dto.getDiscountAmount() != null ? dto.getDiscountAmount() : BigDecimal.ZERO)
+                .max(BigDecimal.ZERO);
+        if (dto.getActualPrice().compareTo(expectedActualPrice) != 0) {
+            throw new BusinessException("實際售價須等於原價減品項折扣（不可為負數）");
+        }
+
         orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單，ID: " + orderId));
 
@@ -416,6 +507,20 @@ public class OrderService {
         log.info("更新訂單品項 ID={} (訂單 ID={})", itemId, orderId);
         OrderItem item = orderItemRepository.findById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("找不到訂單品項，ID: " + itemId));
+
+        if (dto.getOriginalPrice() == null) {
+            throw new BusinessException("原價不得為空");
+        }
+        if (dto.getActualPrice() == null) {
+            throw new BusinessException("實際售價不得為空");
+        }
+        BigDecimal expectedActualPrice = dto.getOriginalPrice()
+                .subtract(dto.getDiscountAmount() != null ? dto.getDiscountAmount() : BigDecimal.ZERO)
+                .max(BigDecimal.ZERO);
+        if (dto.getActualPrice().compareTo(expectedActualPrice) != 0) {
+            throw new BusinessException("實際售價須等於原價減品項折扣（不可為負數）");
+        }
+
         item.setOriginalPrice(dto.getOriginalPrice());
         item.setDiscountAmount(dto.getDiscountAmount() != null ? dto.getDiscountAmount() : BigDecimal.ZERO);
         item.setDiscountNotes(dto.getDiscountNotes());

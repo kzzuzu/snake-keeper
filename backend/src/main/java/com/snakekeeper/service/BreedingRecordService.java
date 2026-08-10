@@ -2,6 +2,7 @@ package com.snakekeeper.service;
 
 import com.snakekeeper.dto.BreedingRecordDTO;
 import com.snakekeeper.entity.BreedingRecord;
+import com.snakekeeper.exception.BusinessException;
 import com.snakekeeper.exception.ResourceNotFoundException;
 import com.snakekeeper.repository.BreedingRecordJdbcRepository;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,7 @@ public class BreedingRecordService {
      */
     @Transactional
     public BreedingRecordDTO create(BreedingRecordDTO dto) {
+        validateEggCounts(dto);
         BreedingRecord record = toEntity(dto);
         Long newId = breedingRecordRepository.save(record);
         return breedingRecordRepository.findById(newId)
@@ -68,6 +70,7 @@ public class BreedingRecordService {
      */
     @Transactional
     public BreedingRecordDTO update(Long id, BreedingRecordDTO dto) {
+        validateEggCounts(dto);
         BreedingRecord record = toEntity(dto);
         record.setId(id);
         int affected = breedingRecordRepository.update(record);
@@ -87,6 +90,13 @@ public class BreedingRecordService {
     public void delete(Long id) {
         int affected = breedingRecordRepository.softDelete(id);
         if (affected == 0) throw new ResourceNotFoundException("找不到交配紀錄，ID: " + id);
+    }
+
+    private void validateEggCounts(BreedingRecordDTO dto) {
+        if (dto.getSurvivalCount() != null && dto.getEggCount() != null
+                && dto.getSurvivalCount() > dto.getEggCount()) {
+            throw new BusinessException("成功存活數不能大於生蛋數");
+        }
     }
 
     private BreedingRecord toEntity(BreedingRecordDTO dto) {

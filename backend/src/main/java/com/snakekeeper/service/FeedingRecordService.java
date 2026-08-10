@@ -59,6 +59,9 @@ public class FeedingRecordService {
         if (request.getSnakeId() == null) throw new BusinessException("snakeId 不能為空");
         if (request.getFedDate() == null)  throw new BusinessException("fedDate 不能為空");
         if (request.getResult() == null)   throw new BusinessException("result 不能為空");
+        if (request.getNextFeedDate() != null && request.getNextFeedDate().isBefore(request.getFedDate())) {
+            throw new BusinessException("下次餵食日期不能早於本次餵食日期");
+        }
 
         String result = convertResultToEnglish(request.getResult());
         boolean ate = "ATE".equals(result);

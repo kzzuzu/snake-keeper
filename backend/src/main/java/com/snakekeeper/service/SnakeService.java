@@ -167,11 +167,21 @@ public class SnakeService {
      * 1. 離場日期不得早於到場日期
      * 2. 父代出生日期必須早於當前蛇隻出生日期
      * 3. 母代出生日期必須早於當前蛇隻出生日期
+     * 4. 同時填寫出生日期與出生年時，兩者的年份須一致
      *
      * @param dto 蛇隻資料
      * @throws BusinessException 任一日期驗證失敗時
      */
     private void validateDates(SnakeDTO dto) {
+        // 4. 出生日期與出生年一致性
+        if (dto.getBirthDate() != null && dto.getBirthYear() != null && !dto.getBirthYear().isBlank()) {
+            String yearFromDate = String.format("%02d", dto.getBirthDate().getYear() % 100);
+            if (!yearFromDate.equals(dto.getBirthYear())) {
+                throw new BusinessException(
+                        "出生年（" + dto.getBirthYear() + "）與出生日期中的年份（" + yearFromDate + "）不一致，請確認");
+            }
+        }
+
         // 1. 離場日期 >= 到場日期
         if (dto.getDepartureDate() != null && dto.getArrivalDate() != null) {
             if (dto.getDepartureDate().isBefore(dto.getArrivalDate())) {

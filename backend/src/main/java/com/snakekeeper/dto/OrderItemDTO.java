@@ -1,6 +1,7 @@
 package com.snakekeeper.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -32,15 +33,18 @@ public class OrderItemDTO {
     @Schema(description = "蛇的品系（英文優先，無英文才顯示中文）")
     private String snakeMorph;
 
+    @PositiveOrZero(message = "原價不能為負數")
     @Schema(description = "原價")
     private BigDecimal originalPrice;
 
+    @PositiveOrZero(message = "品項折扣不能為負數")
     @Schema(description = "品項折扣金額")
     private BigDecimal discountAmount;
 
     @Schema(description = "品項折扣備註")
     private String discountNotes;
 
+    @PositiveOrZero(message = "實際售價不能為負數")
     @Schema(description = "實際售價")
     private BigDecimal actualPrice;
 

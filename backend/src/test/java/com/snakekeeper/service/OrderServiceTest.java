@@ -1,5 +1,6 @@
 package com.snakekeeper.service;
 
+import com.snakekeeper.dto.OrderDTO;
 import com.snakekeeper.dto.OrderItemDTO;
 import com.snakekeeper.entity.Order;
 import com.snakekeeper.entity.OrderItem;
@@ -17,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -224,9 +226,12 @@ class OrderServiceTest {
 
         OrderItemDTO dto = new OrderItemDTO();
         dto.setSnakeId(10L);
+        dto.setOriginalPrice(BigDecimal.valueOf(9500));
+        dto.setActualPrice(BigDecimal.valueOf(9500));
 
         assertThatThrownBy(() -> orderService.addOrderItem(1L, dto))
-                .isInstanceOf(BusinessException.class);
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("不在庫存中");
 
         verify(snakeRepository, never()).updateSalePrice(anyLong(), any());
     }
@@ -371,5 +376,105 @@ class OrderServiceTest {
                 .isInstanceOf(BusinessException.class);
 
         verify(snakeRepository, never()).updateSalePrice(anyLong(), any());
+    }
+
+    // ── updateLogisticsInfo ────────────────────────────────────────
+
+    @Test
+    void updateLogisticsInfo_whenKuronekoTrackingNumberInvalid_shouldThrow() {
+        Order order = buildOrder(1L, "PENDING");
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        OrderDTO dto = new OrderDTO();
+        dto.setDeliveryMethod("KURONEKO");
+        dto.setTrackingNumber("ABC123");
+
+        assertThatThrownBy(() -> orderService.updateLogisticsInfo(1L, dto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("黑貓物流單號需為 12 碼數字");
+
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
+    void updateLogisticsInfo_whenAirWithoutTrackingNumber_shouldThrow() {
+        Order order = buildOrder(1L, "PENDING");
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        OrderDTO dto = new OrderDTO();
+        dto.setDeliveryMethod("AIR");
+
+        assertThatThrownBy(() -> orderService.updateLogisticsInfo(1L, dto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("請輸入物流單號");
+
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
+    void updateLogisticsInfo_whenDeliveredDateBeforeShippedDate_shouldThrow() {
+        Order order = buildOrder(1L, "PENDING");
+        order.setShippedDate(LocalDate.of(2026, 3, 10));
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        OrderDTO dto = new OrderDTO();
+        dto.setDeliveredDate(LocalDate.of(2026, 3, 5));
+
+        assertThatThrownBy(() -> orderService.updateLogisticsInfo(1L, dto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("送達日期不能早於出貨日期");
+
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    // ── updatePaymentInfo ──────────────────────────────────────────
+
+    @Test
+    void updatePaymentInfo_whenDepositPaidDateBeforeOrderDate_shouldThrow() {
+        Order order = buildOrder(1L, "PENDING");
+        order.setOrderDate(LocalDate.of(2026, 3, 1));
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        OrderDTO dto = new OrderDTO();
+        dto.setDepositPaidDate(LocalDate.of(2026, 2, 1));
+
+        assertThatThrownBy(() -> orderService.updatePaymentInfo(1L, dto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("訂金付款日期不能早於訂單日期");
+
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
+    void updatePaymentInfo_whenAccountLastFiveInvalid_shouldThrow() {
+        Order order = buildOrder(1L, "PENDING");
+        order.setOrderDate(LocalDate.of(2026, 3, 1));
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        OrderDTO dto = new OrderDTO();
+        dto.setAccountLastFive("ABC12");
+
+        assertThatThrownBy(() -> orderService.updatePaymentInfo(1L, dto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("帳號末五碼需為 5 碼數字");
+
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    // ── updateRefundInfo ───────────────────────────────────────────
+
+    @Test
+    void updateRefundInfo_whenRefundAmountPositiveWithoutRefundDate_shouldThrow() {
+        Order order = buildOrder(1L, "PENDING");
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        OrderDTO dto = new OrderDTO();
+        dto.setRefundAmount(BigDecimal.valueOf(500));
+
+        assertThatThrownBy(() -> orderService.updateRefundInfo(1L, dto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("有退款金額時請填寫退款日期");
+
+        verify(orderRepository, never()).save(any(Order.class));
     }
 }

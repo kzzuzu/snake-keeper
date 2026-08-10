@@ -1,6 +1,7 @@
 package com.snakekeeper.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
@@ -29,6 +30,7 @@ public class WeightRecordDTO {
 
     @NotNull(message = "體重不得為空")
     @Positive(message = "體重必須大於零")
+    @Digits(integer = 6, fraction = 1, message = "體重最多到小數點後一位")
     @Schema(description = "體重（公克）", example = "350.5")
     private BigDecimal weightG;
 

@@ -1,5 +1,7 @@
 package com.snakekeeper.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.snakekeeper.dto.CreateFeedingRecordRequest;
 import com.snakekeeper.dto.FeedingRecordDTO;
 import com.snakekeeper.service.FeedingRecordService;
 import com.snakekeeper.service.RedisService;
@@ -8,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -15,7 +18,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +38,9 @@ class FeedingRecordControllerTest {
 
     @MockBean
     private RedisService redisService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Test
     @WithMockUser
@@ -77,5 +85,25 @@ class FeedingRecordControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.length()").value(2));
+    }
+
+    @Test
+    @WithMockUser
+    void createFeedingRecord_whenQuantityExceeds20_shouldReturnBadRequest() throws Exception {
+        CreateFeedingRecordRequest.FoodItem item = new CreateFeedingRecordRequest.FoodItem();
+        item.setFeederProductId(1);
+        item.setQuantity(21);
+
+        CreateFeedingRecordRequest request = new CreateFeedingRecordRequest();
+        request.setSnakeId(1L);
+        request.setFedDate(LocalDate.of(2026, 3, 1));
+        request.setResult("ATE");
+        request.setItems(List.of(item));
+
+        mockMvc.perform(post("/api/feeding-records")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
     }
 }

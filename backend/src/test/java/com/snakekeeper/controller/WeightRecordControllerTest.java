@@ -85,6 +85,21 @@ class WeightRecordControllerTest {
 
     @Test
     @WithMockUser
+    void create_whenWeightGHasTwoDecimals_shouldReturnBadRequest() throws Exception {
+        WeightRecordDTO input = new WeightRecordDTO();
+        input.setSnakeId(1L);
+        input.setWeighedDate(LocalDate.of(2024, 3, 1));
+        input.setWeightG(new BigDecimal("350.55")); // 超過小數點一位
+
+        mockMvc.perform(post("/api/weight-records")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(input)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
     void update_shouldReturnUpdated() throws Exception {
         WeightRecordDTO input = new WeightRecordDTO();
         input.setSnakeId(1L);
