@@ -186,6 +186,10 @@ services:
       DB_NAME:          ${DB_NAME:-snakekeeper_dev}
       BACKUP_USERNAME:  ${BACKUP_USERNAME:-backup}
       BACKUP_PASSWORD:  ${BACKUP_PASSWORD:-backuppassword}
+      # 備份排程時間（cron 格式，容器時區 Asia/Taipei）
+      # 預設每天凌晨 3 點。改完執行 docker compose up -d backup 即可生效
+      # 開發環境若不想自動備份，可在 .env 設 BACKUP_CRON=disabled 停用
+      BACKUP_CRON:      "${BACKUP_CRON:-0 3 * * *}"
     volumes:
       - backup-data:/opt/snake-keeper/backups
       - rclone-config:/root/.config/rclone
