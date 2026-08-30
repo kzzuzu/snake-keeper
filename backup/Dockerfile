@@ -1,7 +1,5 @@
-FROM alpine:3.19
-
 FROM ubuntu:22.04
-  
+
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=Asia/Taipei
 
@@ -17,7 +15,8 @@ COPY backup.sh /backup.sh
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /backup.sh /entrypoint.sh
 
-RUN mkdir -p /var/spool/cron/crontabs && \
-echo "0 3 * * * bash /backup.sh >> /var/log/backup.log 2>&1" > /var/spool/cron/crontabs/root
+# crontab 改由 entrypoint.sh 於容器啟動時產生
+# （排程時間來自 BACKUP_CRON，這樣改時間不必重新 build）
+RUN mkdir -p /var/spool/cron/crontabs
 
 ENTRYPOINT ["/entrypoint.sh"]
