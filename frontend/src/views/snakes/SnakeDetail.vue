@@ -971,6 +971,7 @@ const handleFeedSubmit = async () => {
     })
     if (feedForm.value.result === 'ATE') snakeData.value.lastFedDate = feedForm.value.fedDate
     if (feedForm.value.nextFeedDate) snakeData.value.nextFeedDate = feedForm.value.nextFeedDate
+    snakeStore.invalidate()
     await loadFeedingRecords(snakeId.value)
     ElMessage.success('餵食記錄儲存成功')
     feedDialogVisible.value = false
