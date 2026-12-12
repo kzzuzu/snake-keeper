@@ -11,3 +11,10 @@
 a {
   text-decoration: none;
 }
+
+/* 停用時用一般游標，取代 Element Plus 預設的禁止符號（用於「回到品種預設」、飼料列的「刪除」）
+   （選擇器加上 :hover 提高權重，才能蓋過較晚載入的 element-plus 樣式） */
+.el-button.default-cursor-when-disabled.is-disabled,
+.el-button.default-cursor-when-disabled.is-disabled:hover {
+  cursor: default;
+}

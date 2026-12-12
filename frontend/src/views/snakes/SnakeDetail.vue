@@ -50,8 +50,10 @@
         <el-descriptions-item label="離場日期">{{ snakeData.departureDate || '未離場' }}</el-descriptions-item>
         <el-descriptions-item label="上次進食日期">{{ snakeData.lastFedDate || '-' }}</el-descriptions-item>
         <el-descriptions-item label="下次餵食日期">{{ snakeData.nextFeedDate || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="餵食週期">{{ snakeFeedInfo.feedIntervalDays ? snakeFeedInfo.feedIntervalDays + '天' : '-' }}</el-descriptions-item>
         <el-descriptions-item label="耗材更新日期">{{ snakeData.lastSupplyDate || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="工作室">{{ snakeData.studioName || '-' }}</el-descriptions-item>
+        <!-- 工作室佔整列，讓下方的「備註／獸醫備註」維持同一列 -->
+        <el-descriptions-item label="工作室" :span="2">{{ snakeData.studioName || '-' }}</el-descriptions-item>
         <el-descriptions-item label="備註">{{ snakeData.notes || '無' }}</el-descriptions-item>
         <el-descriptions-item label="獸醫備註">{{ snakeData.vetNotes || '-' }}</el-descriptions-item>
       </el-descriptions>
@@ -464,7 +466,7 @@
                   </el-form-item>
                 </el-col>
                 <el-col :span="4">
-                  <el-button type="danger" size="small" @click="removeFeedItem(index)" :disabled="feedForm.foodItems.length === 1">刪除</el-button>
+                  <el-button class="default-cursor-when-disabled" type="danger" size="small" @click="removeFeedItem(index)" :disabled="feedForm.foodItems.length === 1">刪除</el-button>
                 </el-col>
               </el-row>
             </div>
@@ -474,6 +476,27 @@
                  這條巢狀規則蓋掉，導致絕對定位的錯誤文字跟下方的「＋新增飼料」按鈕重疊 -->
             <el-form-item prop="foodItems" label-width="0" style="margin-bottom: 18px"/>
             <el-button type="primary" plain size="small" @click="addFeedItem" style="width: 100%">＋ 新增飼料</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="餵食週期" prop="feedIntervalDays">
+          <div style="display:flex; gap:8px; width:100%; align-items:center">
+            <el-input-number
+                v-model="feedForm.feedIntervalDays"
+                :precision="0"
+                :value-on-clear="null"
+                placeholder="尚未設定"
+                style="flex:1"
+                @change="handleFeedIntervalChange"
+            />
+            <span>天</span>
+            <el-button
+                class="default-cursor-when-disabled"
+                type="primary"
+                plain
+                size="small"
+                :disabled="feedForm.feedIntervalDays === feedForm.defaultFeedIntervalDays"
+                @click="resetToDefaultInterval"
+            >回到品種預設</el-button>
           </div>
         </el-form-item>
         <el-form-item label="下次餵食" prop="nextFeedDate">
@@ -584,7 +607,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, onMounted, computed, watch} from 'vue'
+import { todayLocal, addDays } from '@/utils/dateUtils'
+import {ref, onMounted, computed, watch, nextTick} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import type {FormInstance, FormRules} from 'element-plus'
@@ -601,7 +625,7 @@ import { expenseApi } from '@/api/expenseApi'
 import { createHealthRecordFormRules } from '@/validators/healthRecordRules'
 import { createWeightRecordFormRules } from '@/validators/weightRecordRules'
 import { createSheddingRecordFormRules } from '@/validators/sheddingRecordRules'
-import { createFeedingRecordFormRules, foodItemFeederProductIdRules, foodItemQuantityRules } from '@/validators/feedingRecordRules'
+import { createFeedingRecordFormRules, foodItemFeederProductIdRules, foodItemQuantityRules, isValidFeedInterval } from '@/validators/feedingRecordRules'
 import { createBreedingRecordFormRules } from '@/validators/breedingRecordRules'
 
 const route = useRoute()
@@ -676,8 +700,18 @@ const feedForm = ref({
   result: 'ATE',
   nextFeedDate: '',
   notes: '',
-  feedIntervalDays: null as number | null,
+  feedIntervalDays: null as number | null,          // 視窗中目前的週期（可修改）
+  originalFeedIntervalDays: null as number | null,  // 開啟視窗時的生效週期，清空欄位時還原用
+  defaultFeedIntervalDays: null as number | null,   // 品種預設週期
+  resetFeedInterval: false,                         // 是否按了「回到品種預設」
   foodItems: [{ feederProductId: 0, quantity: 1 }] as Array<{ feederProductId: number; quantity: number }>
+})
+
+// 這隻蛇的餵食週期與上次飼料（從 getSnakeByCode 取得，不依賴 snakeStore 是否已載入）
+const snakeFeedInfo = ref({
+  feedIntervalDays: null as number | null,
+  defaultFeedIntervalDays: null as number | null,
+  lastFedFeederProductId: null as number | null,
 })
 const feedFormRules: FormRules = createFeedingRecordFormRules({ formData: feedForm })
 
@@ -781,6 +815,11 @@ const loadSnakeData = async () => {
         lastSupplyDate: s.lastSupplyDate || '',
         vetNotes: s.vetNotes || '',
         notes: s.notes || ''
+      }
+      snakeFeedInfo.value = {
+        feedIntervalDays: s.feedIntervalDays ?? null,
+        defaultFeedIntervalDays: s.defaultFeedIntervalDays ?? null,
+        lastFedFeederProductId: s.lastFedFeederProductId ?? null,
       }
       if (s.id) {
         snakeId.value = s.id
@@ -893,9 +932,7 @@ const loadHealthRecords = async (id: number) => {
 // 餵食記錄操作
 const computeNextFeedDate = (fromDate: string, intervalDays: number | null): string => {
   if (!intervalDays) return ''
-  const d = new Date(fromDate)
-  d.setDate(d.getDate() + intervalDays)
-  return d.toISOString().split('T')[0]!
+  return addDays(fromDate, intervalDays)
 }
 
 const autoFillNextFeedDate = () => {
@@ -906,21 +943,47 @@ const autoFillNextFeedDate = () => {
   }
 }
 
+// 週期修改後：取消「回到品種預設」狀態；數值正確才重算下次餵食日期（錯誤由表單驗證提示）
+const handleFeedIntervalChange = () => {
+  feedForm.value.resetFeedInterval = false
+  if (isValidFeedInterval(feedForm.value.feedIntervalDays)) autoFillNextFeedDate()
+}
+
+// 週期值一變就重新驗證：數字輸入框清空時不會觸發 change 事件，離開欄位時的驗證又早於值更新，
+// 只靠表單內建觸發會留下過時的錯誤訊息
+watch(() => feedForm.value.feedIntervalDays, () => {
+  if (feedDialogVisible.value) nextTick(() => feedFormRef.value?.validateField('feedIntervalDays'))
+})
+
+// 回到品種預設：欄位顯示品種預設週期並重算下次餵食日期，存檔時清除自訂週期
+const resetToDefaultInterval = () => {
+  feedForm.value.feedIntervalDays = feedForm.value.defaultFeedIntervalDays
+  feedForm.value.resetFeedInterval = true
+  autoFillNextFeedDate()
+}
+
+// 開啟視窗時的預設飼料（上次吃的品項），切回「接受」時沿用
+const feedDefaultProductId = ref(0)
+
 const handleAddFeeding = async () => {
   if (feederProducts.value.length === 0) {
     const res = await feedingApi.getFeederProducts()
     if (res.data) feederProducts.value = res.data
   }
-  const today = new Date().toISOString().split('T')[0]!
-  const snake = snakeStore.snakes.find(s => s.code === snakeData.value.code)
-  const intervalDays = snake?.feedIntervalDays ?? null
-  const defaultProductId = snake?.lastFedFeederProductId ?? feederProducts.value[0]?.id ?? 0
+  const today = todayLocal()
+  const info = snakeFeedInfo.value
+  const intervalDays = info.feedIntervalDays
+  const defaultProductId = info.lastFedFeederProductId ?? feederProducts.value[0]?.id ?? 0
+  feedDefaultProductId.value = defaultProductId
   feedForm.value = {
     fedDate: today,
     result: 'ATE',
     nextFeedDate: computeNextFeedDate(today, intervalDays),
     notes: '',
     feedIntervalDays: intervalDays,
+    originalFeedIntervalDays: intervalDays,
+    defaultFeedIntervalDays: info.defaultFeedIntervalDays,
+    resetFeedInterval: false,
     foodItems: [{ feederProductId: defaultProductId, quantity: 1 }]
   }
   feedFormRef.value?.clearValidate()
@@ -937,8 +1000,14 @@ watch(() => feedForm.value.result, (newResult) => {
       // 脫皮跳過、繁殖跳過屬於計畫性跳過，自動設定下次餵食日期為餵食日期加上間隔天數
       feedForm.value.nextFeedDate = computeNextFeedDate(feedForm.value.fedDate, feedForm.value.feedIntervalDays)
     }
-  } else if (feedForm.value.foodItems.length === 0) {
-    feedForm.value.foodItems = [{ feederProductId: feederProducts.value[0]?.id ?? 0, quantity: 1 }]
+  } else {
+    if (feedForm.value.foodItems.length === 0) {
+      feedForm.value.foodItems = [{ feederProductId: feedDefaultProductId.value, quantity: 1 }]
+    }
+    // 切回接受：下次餵食日期可能已在切到拒食時被清空，依餵食日期與週期重算
+    if (feedForm.value.feedIntervalDays && feedForm.value.fedDate) {
+      feedForm.value.nextFeedDate = computeNextFeedDate(feedForm.value.fedDate, feedForm.value.feedIntervalDays)
+    }
   }
 })
 
@@ -968,9 +1037,21 @@ const handleFeedSubmit = async () => {
       nextFeedDate: feedForm.value.nextFeedDate || undefined,
       notes: feedForm.value.notes || undefined,
       items: feedForm.value.result === 'ATE' ? feedForm.value.foodItems : undefined,
+      feedIntervalDays: feedForm.value.feedIntervalDays ?? undefined,
+      resetFeedInterval: feedForm.value.resetFeedInterval || undefined,
     })
-    if (feedForm.value.result === 'ATE') snakeData.value.lastFedDate = feedForm.value.fedDate
-    if (feedForm.value.nextFeedDate) snakeData.value.nextFeedDate = feedForm.value.nextFeedDate
+    // 週期：與後端相同規則，回到品種預設或數值有變才更新
+    const newInterval = feedForm.value.feedIntervalDays
+    if (feedForm.value.resetFeedInterval) {
+      snakeFeedInfo.value.feedIntervalDays = snakeFeedInfo.value.defaultFeedIntervalDays
+    } else if (newInterval != null && newInterval !== feedForm.value.originalFeedIntervalDays) {
+      snakeFeedInfo.value.feedIntervalDays = newInterval
+    }
+    // 補登（日期早於目前的上次進食日期）：後端不會動上次進食日期與下次餵食日期，本地也維持原值
+    const prevLastFed = snakeData.value.lastFedDate
+    const backfill = !!prevLastFed && feedForm.value.fedDate < prevLastFed
+    if (feedForm.value.result === 'ATE' && !backfill) snakeData.value.lastFedDate = feedForm.value.fedDate
+    if (feedForm.value.nextFeedDate && !backfill) snakeData.value.nextFeedDate = feedForm.value.nextFeedDate
     snakeStore.invalidate()
     await loadFeedingRecords(snakeId.value)
     ElMessage.success('餵食記錄儲存成功')
@@ -1019,7 +1100,7 @@ const handleAddBreeding = async () => {
   breedingForm.value = {
     id: 0,
     maleSnakeId: null,
-    breedingStartDate: new Date().toISOString().split('T')[0] ?? null,
+    breedingStartDate: todayLocal(),
     breedingEndDate: null,
     eggLayingDate: null,
     hatchingDate: null,
@@ -1115,7 +1196,7 @@ const handleSaveBreeding = async () => {
 // 體重記錄操作
 const handleAddMeasurement = () => {
   measurementDialogTitle.value = '新增體重記錄'
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayLocal()
   measurementForm.value = {
     id: 0,
     weighedDate: today || '',
@@ -1198,7 +1279,7 @@ const handleSaveMeasurement = async () => {
 // 蛻皮記錄操作
 const handleAddShedding = () => {
   sheddingDialogTitle.value = '新增蛻皮記錄'
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayLocal()
   sheddingForm.value = {
     id: 0,
     shedDate: today || '',
@@ -1284,7 +1365,7 @@ const handleSaveShedding = async () => {
 // 健康記錄操作
 const handleAddHealth = () => {
   healthDialogTitle.value = '新增健康記錄'
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayLocal()
   healthForm.value = {
     id: 0,
     recordDate: today || '',
@@ -1305,7 +1386,7 @@ const handleAddHealth = () => {
 
 const handleEditHealth = async (row: HealthRecordItem) => {
   healthDialogTitle.value = '編輯健康記錄'
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayLocal()
 
   // 基本信息
   healthForm.value = {

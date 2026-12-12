@@ -164,13 +164,14 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted} from 'vue'
+import {ref, computed, onMounted, watch} from 'vue'
 import {useRouter, useRoute} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import type {FormInstance, FormRules} from 'element-plus'
 import {Search} from '@element-plus/icons-vue'
-import {feedingApi} from '@/api/feedingApi'
+import {feedingApi, type UpdateFeedingRecordRequest} from '@/api/feedingApi'
 import {createFeedRecordFormRules} from '@/validators/feedRecordsRules'
+import {useSnakeStore} from '@/stores/snakeStore'
 
 interface FeedRecord {
   id: number
@@ -196,7 +197,11 @@ interface FeedRecord {
 
 const router = useRouter()
 const route = useRoute()
+const snakeStore = useSnakeStore()
 const loading = ref(false)
+
+// 蛇代號搜尋（交給後端查詢）；從蛇隻詳細頁跳轉時由 query 帶入初始值
+const searchKeyword = ref((route.query.snakeCode as string) ?? '')
 
 const allRecords = ref<FeedRecord[]>([])
 const total = ref(0)
@@ -217,7 +222,7 @@ const loadFeederProducts = async () => {
 const loadRecords = async (silent = false) => {
   loading.value = true
   try {
-    const res = await feedingApi.getAllRecords(currentPage.value - 1, pageSize.value)
+    const res = await feedingApi.getAllRecords(currentPage.value - 1, pageSize.value, searchKeyword.value.trim() || undefined)
     if (res.code === 200 && res.data) {
       total.value = res.data.total
       allRecords.value = res.data.content.map((item: any) => ({
@@ -251,26 +256,19 @@ const loadRecords = async (silent = false) => {
 }
 
 onMounted(() => {
-  if (route.query.snakeCode) {
-    searchKeyword.value = route.query.snakeCode as string
-  }
   loadRecords()
   loadFeederProducts()
 })
 
 // ── 搜尋 ──────────────────────────────────────────────
-const searchKeyword = ref('')
-
-// ── 篩選 ──────────────────────────────────────────────
-const filteredRecords = computed(() => {
-  let result = allRecords.value
-
-  // 根據蛇代號搜尋
-  if (searchKeyword.value) {
-    result = result.filter(r => r.snakeCode.toUpperCase().includes(searchKeyword.value.toUpperCase()))
-  }
-
-  return result.sort((a, b) => b.fedDate.localeCompare(a.fedDate))
+// 停止輸入 300ms 後回到第 1 頁，由後端依蛇代號查詢
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(searchKeyword, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    currentPage.value = 1
+    loadRecords(true)
+  }, 300)
 })
 
 
@@ -278,7 +276,7 @@ const filteredRecords = computed(() => {
 const currentPage = ref(1)
 const pageSize = ref(20)
 
-const pagedRecords = computed(() => filteredRecords.value)
+const pagedRecords = computed(() => allRecords.value)
 
 // ── Label 映射 ────────────────────────────────────────
 type TagType = '' | 'success' | 'info' | 'warning' | 'danger'
@@ -351,15 +349,11 @@ const handleSubmit = async () => {
   }
 
   try {
-    const requestData: Partial<any> = {
-      snakeId: 0,
+    const requestData: UpdateFeedingRecordRequest = {
       fedDate: form.value.fedDate,
       result: form.value.result,
       notes: form.value.notes || undefined
     }
-
-    // 結果為「接受」且原本沒有明細 → 後端會新建 item，需重新載入才能取得新 feedingRecordItemId
-    const creatingNewItem = form.value.result === '接受' && !form.value.feedingRecordItemId
 
     if (form.value.result === '接受' && form.value.feederProductId) {
       requestData.items = [{
@@ -377,30 +371,12 @@ const handleSubmit = async () => {
 
     ElMessage.success('更新成功')
     dialogVisible.value = false
+    // 後端已重算蛇隻的上次進食日期，讓餵食狀況頁下次進入時重新載入
+    snakeStore.invalidate()
 
-    if (creatingNewItem) {
-      // 需要後端回傳新 feedingRecordItemId，靜默重載
-      await loadRecords(true)
-    } else {
-      // Local mutation：直接更新陣列
-      const idx = allRecords.value.findIndex(r => r.id === editId.value)
-      if (idx !== -1) {
-        const record = allRecords.value[idx]!
-        record.fedDate = form.value.fedDate
-        record.result = form.value.result
-        record.notes = form.value.notes || ''
-        if (form.value.result === '接受' && form.value.feederProductId) {
-          record.feederProductId = form.value.feederProductId
-          record.quantity = form.value.quantity
-          record.feederType = feederProducts.value.find(p => p.id === form.value.feederProductId)?.name || ''
-        } else {
-          record.feederProductId = null
-          record.feedingRecordItemId = null
-          record.quantity = 0
-          record.feederType = ''
-        }
-      }
-    }
+    // 重新查詢目前這一頁：同一餐有多種飼料時會佔多列，改日期、結果或刪除明細都會影響整餐，
+    // 由後端回傳最新資料最準確（也能取得新建明細的 feedingRecordItemId）
+    await loadRecords(true)
   } catch (error) {
     console.error('更新失敗:', error)
     ElMessage.error('更新失敗，請稍後再試')
@@ -417,6 +393,7 @@ const handleDelete = async (row: any) => {
 
     await feedingApi.deleteFeedingRecord(row.id)
     allRecords.value = allRecords.value.filter(r => r.id !== row.id)
+    snakeStore.invalidate()
     ElMessage.success('已刪除')
   } catch (error) {
     if (error !== 'cancel') {

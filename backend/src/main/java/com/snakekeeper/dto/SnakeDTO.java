@@ -2,6 +2,8 @@ package com.snakekeeper.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -137,11 +139,22 @@ public class SnakeDTO {
     @Schema(description = "獸醫備註（從 health_records 取得最新記錄）", example = "健康狀況良好")
     private String vetNotes;
 
-    @Schema(description = "餵食間隔天數（從 feeding_rules 取得）", example = "7")
+    @Schema(description = "生效的餵食間隔天數（唯讀）：有自訂值用自訂值，否則為品種預設", example = "7")
     private Integer feedIntervalDays;
+
+    @Min(value = 1, message = "餵食週期須介於 1～255 天")
+    @Max(value = 255, message = "餵食週期須介於 1～255 天")
+    @Schema(description = "自訂餵食間隔天數，null 表示沿用品種預設", example = "10")
+    private Integer customFeedIntervalDays;
+
+    @Schema(description = "品種預設餵食間隔天數（從 feeding_rules 取得，唯讀）", example = "7")
+    private Integer defaultFeedIntervalDays;
 
     @Schema(description = "上次餵食飼料名稱（多種以頓號分隔）", example = "小白鼠 M、無毛")
     private String lastFedFeederNames;
+
+    @Schema(description = "上一餐飼料與數量（多種以頓號分隔）", example = "無毛×2、跳跳×1")
+    private String lastFedFeederSummary;
 
     @Schema(description = "上次餵食飼料 ID（單一飼料時才有值，多種時為 null）", example = "2")
     private Integer lastFedFeederProductId;

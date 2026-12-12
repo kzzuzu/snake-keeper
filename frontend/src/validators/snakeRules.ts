@@ -2,6 +2,7 @@ import type { FormRules } from 'element-plus'
 import type { Ref } from 'vue'
 import type { SnakeData } from '@/api/snakeApi'
 import { isDateBefore, isDateAfterOrEqual } from '@/utils/dateCompare'
+import { FEED_INTERVAL_RANGE_MESSAGE, isValidFeedInterval } from '@/validators/feedingRecordRules'
 
 interface SnakeRuleContext {
   formData: Ref<SnakeData>
@@ -35,6 +36,23 @@ export function createSnakeFormRules(ctx: SnakeRuleContext): FormRules {
           callback()
         },
         trigger: 'change'
+      }
+    ],
+    // 自訂餵食週期：空白代表沿用品種預設
+    customFeedIntervalDays: [
+      {
+        validator: (_rule, value, callback) => {
+          if (value === null || value === undefined || value === '') {
+            callback()
+            return
+          }
+          if (!isValidFeedInterval(value)) {
+            callback(new Error(FEED_INTERVAL_RANGE_MESSAGE))
+            return
+          }
+          callback()
+        },
+        trigger: ['blur', 'change']
       }
     ],
     acquisitionCost: [

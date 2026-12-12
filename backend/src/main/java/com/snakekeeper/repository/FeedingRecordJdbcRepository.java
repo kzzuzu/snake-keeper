@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -110,17 +111,38 @@ public class FeedingRecordJdbcRepository {
         return jdbcTemplate.query(sql, feedingRecordRowMapper, snakeId);
     }
 
-    public List<FeedingRecord> findPage(int offset, int size) {
-        String sql = BASE_SELECT +
-                     "WHERE fr.deleted_at IS NULL " +
-                     "ORDER BY fr.fed_date DESC, fr.created_at DESC, fri.id ASC " +
-                     "LIMIT ? OFFSET ?";
-        return jdbcTemplate.query(sql, feedingRecordRowMapper, size, offset);
+    /**
+     * 分頁查詢所有餵食記錄，snakeCode 不為 null 時以蛇代號模糊搜尋
+     */
+    public List<FeedingRecord> findPage(int offset, int size, String snakeCode) {
+        List<Object> params = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(BASE_SELECT).append("WHERE fr.deleted_at IS NULL ");
+        if (snakeCode != null) {
+            sql.append("AND s.code LIKE ? ");
+            params.add("%" + snakeCode + "%");
+        }
+        sql.append("ORDER BY fr.fed_date DESC, fr.created_at DESC, fri.id ASC LIMIT ? OFFSET ?");
+        params.add(size);
+        params.add(offset);
+        return jdbcTemplate.query(sql.toString(), feedingRecordRowMapper, params.toArray());
     }
 
-    public long count() {
-        String sql = "SELECT COUNT(*) FROM feeding_records WHERE deleted_at IS NULL";
-        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+    /**
+     * 計算 findPage 會回傳的總列數（一種飼料一列，與列表顯示一致），
+     * snakeCode 不為 null 時只計算符合的蛇隻
+     */
+    public long count(String snakeCode) {
+        List<Object> params = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+                "SELECT COUNT(*) FROM feeding_records fr " +
+                "LEFT JOIN snakes s ON fr.snake_id = s.id " +
+                "LEFT JOIN feeding_record_items fri ON fr.id = fri.feeding_record_id " +
+                "WHERE fr.deleted_at IS NULL ");
+        if (snakeCode != null) {
+            sql.append("AND s.code LIKE ?");
+            params.add("%" + snakeCode + "%");
+        }
+        Long count = jdbcTemplate.queryForObject(sql.toString(), Long.class, params.toArray());
         return count != null ? count : 0L;
     }
 
@@ -149,22 +171,113 @@ public class FeedingRecordJdbcRepository {
         jdbcTemplate.update(sql, feedingRecordId, feederProductId, quantity, unitPrice);
     }
 
-    /**
-     * 更新蛇隻的餵食日期欄位
-     */
-    public void updateSnakeFeedDates(Long snakeId, LocalDate lastFedDate, LocalDate nextFeedDate) {
-        StringBuilder sql = new StringBuilder("UPDATE snakes SET updated_at = NOW()");
-        if (lastFedDate != null) sql.append(", last_fed_date = ?");
-        if (nextFeedDate != null) sql.append(", next_feed_date = ?");
-        sql.append(" WHERE id = ?");
+    /** 餵食記錄的基本資訊（所屬蛇隻、日期、結果） */
+    public record RecordInfo(Long snakeId, LocalDate fedDate, String result) {}
 
-        if (lastFedDate != null && nextFeedDate != null) {
-            jdbcTemplate.update(sql.toString(), lastFedDate, nextFeedDate, snakeId);
-        } else if (lastFedDate != null) {
-            jdbcTemplate.update(sql.toString(), lastFedDate, snakeId);
-        } else if (nextFeedDate != null) {
-            jdbcTemplate.update(sql.toString(), nextFeedDate, snakeId);
+    /** 蛇隻的餵食週期資訊：自訂值、品種預設，以及生效值（自訂優先） */
+    public record FeedIntervalInfo(Integer customDays, Integer defaultDays) {
+        public Integer effectiveDays() {
+            return customDays != null ? customDays : defaultDays;
         }
+    }
+
+    /**
+     * 查詢餵食記錄的基本資訊（已刪除的記錄視為不存在，回傳 null）
+     */
+    public RecordInfo findRecordInfo(Long id) {
+        String sql = "SELECT snake_id, fed_date, result FROM feeding_records WHERE id = ? AND deleted_at IS NULL";
+        List<RecordInfo> list = jdbcTemplate.query(sql, (rs, i) -> new RecordInfo(
+                rs.getLong("snake_id"), rs.getDate("fed_date").toLocalDate(), rs.getString("result")), id);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /**
+     * 查詢蛇隻「最後一筆」餵食記錄的 ID（不分結果，依餵食日期、再依輸入順序），沒有記錄回傳 null
+     */
+    public Long findLatestRecordId(Long snakeId) {
+        String sql = "SELECT id FROM feeding_records WHERE snake_id = ? AND deleted_at IS NULL " +
+                     "ORDER BY fed_date DESC, id DESC LIMIT 1";
+        List<Long> ids = jdbcTemplate.queryForList(sql, Long.class, snakeId);
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
+    /**
+     * 查詢可當作下次餵食日期基準的最晚日期：接受、脫皮跳過、繁殖跳過（不含拒食），沒有則回傳 null
+     */
+    public LocalDate findLatestScheduleBaseDate(Long snakeId) {
+        String sql = "SELECT MAX(fed_date) FROM feeding_records WHERE snake_id = ? AND deleted_at IS NULL " +
+                     "AND result IN ('ATE', 'SKIPPED_SHEDDING', 'SKIPPED_BREEDING')";
+        return jdbcTemplate.queryForObject(sql, LocalDate.class, snakeId);
+    }
+
+    /**
+     * 查詢蛇隻最新一餐（ATE）的飼料明細，用於快速記錄照抄上一餐；沒有記錄回傳空清單
+     */
+    public List<CreateFeedingRecordRequest.FoodItem> findLatestAteItems(Long snakeId) {
+        String sql = "SELECT feeder_product_id, quantity FROM feeding_record_items WHERE feeding_record_id = (" +
+                     "  SELECT id FROM feeding_records WHERE snake_id = ? AND result = 'ATE' AND deleted_at IS NULL " +
+                     "  ORDER BY fed_date DESC, id DESC LIMIT 1" +
+                     ") ORDER BY id";
+        return jdbcTemplate.query(sql, (rs, i) -> {
+            CreateFeedingRecordRequest.FoodItem item = new CreateFeedingRecordRequest.FoodItem();
+            item.setFeederProductId(rs.getInt("feeder_product_id"));
+            item.setQuantity(rs.getInt("quantity"));
+            return item;
+        }, snakeId);
+    }
+
+    /**
+     * 查詢蛇隻的餵食週期資訊；品種規則同時有性別專屬與 BOTH 時，以性別專屬優先。找不到蛇隻回傳 null
+     */
+    public FeedIntervalInfo findFeedIntervalInfo(Long snakeId) {
+        String sql = "SELECT s.custom_feed_interval_days AS custom_days, " +
+                     "  (SELECT r.feeding_interval_days FROM feeding_rules r " +
+                     "   WHERE r.species_id = s.species_id AND r.stage = s.growth_stage " +
+                     "     AND (r.gender = s.gender OR r.gender = 'BOTH') " +
+                     "   ORDER BY (r.gender = 'BOTH') LIMIT 1) AS default_days " +
+                     "FROM snakes s WHERE s.id = ?";
+        List<FeedIntervalInfo> list = jdbcTemplate.query(sql, (rs, i) -> new FeedIntervalInfo(
+                rs.getObject("custom_days") != null ? rs.getInt("custom_days") : null,
+                rs.getObject("default_days") != null ? rs.getInt("default_days") : null), snakeId);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /**
+     * 更新蛇隻的自訂餵食週期（null 表示回到品種預設）
+     */
+    public void updateSnakeCustomFeedInterval(Long snakeId, Integer days) {
+        String sql = "UPDATE snakes SET custom_feed_interval_days = ?, updated_at = NOW() WHERE id = ?";
+        jdbcTemplate.update(sql, days, snakeId);
+    }
+
+    /**
+     * 查詢蛇隻目前的上次進食日期（snakes.last_fed_date）
+     */
+    public LocalDate findSnakeLastFedDate(Long snakeId) {
+        String sql = "SELECT last_fed_date FROM snakes WHERE id = ?";
+        List<LocalDate> dates = jdbcTemplate.queryForList(sql, LocalDate.class, snakeId);
+        return dates.isEmpty() ? null : dates.get(0);
+    }
+
+    /**
+     * 依餵食記錄重算蛇隻的上次進食日期：取未刪除 ATE 記錄中最晚的餵食日期。
+     * 若該蛇隻沒有任何 ATE 記錄，保留原值（可能是在蛇隻編輯頁手動設定的）。
+     */
+    public void recalculateSnakeLastFedDate(Long snakeId) {
+        String sql = "UPDATE snakes SET last_fed_date = COALESCE(" +
+                     "  (SELECT MAX(fed_date) FROM feeding_records " +
+                     "   WHERE snake_id = ? AND result = 'ATE' AND deleted_at IS NULL), " +
+                     "  last_fed_date), updated_at = NOW() " +
+                     "WHERE id = ?";
+        jdbcTemplate.update(sql, snakeId, snakeId);
+    }
+
+    /**
+     * 更新蛇隻的下次餵食日期
+     */
+    public void updateSnakeNextFeedDate(Long snakeId, LocalDate nextFeedDate) {
+        String sql = "UPDATE snakes SET next_feed_date = ?, updated_at = NOW() WHERE id = ?";
+        jdbcTemplate.update(sql, nextFeedDate, snakeId);
     }
 
     /**
@@ -178,9 +291,13 @@ public class FeedingRecordJdbcRepository {
     /**
      * 更新餵食記錄明細項目
      */
-    public void updateFeedingRecordItem(Long itemId, Integer feederProductId, Integer quantity, BigDecimal unitPrice) {
-        String sql = "UPDATE feeding_record_items SET feeder_product_id = ?, quantity = ?, unit_price = ? WHERE id = ?";
-        jdbcTemplate.update(sql, feederProductId, quantity, unitPrice, itemId);
+    /**
+     * 只更新屬於指定餵食記錄的明細，回傳實際更新筆數（0 代表明細不存在或不屬於該記錄）
+     */
+    public int updateFeedingRecordItem(Long feedingRecordId, Long itemId, Integer feederProductId, Integer quantity, BigDecimal unitPrice) {
+        String sql = "UPDATE feeding_record_items SET feeder_product_id = ?, quantity = ?, unit_price = ? " +
+                     "WHERE id = ? AND feeding_record_id = ?";
+        return jdbcTemplate.update(sql, feederProductId, quantity, unitPrice, itemId, feedingRecordId);
     }
 
     /**

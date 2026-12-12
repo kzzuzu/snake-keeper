@@ -4,6 +4,9 @@ import com.snakekeeper.dto.ApiResponse;
 import com.snakekeeper.dto.CreateFeedingRecordRequest;
 import com.snakekeeper.dto.FeedingRecordDTO;
 import com.snakekeeper.dto.PageResponse;
+import com.snakekeeper.dto.QuickFeedBatchRequest;
+import com.snakekeeper.dto.QuickFeedResult;
+import com.snakekeeper.dto.UpdateFeedingRecordRequest;
 import com.snakekeeper.service.FeedingRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -52,20 +55,30 @@ public class FeedingRecordController {
         return ApiResponse.success("餵食記錄新增成功", null);
     }
 
-    @Operation(summary = "查詢所有餵食記錄（分頁）", description = "查詢系統中所有蛇隻的餵食記錄")
+    @Operation(summary = "批次快速記錄",
+            description = "勾選的每隻蛇以今天、接受、照抄各自上一餐的飼料與數量新增記錄，下次餵食日期＝今天＋各自週期；" +
+                          "每隻蛇各自存檔，部分失敗時其他照存，回傳每隻的結果")
+    @PostMapping("/quick-batch")
+    public ApiResponse<List<QuickFeedResult>> quickFeedBatch(@Valid @RequestBody QuickFeedBatchRequest request) {
+        log.info("API: 批次快速記錄，共 {} 隻", request.getItems().size());
+        return ApiResponse.success(feedingRecordService.quickFeedBatch(request.getItems()));
+    }
+
+    @Operation(summary = "查詢所有餵食記錄（分頁）", description = "查詢系統中所有蛇隻的餵食記錄，可用蛇代號模糊搜尋")
     @GetMapping
     public ApiResponse<PageResponse<FeedingRecordDTO>> getAllRecords(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        log.info("API: 查詢所有餵食記錄，page={}, size={}", page, size);
-        return ApiResponse.success(feedingRecordService.getAllRecords(page, size));
+            @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "蛇代號（模糊搜尋，選填）", example = "MBP") @RequestParam(required = false) String snakeCode) {
+        log.info("API: 查詢所有餵食記錄，page={}, size={}, snakeCode={}", page, size, snakeCode);
+        return ApiResponse.success(feedingRecordService.getAllRecords(page, size, snakeCode));
     }
 
     @Operation(summary = "更新餵食記錄", description = "修改指定的餵食記錄")
     @PutMapping("/{id}")
     public ApiResponse<Void> updateFeedingRecord(
             @Parameter(description = "記錄 ID", example = "1") @PathVariable Long id,
-            @Valid @RequestBody CreateFeedingRecordRequest request) {
+            @Valid @RequestBody UpdateFeedingRecordRequest request) {
         log.info("API: 更新餵食記錄，id={}", id);
         feedingRecordService.updateFeedingRecord(id, request);
         return ApiResponse.success("餵食記錄更新成功", null);

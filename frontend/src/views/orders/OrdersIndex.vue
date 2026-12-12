@@ -331,6 +331,7 @@
 </template>
 
 <script setup lang="ts">
+import { todayLocal } from '@/utils/dateUtils'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -439,7 +440,7 @@ const dialogVisible = ref(false)
 
 const defaultForm = (): OrderData => ({
   customerId: null,
-  orderDate: new Date().toISOString().slice(0, 10),
+  orderDate: todayLocal(),
   deliveryMethod: '',
   paymentMethod: '',
   notes: ''

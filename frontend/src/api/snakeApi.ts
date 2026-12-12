@@ -37,8 +37,11 @@ export interface SnakeData {
   nextFeedDate?: string
   lastSupplyDate?: string   // 最後耗材更新日期
   vetNotes?: string         // 獸醫備註
-  feedIntervalDays?: number // 餵食間隔天數（來自 feeding_rules）
+  feedIntervalDays?: number // 生效的餵食間隔天數：有自訂值用自訂值，否則為品種預設（唯讀）
+  customFeedIntervalDays?: number | null  // 自訂餵食週期，null 表示沿用品種預設
+  defaultFeedIntervalDays?: number | null // 品種預設餵食週期（來自 feeding_rules，唯讀）
   lastFedFeederNames?: string      // 上次餵食飼料名稱（多種以頓號分隔）
+  lastFedFeederSummary?: string    // 上一餐飼料與數量，例如「無毛×2、跳跳×1」
   lastFedFeederProductId?: number  // 單一飼料時才有值，多種時為 null
 }
 

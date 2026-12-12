@@ -3,6 +3,7 @@ package com.snakekeeper.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -36,6 +37,14 @@ public class CreateFeedingRecordRequest {
 
     @Schema(description = "備註", example = "食慾良好")
     private String notes;
+
+    @Min(value = 1, message = "餵食週期須介於 1～255 天")
+    @Max(value = 255, message = "餵食週期須介於 1～255 天")
+    @Schema(description = "餵食週期（選填）：與目前生效週期不同時，存成該蛇的自訂週期", example = "10")
+    private Integer feedIntervalDays;
+
+    @Schema(description = "是否回到品種預設週期（清除自訂週期）；為 true 時忽略 feedIntervalDays", example = "false")
+    private Boolean resetFeedInterval;
 
     @Valid
     @Schema(description = "飼料明細（result 為 ATE 時必填）")
