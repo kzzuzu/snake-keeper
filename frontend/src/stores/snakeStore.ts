@@ -21,6 +21,20 @@ export const useSnakeStore = defineStore('snake', () => {
     }
   }
 
+  // 重新向後端載入並直接替換清單（不先清空，畫面不會閃成空白）
+  async function refresh() {
+    loading.value = true
+    try {
+      const res = await snakeApi.getAllSnakes(0, 9999)
+      if (res.code === 200) {
+        snakes.value = res.data.content
+        loaded.value = true
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
   function invalidate() {
     loaded.value = false
     snakes.value = []
@@ -30,5 +44,5 @@ export const useSnakeStore = defineStore('snake', () => {
     snakes.value.filter(s => s.status === 'IN_STOCK')
   )
 
-  return { snakes, loaded, loading, loadAll, invalidate, inStockSnakes }
+  return { snakes, loaded, loading, loadAll, refresh, invalidate, inStockSnakes }
 })

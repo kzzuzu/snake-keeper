@@ -240,6 +240,32 @@
           </el-col>
         </el-row>
 
+        <!-- 餵食週期 -->
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="餵食週期" prop="customFeedIntervalDays">
+              <div style="display:flex; gap:8px; width:100%; align-items:center">
+                <el-input-number
+                    v-model="formData.customFeedIntervalDays"
+                    :precision="0"
+                    :value-on-clear="null"
+                    :placeholder="defaultFeedIntervalDays ? `品種預設 ${defaultFeedIntervalDays}` : '尚未設定'"
+                    style="flex:1"
+                />
+                <span>天</span>
+                <el-button
+                    class="default-cursor-when-disabled"
+                    type="primary"
+                    plain
+                    size="small"
+                    :disabled="formData.customFeedIntervalDays == null"
+                    @click="formData.customFeedIntervalDays = null"
+                >回到品種預設</el-button>
+              </div>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <!-- 耗材更新日期 -->
         <el-row :gutter="20">
           <el-col :span="12">
@@ -280,7 +306,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
@@ -342,9 +368,19 @@ const formData = ref<SnakeData>({
   lastFedDate: '',
   nextFeedDate: '',
   lastSupplyDate: '',
+  customFeedIntervalDays: null,
   vetNotes: '',
   notes: ''
 })
+
+// 週期值一變就重新驗證：數字輸入框清空時不會觸發 change 事件，離開欄位時的驗證又早於值更新，
+// 只靠表單內建觸發會留下過時的錯誤訊息
+watch(() => formData.value.customFeedIntervalDays, () => {
+  nextTick(() => formRef.value?.validateField('customFeedIntervalDays'))
+})
+
+// 品種預設的餵食週期（唯讀，用於欄位空白時的提示）
+const defaultFeedIntervalDays = ref<number | null>(null)
 
 const formRules: FormRules = createSnakeFormRules({ formData, allSnakes })
 
@@ -362,6 +398,7 @@ const loadSnakeData = async () => {
     if (snakeRes.code === 200) {
       const s = snakeRes.data
       snakeId.value = s.id!
+      defaultFeedIntervalDays.value = s.defaultFeedIntervalDays ?? null
       formData.value = {
         id: s.id,
         code: s.code,
@@ -387,6 +424,7 @@ const loadSnakeData = async () => {
         lastFedDate: s.lastFedDate || '',
         nextFeedDate: s.nextFeedDate || '',
         lastSupplyDate: s.lastSupplyDate || '',
+        customFeedIntervalDays: s.customFeedIntervalDays ?? null,
         vetNotes: s.vetNotes || '',
         notes: s.notes || ''
       }
@@ -506,6 +544,15 @@ const handleSave = async () => {
 
 onMounted(() => {
   loadSnakeData()
+})
+
+// 從一隻蛇的編輯頁直接切到另一隻蛇的編輯頁時，Vue Router 會沿用同一個元件、不會重新 mount，
+// 所以監聽代號變化重新載入，避免表單還是前一隻蛇的資料
+watch(() => route.params.code, (newCode, oldCode) => {
+  if (newCode && newCode !== oldCode) {
+    formRef.value?.clearValidate()
+    loadSnakeData()
+  }
 })
 </script>
 

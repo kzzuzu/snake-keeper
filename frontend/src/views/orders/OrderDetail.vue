@@ -526,6 +526,7 @@
 </template>
 
 <script setup lang="ts">
+import { todayLocal } from '@/utils/dateUtils'
 import {ref, computed, watch, onMounted} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
@@ -747,7 +748,7 @@ const handleEditRefund = () => {
   refundFormData.value = {
     refundAmount: order.value?.refundAmount || 0,
     refundDirection: order.value?.refundDirection || 'TO_CUSTOMER',
-    refundDate: order.value?.refundDate || new Date().toISOString().split('T')[0]!,
+    refundDate: order.value?.refundDate || todayLocal(),
     refundNotes: order.value?.refundNotes || ''
   }
   refundFormRef.value?.clearValidate()
@@ -1010,7 +1011,7 @@ const handleSaveReturn = async () => {
           order.value.orderStatusLabel = '已取消'
         }
       }
-      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDirection: 'TO_CUSTOMER', refundDate: new Date().toISOString().split('T')[0]!, refundNotes: '' }
+      refundFormData.value = { refundAmount: refundPrice ?? 0, refundDirection: 'TO_CUSTOMER', refundDate: todayLocal(), refundNotes: '' }
       editRefundVisible.value = true
     } else {
       ElMessage.error(res.message || '退貨失敗')

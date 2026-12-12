@@ -17,8 +17,10 @@ import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -61,6 +63,7 @@ public class SnakeService {
             Snake lastFeed = lastFeedMap.get(s.getId());
             if (lastFeed != null) {
                 s.setLastFedFeederNames(lastFeed.getLastFedFeederNames());
+                s.setLastFedFeederSummary(lastFeed.getLastFedFeederSummary());
                 s.setLastFedFeederProductId(lastFeed.getLastFedFeederProductId());
             }
         });
@@ -119,10 +122,9 @@ public class SnakeService {
         snakeDTO.setStudioId(1); // 暫時寫死，目前只有一間工作室
         Snake snake = convertToEntity(snakeDTO);
         Snake saved = snakeRepository.save(snake);
-        SnakeDTO result = snakeRepository.findById(saved.getId())
-                .map(this::convertToDTO)
-                .orElse(convertToDTO(saved));
-        return result;
+        Snake reloaded = snakeRepository.findById(saved.getId()).orElse(saved);
+        normalizeCustomFeedInterval(reloaded);
+        return convertToDTO(reloaded);
     }
 
     /**
@@ -154,12 +156,39 @@ public class SnakeService {
             });
         }
         validateDates(snakeDTO);
+        Integer oldInterval = existing.getFeedIntervalDays();
+        LocalDate oldNextFeedDate = existing.getNextFeedDate();
+
         BeanUtils.copyProperties(snakeDTO, existing, "id", "speciesName", "createdAt", "updatedAt", "deletedAt");
         Snake updated = snakeRepository.save(existing);
-        SnakeDTO result = snakeRepository.findById(updated.getId())
-                .map(this::convertToDTO)
-                .orElse(convertToDTO(updated));
-        return result;
+        Snake reloaded = snakeRepository.findById(updated.getId()).orElse(updated);
+        normalizeCustomFeedInterval(reloaded);
+
+        // 生效週期改變（修改自訂週期，或品種／階段／性別改變導致品種預設改變）時，
+        // 下次餵食日期重算為「上次進食日期＋新週期」；同一次存檔有手動修改下次餵食日期時，以手動值為準
+        Integer newInterval = reloaded.getFeedIntervalDays();
+        boolean intervalChanged = !Objects.equals(oldInterval, newInterval);
+        boolean nextFeedDateEdited = !Objects.equals(oldNextFeedDate, snakeDTO.getNextFeedDate());
+        if (intervalChanged && !nextFeedDateEdited && newInterval != null && reloaded.getLastFedDate() != null) {
+            LocalDate recalculated = reloaded.getLastFedDate().plusDays(newInterval);
+            snakeRepository.updateNextFeedDate(reloaded.getId(), recalculated);
+            reloaded.setNextFeedDate(recalculated);
+            log.info("餵食週期由 {} 改為 {}，下次餵食日期重算為 {}", oldInterval, newInterval, recalculated);
+        }
+        return convertToDTO(reloaded);
+    }
+
+    /**
+     * 自訂週期等於品種預設時改存空白（視為用品種預設），之後換階段才會自動跟著變。
+     * 生效週期不變，所以不影響下次餵食日期。
+     */
+    private void normalizeCustomFeedInterval(Snake snake) {
+        Integer custom = snake.getCustomFeedIntervalDays();
+        if (custom != null && custom.equals(snake.getDefaultFeedIntervalDays())) {
+            snakeRepository.updateCustomFeedInterval(snake.getId(), null);
+            snake.setCustomFeedIntervalDays(null);
+            log.info("蛇隻 ID={} 自訂週期 {} 天等於品種預設，改為沿用品種預設", snake.getId(), custom);
+        }
     }
 
     /**

@@ -28,6 +28,30 @@ export interface CreateFeedingRecordRequest {
   nextFeedDate?: string
   notes?: string
   items?: Array<{ itemId?: number; feederProductId: number; quantity: number }>
+  feedIntervalDays?: number    // 與目前生效週期不同時，存成該蛇的自訂週期
+  resetFeedInterval?: boolean  // true：清除自訂週期，回到品種預設
+}
+
+// 編輯不帶 snakeId：記錄所屬的蛇隻以資料庫為準
+export interface UpdateFeedingRecordRequest {
+  fedDate: string
+  result: string
+  notes?: string
+  items?: Array<{ itemId?: number; feederProductId: number; quantity: number }>
+}
+
+// 批次快速記錄中，單一蛇隻的設定
+export interface QuickFeedBatchItem {
+  snakeId: number
+  feedIntervalDays?: number    // 與目前生效週期不同時存成自訂週期
+  resetFeedInterval?: boolean  // true：回到品種預設
+}
+
+// 批次快速記錄中，單一蛇隻的結果
+export interface QuickFeedResult {
+  snakeId: number
+  success: boolean
+  message: string | null
 }
 
 export interface FeedingRecordDetail {
@@ -63,13 +87,19 @@ export const feedingApi = {
     return http.post('/feeding-records', data)
   },
 
+  // 批次快速記錄：每隻蛇照抄各自上一餐，今天、接受，下次餵食＝今天＋各自週期；部分失敗時其他照存
+  quickFeedBatch(items: QuickFeedBatchItem[]): Promise<ApiResponse<QuickFeedResult[]>> {
+    return http.post('/feeding-records/quick-batch', { items })
+  },
+
   // 查詢所有餵食記錄（所有蛇隻）
-  getAllRecords(page = 0, size = 20): Promise<ApiResponse<PageResponse<FeedingRecordDetail>>> {
-    return http.get(`/feeding-records?page=${page}&size=${size}`)
+  getAllRecords(page = 0, size = 20, snakeCode?: string): Promise<ApiResponse<PageResponse<FeedingRecordDetail>>> {
+    const q = snakeCode ? `&snakeCode=${encodeURIComponent(snakeCode)}` : ''
+    return http.get(`/feeding-records?page=${page}&size=${size}${q}`)
   },
 
   // 更新餵食記錄
-  updateFeedingRecord(id: number, data: Partial<CreateFeedingRecordRequest>): Promise<ApiResponse<void>> {
+  updateFeedingRecord(id: number, data: UpdateFeedingRecordRequest): Promise<ApiResponse<void>> {
     return http.put(`/feeding-records/${id}`, data)
   },
 

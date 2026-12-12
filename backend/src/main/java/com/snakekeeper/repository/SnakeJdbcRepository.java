@@ -82,7 +82,10 @@ public class SnakeJdbcRepository {
         }
         snake.setVetNotes(rs.getString("vet_notes"));
         snake.setFeedIntervalDays(rs.getObject("feed_interval_days") != null ? rs.getInt("feed_interval_days") : null);
+        snake.setCustomFeedIntervalDays(rs.getObject("custom_feed_interval_days") != null ? rs.getInt("custom_feed_interval_days") : null);
+        snake.setDefaultFeedIntervalDays(rs.getObject("default_feed_interval_days") != null ? rs.getInt("default_feed_interval_days") : null);
         snake.setLastFedFeederNames(rs.getString("last_fed_feeder_names"));
+        snake.setLastFedFeederSummary(rs.getString("last_fed_feeder_summary"));
         snake.setLastFedFeederProductId(rs.getObject("last_fed_feeder_product_id") != null ? rs.getInt("last_fed_feeder_product_id") : null);
         if (rs.getTimestamp("created_at") != null) {
             snake.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
@@ -115,18 +118,25 @@ public class SnakeJdbcRepository {
     private static final String BASE_SELECT =
         "SELECT s.*, sp.code AS species_code, sp.name_zh AS species_name, " +
         "f.code AS father_code, m.code AS mother_code, st.name AS studio_name, " +
-        "hr.vet_notes, fr_rule.feeding_interval_days AS feed_interval_days, " +
-        "last_feed.last_fed_feeder_names, last_feed.last_fed_feeder_product_id " +
+        "hr.vet_notes, " +
+        "COALESCE(s.custom_feed_interval_days, fr_rule.feeding_interval_days) AS feed_interval_days, " +
+        "fr_rule.feeding_interval_days AS default_feed_interval_days, " +
+        "last_feed.last_fed_feeder_names, last_feed.last_fed_feeder_summary, last_feed.last_fed_feeder_product_id " +
         BASE_JOINS +
         "LEFT JOIN (" +
         "  SELECT fr.snake_id, " +
         "    GROUP_CONCAT(fp.name ORDER BY fri.id SEPARATOR '、') AS last_fed_feeder_names, " +
+        "    GROUP_CONCAT(CONCAT(fp.name, '×', fri.quantity) ORDER BY fri.id SEPARATOR '、') AS last_fed_feeder_summary, " +
         "    CASE WHEN COUNT(*) = 1 THEN MAX(fri.feeder_product_id) ELSE NULL END AS last_fed_feeder_product_id " +
         "  FROM feeding_records fr " +
         "  JOIN feeding_record_items fri ON fri.feeding_record_id = fr.id " +
         "  JOIN feeder_products fp ON fp.id = fri.feeder_product_id " +
-        "  JOIN (SELECT snake_id, MAX(id) AS max_id FROM feeding_records " +
-        "        WHERE result = 'ATE' AND deleted_at IS NULL GROUP BY snake_id) latest " +
+        // 最新一餐：餵食日期最晚的 ATE 記錄（同一天有多筆時取最後輸入的那筆）
+        "  JOIN (SELECT f1.snake_id, MAX(f1.id) AS max_id FROM feeding_records f1 " +
+        "        JOIN (SELECT snake_id, MAX(fed_date) AS max_date FROM feeding_records " +
+        "              WHERE result = 'ATE' AND deleted_at IS NULL GROUP BY snake_id) d " +
+        "          ON d.snake_id = f1.snake_id AND d.max_date = f1.fed_date " +
+        "        WHERE f1.result = 'ATE' AND f1.deleted_at IS NULL GROUP BY f1.snake_id) latest " +
         "    ON latest.snake_id = fr.snake_id AND latest.max_id = fr.id " +
         "  GROUP BY fr.snake_id " +
         ") last_feed ON last_feed.snake_id = s.id ";
@@ -135,8 +145,10 @@ public class SnakeJdbcRepository {
     private static final String BASE_SELECT_WITHOUT_LAST_FEED =
         "SELECT s.*, sp.code AS species_code, sp.name_zh AS species_name, " +
         "f.code AS father_code, m.code AS mother_code, st.name AS studio_name, " +
-        "hr.vet_notes, fr_rule.feeding_interval_days AS feed_interval_days, " +
-        "NULL AS last_fed_feeder_names, NULL AS last_fed_feeder_product_id " +
+        "hr.vet_notes, " +
+        "COALESCE(s.custom_feed_interval_days, fr_rule.feeding_interval_days) AS feed_interval_days, " +
+        "fr_rule.feeding_interval_days AS default_feed_interval_days, " +
+        "NULL AS last_fed_feeder_names, NULL AS last_fed_feeder_summary, NULL AS last_fed_feeder_product_id " +
         BASE_JOINS;
 
     /**
@@ -184,13 +196,18 @@ public class SnakeJdbcRepository {
         String sql =
             "SELECT fr.snake_id, " +
             "  GROUP_CONCAT(fp.name ORDER BY fri.id SEPARATOR '、') AS last_fed_feeder_names, " +
+            "  GROUP_CONCAT(CONCAT(fp.name, '×', fri.quantity) ORDER BY fri.id SEPARATOR '、') AS last_fed_feeder_summary, " +
             "  CASE WHEN COUNT(*) = 1 THEN MAX(fri.feeder_product_id) ELSE NULL END AS last_fed_feeder_product_id " +
             "FROM feeding_records fr " +
             "JOIN feeding_record_items fri ON fri.feeding_record_id = fr.id " +
             "JOIN feeder_products fp ON fp.id = fri.feeder_product_id " +
-            "JOIN (SELECT snake_id, MAX(id) AS max_id FROM feeding_records " +
-            "      WHERE result = 'ATE' AND deleted_at IS NULL AND snake_id IN (" + placeholders + ") " +
-            "      GROUP BY snake_id) latest " +
+            // 最新一餐：餵食日期最晚的 ATE 記錄（同一天有多筆時取最後輸入的那筆）
+            "JOIN (SELECT f1.snake_id, MAX(f1.id) AS max_id FROM feeding_records f1 " +
+            "      JOIN (SELECT snake_id, MAX(fed_date) AS max_date FROM feeding_records " +
+            "            WHERE result = 'ATE' AND deleted_at IS NULL AND snake_id IN (" + placeholders + ") " +
+            "            GROUP BY snake_id) d " +
+            "        ON d.snake_id = f1.snake_id AND d.max_date = f1.fed_date " +
+            "      WHERE f1.result = 'ATE' AND f1.deleted_at IS NULL GROUP BY f1.snake_id) latest " +
             "  ON latest.snake_id = fr.snake_id AND latest.max_id = fr.id " +
             "GROUP BY fr.snake_id";
 
@@ -200,6 +217,7 @@ public class SnakeJdbcRepository {
             Snake s = new Snake();
             s.setId(snakeId);
             s.setLastFedFeederNames(rs.getString("last_fed_feeder_names"));
+            s.setLastFedFeederSummary(rs.getString("last_fed_feeder_summary"));
             s.setLastFedFeederProductId(rs.getObject("last_fed_feeder_product_id") != null ? rs.getInt("last_fed_feeder_product_id") : null);
             result.put(snakeId, s);
         }, snakeIds.toArray());
@@ -252,8 +270,9 @@ public class SnakeJdbcRepository {
         if (snake.getId() == null) {
             String sql = "INSERT INTO snakes (code, species_id, morph_zh, morph_en, gender, birth_date, birth_year, " +
                          "growth_stage, source, arrival_date, departure_date, status, acquisition_cost, sale_price, " +
-                         "intended_use, father_id, mother_id, notes, studio_id, last_fed_date, next_feed_date, last_supply_date) " +
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                         "intended_use, father_id, mother_id, notes, studio_id, last_fed_date, next_feed_date, last_supply_date, " +
+                         "custom_feed_interval_days) " +
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             KeyHolder keyHolder = new GeneratedKeyHolder();
             jdbcTemplate.update(connection -> {
@@ -280,6 +299,7 @@ public class SnakeJdbcRepository {
                 ps.setObject(20, snake.getLastFedDate());
                 ps.setObject(21, snake.getNextFeedDate());
                 ps.setObject(22, snake.getLastSupplyDate());
+                ps.setObject(23, snake.getCustomFeedIntervalDays());
                 return ps;
             }, keyHolder);
 
@@ -291,7 +311,7 @@ public class SnakeJdbcRepository {
                          "birth_date = ?, birth_year = ?, growth_stage = ?, source = ?, arrival_date = ?, " +
                          "departure_date = ?, status = ?, acquisition_cost = ?, sale_price = ?, intended_use = ?, " +
                          "father_id = ?, mother_id = ?, notes = ?, studio_id = ?, last_fed_date = ?, next_feed_date = ?, " +
-                         "last_supply_date = ?, updated_at = NOW() " +
+                         "last_supply_date = ?, custom_feed_interval_days = ?, updated_at = NOW() " +
                          "WHERE id = ?";
 
             jdbcTemplate.update(sql,
@@ -300,11 +320,27 @@ public class SnakeJdbcRepository {
                 snake.getSource(), snake.getArrivalDate(), snake.getDepartureDate(), snake.getStatus(),
                 snake.getAcquisitionCost(), snake.getSalePrice(), snake.getIntendedUse(), snake.getFatherId(), snake.getMotherId(),
                 snake.getNotes(), snake.getStudioId(), snake.getLastFedDate(), snake.getNextFeedDate(),
-                snake.getLastSupplyDate(), snake.getId()
+                snake.getLastSupplyDate(), snake.getCustomFeedIntervalDays(), snake.getId()
             );
             log.info("更新成功，ID: {}", snake.getId());
         }
         return snake;
+    }
+
+    /**
+     * 只更新下次餵食日期
+     */
+    public void updateNextFeedDate(Long id, java.time.LocalDate nextFeedDate) {
+        String sql = "UPDATE snakes SET next_feed_date = ?, updated_at = NOW() WHERE id = ?";
+        jdbcTemplate.update(sql, nextFeedDate, id);
+    }
+
+    /**
+     * 只更新自訂餵食週期（null 表示沿用品種預設）
+     */
+    public void updateCustomFeedInterval(Long id, Integer days) {
+        String sql = "UPDATE snakes SET custom_feed_interval_days = ?, updated_at = NOW() WHERE id = ?";
+        jdbcTemplate.update(sql, days, id);
     }
 
     public void updateStatus(Long id, String status) {

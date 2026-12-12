@@ -125,6 +125,7 @@
 </template>
 
 <script setup lang="ts">
+import { todayLocal } from '@/utils/dateUtils'
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
@@ -163,7 +164,7 @@ const CATEGORY_TAG_TYPES: Record<string, string> = {
 const getCategoryTagType = (cat: string) => CATEGORY_TAG_TYPES[cat] || ''
 
 const defaultForm = (): Omit<ExpenseItem, 'id'> => ({
-  expenseDate: new Date().toISOString().slice(0, 10),
+  expenseDate: todayLocal(),
   category: 'OTHER',
   amount: 0,
   description: '',

@@ -45,8 +45,11 @@ public class Snake {
     private LocalDate nextFeedDate;
     private LocalDate lastSupplyDate; // 最後耗材更新日期
     private String vetNotes;      // JOIN from health_records (最新記錄)
-    private Integer feedIntervalDays; // JOIN from feeding_rules
+    private Integer feedIntervalDays;        // 生效週期：自訂值，否則 feeding_rules 品種預設
+    private Integer customFeedIntervalDays;  // snakes.custom_feed_interval_days，NULL 表示沿用品種預設
+    private Integer defaultFeedIntervalDays; // JOIN from feeding_rules（品種預設）
     private String lastFedFeederNames;      // JOIN from feeding_records + feeding_record_items
+    private String lastFedFeederSummary;    // 上一餐飼料與數量，例如「無毛×2、跳跳×1」
     private Integer lastFedFeederProductId; // 單一飼料時才有值，多種時為 null
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
