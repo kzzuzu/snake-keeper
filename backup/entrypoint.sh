@@ -61,9 +61,9 @@ case "${BACKUP_CRON,,}" in
     ;;
 esac
 
-if ! rclone listremotes 2>/dev/null | grep -q "gdrive:"; then
+if ! rclone listremotes 2>/dev/null | grep -q "^gcrypt:"; then
   echo "==========================================="
-  echo "尚未設定 Google Drive，請執行："
+  echo "尚未設定 Google Drive 加密備份（gcrypt），請依 docs/rclone設定流程.md 執行："
   echo "  docker compose exec backup rclone config"
   echo "設定完成後備份將依上述排程自動執行"
   echo "==========================================="
