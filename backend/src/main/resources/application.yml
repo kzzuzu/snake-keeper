@@ -16,8 +16,11 @@ spring:
     enabled: false  # 停用自動設定，改用 FlywayConfig 手動指定 primaryDataSource
 
   jackson:
+    use-jackson2-defaults: true  # Boot 4 改用 Jackson 3，沿用 Jackson 2 的預設行為
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
     serialization:
-      write-dates-as-timestamps: false
       fail-on-empty-beans: false
     deserialization:
       fail-on-unknown-properties: false
