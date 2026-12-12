@@ -1,13 +1,8 @@
 package com.snakekeeper.config;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
+import org.springframework.boot.cache.autoconfigure.RedisCacheManagerBuilderCustomizer;
 import org.springframework.cache.Cache;
 import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.annotation.EnableCaching;
@@ -15,8 +10,15 @@ import org.springframework.cache.interceptor.CacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
+import tools.jackson.databind.DefaultTyping;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+import tools.jackson.databind.jsontype.PolymorphicTypeValidator;
+import tools.jackson.databind.jsontype.impl.DefaultTypeResolverBuilder;
 
 import java.time.Duration;
 
@@ -43,15 +45,19 @@ public class CacheConfig implements CachingConfigurer {
     private static final RedisSerializationContext.SerializationPair<Object> JSON_SERIALIZER;
 
     static {
-        ObjectMapper om = new ObjectMapper();
-        om.registerModule(new JavaTimeModule());
-        om.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        // 只對 DTO / Collection 類別加 @class，排除 Number、String、Boolean、java.time.*
-        // 避免 BigDecimal 被包成 ["java.math.BigDecimal", 0.00] 的陣列格式
-        om.setDefaultTyping(
-                new ObjectMapper.DefaultTypeResolverBuilder(
-                        ObjectMapper.DefaultTyping.NON_FINAL,
-                        LaissezFaireSubTypeValidator.instance) {
+        // 反序列化時只允許專案自己的類別與 java.util 集合，避免任意類別被實例化
+        PolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder()
+                .allowIfSubType("com.snakekeeper.")
+                .allowIfSubType("java.util.")
+                .build();
+        JsonMapper mapper = JsonMapper.builder()
+                .configureForJackson2()
+                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+                // 只對 DTO / Collection 類別加 @class，排除 Number、String、Boolean、java.time.*
+                // 避免 BigDecimal 被包成 ["java.math.BigDecimal", 0.00] 的陣列格式
+                .setDefaultTyping(new DefaultTypeResolverBuilder(
+                        ptv, DefaultTyping.NON_FINAL,
+                        JsonTypeInfo.As.PROPERTY, JsonTypeInfo.Id.CLASS, "@class") {
                     @Override
                     public boolean useForType(JavaType t) {
                         Class<?> raw = t.getRawClass();
@@ -61,13 +67,10 @@ public class CacheConfig implements CachingConfigurer {
                         if (raw.getPackageName().startsWith("java.time")) return false;
                         return super.useForType(t);
                     }
-                }
-                .init(JsonTypeInfo.Id.CLASS, null)
-                .inclusion(JsonTypeInfo.As.PROPERTY)
-                .typeProperty("@class")
-        );
+                })
+                .build();
         JSON_SERIALIZER = RedisSerializationContext.SerializationPair
-                .fromSerializer(new GenericJackson2JsonRedisSerializer(om));
+                .fromSerializer(new GenericJacksonJsonRedisSerializer(mapper));
     }
 
     /** 用單冒號取代 Spring 預設的雙冒號，與 Redis 社群慣例一致 */

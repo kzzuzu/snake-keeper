@@ -1,11 +1,11 @@
 package com.snakekeeper.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -37,7 +37,7 @@ public class RedisService {
             String value = objectMapper.writeValueAsString(
                     Map.of("username", username, "role", role, "loginAt", loginAt));
             stringRedisTemplate.opsForValue().set(SESSION_PREFIX + username, value, ttlMs, TimeUnit.MILLISECONDS);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("[Redis] Session 序列化失敗", e);
         } catch (Exception e) {
             log.error("[Redis] 無法連線，Session 白名單寫入失敗", e);
@@ -74,7 +74,7 @@ public class RedisService {
             String value = objectMapper.writeValueAsString(
                     Map.of("username", username, "logoutAt", logoutAt));
             stringRedisTemplate.opsForValue().set(key, value, ttlMs, TimeUnit.MILLISECONDS);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("[Redis] 黑名單序列化失敗", e);
         } catch (Exception e) {
             log.error("[Redis] 無法連線，登出黑名單寫入失敗 — 請確認 Redis 服務是否啟動（預設 localhost:6379）", e);

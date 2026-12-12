@@ -36,8 +36,9 @@ spring:
       timeout: 5000
 
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
     time-zone: UTC
 
 server:
