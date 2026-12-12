@@ -18,7 +18,9 @@ export PATH="/usr/local/bin:/usr/bin:/bin"
 
 DB_HOST="${DB_HOST:-mysql-primary}"
 BACKUP_DIR="/opt/snake-keeper/backups"
-RCLONE_REMOTE="gdrive:snake-keeper-backups"
+# gcrypt 是包在 gdrive 外層的 rclone crypt 遠端，上傳時自動加密
+# 實際存放位置：gdrive:snake-keeper-backups-crypt（設定方式見 docs/rclone設定流程.md）
+RCLONE_REMOTE="gcrypt:"
 RETENTION_DAYS=7
 
 LOG_FILE="/var/log/backup.log"
@@ -99,8 +101,8 @@ main() {
 
   # --- 檢查 rclone 遠端設定 -----------------------------------
   STEP="檢查 rclone 遠端設定"
-  if ! rclone listremotes 2>&1 | grep -q '^gdrive:'; then
-    die "rclone 尚未設定 gdrive 遠端，請執行：" \
+  if ! rclone listremotes 2>&1 | grep -q '^gcrypt:'; then
+    die "rclone 尚未設定 gcrypt 加密遠端，請依 docs/rclone設定流程.md 設定：" \
         "  docker compose exec backup rclone config" \
         "目前已設定的遠端：$(rclone listremotes 2>&1 | tr '\n' ' ')"
   fi
